@@ -1,0 +1,25 @@
+# Price history. Yours, large, and rebuilt by pulling — never commit it.
+*.sqlite3
+*.sqlite3-journal
+*.db
+
+# Credentials. BNET_CLIENT_ID and BNET_CLIENT_SECRET are environment
+# variables and must never reach the repo. If you ever put them in a file,
+# put that file here first.
+.env
+*.secret
+credentials*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# WoW writes this next to the addon; it is per-character state, not source.
+*.lua.bak
+SavedVariables/
+
+# OS
+.DS_Store
+Thumbs.db

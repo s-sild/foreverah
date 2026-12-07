@@ -1,0 +1,9 @@
+## Interface: 110000
+## Title: EconWatch
+## Notes: Price watchlist for the auction house. Records lowest buyout and quantity from your own scans, keeps the history, and shows what moved.
+## Version: 1.0.0
+## SavedVariables: EconWatchDB
+
+Core.lua
+Capture.lua
+UI.lua

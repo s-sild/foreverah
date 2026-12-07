@@ -1,0 +1,1449 @@
+#!/usr/bin/env python3
+"""
+forever_ah — auction house history for WoW: Forever, from Blizzard's own API.
+
+Pulls a whole auction house, reduces it to one row per item, and appends a
+timestamped snapshot to a SQLite database. Run it hourly from cron or Task
+Scheduler and you accumulate real price and quantity history with no game
+client involved.
+
+Data source: Blizzard Game Data API, namespace dynamic-forever-{region}.
+Auction houses live under rulesets rather than realms:
+
+    /data/wow/ruleset/index
+    /data/wow/ruleset/{ruleset}/auctions/            <- trailing slash required
+    /data/wow/ruleset/{ruleset}/auctions/{house}
+    /data/wow/ruleset/{ruleset}/auctions/{house}/commodities
+
+Every ruleset currently exposes the same houses with identical auctions, so one
+house fetch covers your faction regardless of which ruleset path you use.
+
+Setup:
+    1. Register an app at https://develop.battle.net/access/clients
+    2. export BNET_CLIENT_ID=...  BNET_CLIENT_SECRET=...
+    3. python3 forever_ah.py houses          # find your house id
+    4. python3 forever_ah.py pull --house 113
+    5. cron it hourly
+
+Stdlib only. No pip install.
+"""
+
+import argparse
+import base64
+import gzip
+import io
+import json
+import os
+import sqlite3
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+OAUTH_HOST = "https://oauth.battle.net/token"
+API_HOST = "https://{region}.api.blizzard.com"
+USER_AGENT = "forever-ah/1.0 (personal price history)"
+
+DEFAULT_DB = os.path.expanduser("~/.forever_ah.sqlite3")
+DEFAULT_REGION = "eu"
+DEFAULT_RULESET = 1          # 1 PvP, 2 Normal, 3 Roleplay, 15 Roleplay PvP
+
+# Share of the cheapest units averaged into the "market" price. TSM-style
+# weighting: the very lowest buyout is noisy and easily baited, so the
+# quantity-weighted average of the cheapest slice is the more honest number.
+MARKET_SLICE = 0.15
+
+
+# ------------------------------------------------------------------------------
+# http
+# ------------------------------------------------------------------------------
+
+class ApiError(RuntimeError):
+    pass
+
+
+def _request(url, headers=None, data=None, timeout=120):
+    req = urllib.request.Request(url, data=data, method="POST" if data else "GET")
+    req.add_header("User-Agent", USER_AGENT)
+    req.add_header("Accept-Encoding", "gzip")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read()
+            if resp.headers.get("Content-Encoding") == "gzip":
+                raw = gzip.decompress(raw)
+            return resp.status, resp.headers, raw
+    except urllib.error.HTTPError as exc:
+        body = exc.read()[:400]
+        if exc.code == 304:
+            return 304, exc.headers, b""
+        raise ApiError(f"HTTP {exc.code} for {url}: {body!r}") from exc
+    except urllib.error.URLError as exc:
+        raise ApiError(f"cannot reach {url}: {exc.reason}") from exc
+
+
+def get_token(client_id, client_secret):
+    """Client-credentials flow. Tokens last ~24h; we just fetch one per run."""
+    basic = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode()
+    body = urllib.parse.urlencode({"grant_type": "client_credentials"}).encode()
+    status, _, raw = _request(
+        OAUTH_HOST,
+        headers={
+            "Authorization": f"Basic {basic}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        data=body,
+    )
+    if status != 200:
+        raise ApiError(f"token request returned {status}")
+    return json.loads(raw)["access_token"]
+
+
+def api_get(path, token, region, namespace, if_modified_since=None):
+    """GET a Game Data path. Returns (payload_or_None, last_modified).
+
+    payload is None when the server answers 304 Not Modified, which is the
+    normal case when polling more often than the data refreshes.
+    """
+    base = API_HOST.format(region=region)
+    sep = "&" if "?" in path else "?"
+    url = f"{base}{path}{sep}" + urllib.parse.urlencode({
+        "namespace": namespace,
+        "locale": "en_GB",
+    })
+    headers = {"Authorization": f"Bearer {token}"}
+    if if_modified_since:
+        headers["If-Modified-Since"] = if_modified_since
+
+    status, resp_headers, raw = _request(url, headers=headers)
+    if status == 304:
+        return None, if_modified_since
+    return json.loads(raw), resp_headers.get("Last-Modified")
+
+
+# ------------------------------------------------------------------------------
+# reduction
+# ------------------------------------------------------------------------------
+
+def market_price(units):
+    """Quantity-weighted average price of the cheapest MARKET_SLICE of units.
+
+    `units` is a list of (unit_price, quantity), any order. Returns an integer
+    in copper, or None when there is nothing listed.
+
+    The slice is computed on units, not on listings, so one seller with 400
+    stacked herbs carries the weight their volume deserves rather than counting
+    the same as a single-item listing.
+    """
+    rows = sorted((p, q) for p, q in units if p > 0 and q > 0)
+    if not rows:
+        return None
+
+    total_units = sum(q for _, q in rows)
+    take = max(1, int(total_units * MARKET_SLICE))
+
+    spent = 0
+    counted = 0
+    for price, qty in rows:
+        if counted >= take:
+            break
+        use = min(qty, take - counted)
+        spent += price * use
+        counted += use
+
+    return spent // counted if counted else None
+
+
+TIME_LEFT_BUCKETS = ("SHORT", "MEDIUM", "LONG", "VERY_LONG")
+
+
+def _blank():
+    return {
+        "units": [],          # (unit_price, quantity) per priced auction
+        "listings": 0,
+        "quantity": 0,
+        "bid_only": 0,
+        "time_left": {b: 0 for b in TIME_LEFT_BUCKETS},
+        "auction_ids": [],
+    }
+
+
+def reduce_auctions(payload, keep_ids=False):
+    """Collapse an item-auctions payload into {item_id: row}.
+
+    Item auctions carry a bid/buyout for the whole lot, so the per-unit price is
+    buyout / quantity. Auctions with no buyout are bid-only: a bid is not a
+    price you can pay, so they are counted as listings and tracked separately
+    but kept out of pricing.
+
+    `auctions` is absent on empty houses, so .get() is load-bearing here.
+    """
+    per_item = {}
+
+    for auc in payload.get("auctions") or []:
+        item = auc.get("item") or {}
+        item_id = item.get("id")
+        if not item_id:
+            continue
+
+        row = per_item.setdefault(item_id, _blank())
+        qty = auc.get("quantity") or 0
+        row["listings"] += 1
+        row["quantity"] += qty
+
+        tl = auc.get("time_left")
+        if tl in row["time_left"]:
+            row["time_left"][tl] += 1
+
+        if keep_ids and auc.get("id"):
+            row["auction_ids"].append(auc["id"])
+
+        buyout = auc.get("buyout")
+        if not buyout or qty <= 0:
+            row["bid_only"] += 1
+            continue
+
+        row["units"].append((buyout // qty, qty))
+
+    return per_item
+
+
+def reduce_commodities(payload, keep_ids=False):
+    """Collapse a commodities payload into {item_id: row}.
+
+    Commodities are already per-unit priced, which is why they need their own
+    branch rather than being folded into the item-auction path.
+    """
+    per_item = {}
+
+    for auc in payload.get("auctions") or []:
+        item = auc.get("item") or {}
+        item_id = item.get("id") if isinstance(item, dict) else item
+        unit = auc.get("unit_price")
+        qty = auc.get("quantity") or 0
+        if not item_id or not unit or qty <= 0:
+            continue
+
+        row = per_item.setdefault(item_id, _blank())
+        row["listings"] += 1
+        row["quantity"] += qty
+        row["units"].append((unit, qty))
+
+        tl = auc.get("time_left")
+        if tl in row["time_left"]:
+            row["time_left"][tl] += 1
+
+        if keep_ids and auc.get("id"):
+            row["auction_ids"].append(auc["id"])
+
+    return per_item
+
+
+def merge(*maps):
+    """Merge per-item maps. An item can appear in both payloads of one house."""
+    out = {}
+    for m in maps:
+        for item_id, row in m.items():
+            dst = out.setdefault(item_id, _blank())
+            dst["units"].extend(row["units"])
+            dst["listings"] += row["listings"]
+            dst["quantity"] += row["quantity"]
+            dst["bid_only"] += row.get("bid_only", 0)
+            dst["auction_ids"].extend(row.get("auction_ids", []))
+            for b, n in row.get("time_left", {}).items():
+                dst["time_left"][b] = dst["time_left"].get(b, 0) + n
+    return out
+
+
+def ladder(units, levels):
+    """Collapse units into the cheapest `levels` distinct price points.
+
+    Returns [(unit_price, qty_at_that_price, cumulative_qty), ...] ascending.
+    This is the order book depth: how many units sit at each price, and how
+    many you would sweep up buying everything to that price.
+
+    Everything above the last level is folded into a final row, so the
+    cumulative total always reconciles with the item's quantity.
+    """
+    if not units:
+        return []
+
+    by_price = {}
+    for price, qty in units:
+        if price > 0 and qty > 0:
+            by_price[price] = by_price.get(price, 0) + qty
+
+    ordered = sorted(by_price.items())
+    out, cumulative = [], 0
+
+    for price, qty in ordered[:levels]:
+        cumulative += qty
+        out.append((price, qty, cumulative))
+
+    rest = ordered[levels:]
+    if rest:
+        tail_qty = sum(q for _, q in rest)
+        cumulative += tail_qty
+        out.append((rest[0][0], tail_qty, cumulative))
+
+    return out
+
+
+def median_price(units):
+    """Price of the median unit. Weighted by quantity, not by listing."""
+    rows = sorted((p, q) for p, q in units if p > 0 and q > 0)
+    if not rows:
+        return None
+    total = sum(q for _, q in rows)
+    target, seen = total / 2.0, 0
+    for price, qty in rows:
+        seen += qty
+        if seen >= target:
+            return price
+    return rows[-1][0]
+
+
+def finalise(per_item, levels=12):
+    """Turn raw per-item rows into the values we store."""
+    rows = []
+    for item_id, row in per_item.items():
+        prices = [p for p, _ in row["units"]]
+        tl = row.get("time_left", {})
+        rows.append({
+            "item_id": item_id,
+            "min_unit_price": min(prices) if prices else None,
+            "market_price": market_price(row["units"]),
+            "median_price": median_price(row["units"]),
+            "quantity": row["quantity"],
+            "listings": row["listings"],
+            "bid_only": row.get("bid_only", 0),
+            "tl_short": tl.get("SHORT", 0),
+            "tl_medium": tl.get("MEDIUM", 0),
+            "tl_long": tl.get("LONG", 0),
+            "tl_very_long": tl.get("VERY_LONG", 0),
+            "depth": ladder(row["units"], levels),
+            "auction_ids": row.get("auction_ids", []),
+        })
+    return rows
+
+
+# ------------------------------------------------------------------------------
+# storage
+# ------------------------------------------------------------------------------
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS snapshots (
+    id            INTEGER PRIMARY KEY,
+    house_id      INTEGER NOT NULL,
+    region        TEXT    NOT NULL,
+    taken_at      INTEGER NOT NULL,
+    last_modified TEXT,
+    item_count    INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prices (
+    snapshot_id    INTEGER NOT NULL REFERENCES snapshots(id) ON DELETE CASCADE,
+    item_id        INTEGER NOT NULL,
+    min_unit_price INTEGER,
+    market_price   INTEGER,
+    median_price   INTEGER,
+    quantity       INTEGER NOT NULL,
+    listings       INTEGER NOT NULL,
+    bid_only       INTEGER NOT NULL DEFAULT 0,
+    tl_short       INTEGER NOT NULL DEFAULT 0,
+    tl_medium      INTEGER NOT NULL DEFAULT 0,
+    tl_long        INTEGER NOT NULL DEFAULT 0,
+    tl_very_long   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (snapshot_id, item_id)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_prices_item ON prices(item_id);
+
+-- Order book depth: the cheapest N price points per item per snapshot.
+-- level 0 is the cheapest. cum_quantity is the running total, so
+-- "how many can I buy under 50s" is one row lookup rather than a sum.
+CREATE TABLE IF NOT EXISTS depth (
+    snapshot_id   INTEGER NOT NULL REFERENCES snapshots(id) ON DELETE CASCADE,
+    item_id       INTEGER NOT NULL,
+    level         INTEGER NOT NULL,
+    unit_price    INTEGER NOT NULL,
+    quantity      INTEGER NOT NULL,
+    cum_quantity  INTEGER NOT NULL,
+    PRIMARY KEY (snapshot_id, item_id, level)
+) WITHOUT ROWID;
+
+CREATE INDEX IF NOT EXISTS idx_depth_item ON depth(item_id);
+
+-- Optional, experimental: auction ids per snapshot. Whether Blizzard keeps an
+-- auction's id stable between snapshots is not documented, so this is here to
+-- find out rather than to rely on.
+CREATE TABLE IF NOT EXISTS auction_ids (
+    snapshot_id INTEGER NOT NULL REFERENCES snapshots(id) ON DELETE CASCADE,
+    auction_id  INTEGER NOT NULL,
+    item_id     INTEGER NOT NULL,
+    PRIMARY KEY (snapshot_id, auction_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS items (
+    item_id INTEGER PRIMARY KEY,
+    name    TEXT
+);
+
+CREATE TABLE IF NOT EXISTS watch (
+    item_id INTEGER PRIMARY KEY,
+    note    TEXT
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
+-- Recipes, so the tracker can price a craft against its reagents and tell you
+-- when something trades below the cost of making the next one.
+CREATE TABLE IF NOT EXISTS recipes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL UNIQUE,
+    product_id  INTEGER NOT NULL,
+    product_qty INTEGER NOT NULL DEFAULT 1,
+    profession  TEXT,
+    skill       INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS recipe_reagents (
+    recipe_id    INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    item_id      INTEGER NOT NULL,
+    quantity     INTEGER NOT NULL,
+    -- Set for reagents bought from a vendor at a fixed price, in copper.
+    -- A vendor reagent has no auction price to look up and never goes on sale.
+    vendor_price INTEGER,
+    PRIMARY KEY (recipe_id, item_id)
+) WITHOUT ROWID;
+"""
+
+
+def open_db(path):
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA)
+    return conn
+
+
+def meta_get(conn, key, default=None):
+    row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def meta_set(conn, key, value):
+    conn.execute(
+        "INSERT INTO meta(key, value) VALUES(?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (key, str(value)),
+    )
+
+
+def store_snapshot(conn, house_id, region, rows, last_modified):
+    cur = conn.execute(
+        "INSERT INTO snapshots(house_id, region, taken_at, last_modified, item_count) "
+        "VALUES(?, ?, ?, ?, ?)",
+        (house_id, region, int(time.time()), last_modified, len(rows)),
+    )
+    snap_id = cur.lastrowid
+
+    conn.executemany(
+        "INSERT INTO prices(snapshot_id, item_id, min_unit_price, market_price, "
+        "median_price, quantity, listings, bid_only, tl_short, tl_medium, "
+        "tl_long, tl_very_long) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [(snap_id, r["item_id"], r["min_unit_price"], r["market_price"],
+          r["median_price"], r["quantity"], r["listings"], r["bid_only"],
+          r["tl_short"], r["tl_medium"], r["tl_long"], r["tl_very_long"])
+         for r in rows],
+    )
+
+    conn.executemany(
+        "INSERT INTO depth(snapshot_id, item_id, level, unit_price, quantity, "
+        "cum_quantity) VALUES(?, ?, ?, ?, ?, ?)",
+        [(snap_id, r["item_id"], lvl, price, qty, cum)
+         for r in rows
+         for lvl, (price, qty, cum) in enumerate(r["depth"])],
+    )
+
+    ids = [(snap_id, aid, r["item_id"])
+           for r in rows for aid in r.get("auction_ids", [])]
+    if ids:
+        conn.executemany(
+            "INSERT OR IGNORE INTO auction_ids(snapshot_id, auction_id, item_id) "
+            "VALUES(?, ?, ?)", ids)
+
+    conn.commit()
+    return snap_id
+
+
+def prune(conn, keep_days):
+    cutoff = int(time.time()) - keep_days * 86400
+    stale = "(SELECT id FROM snapshots WHERE taken_at < ?)"
+    for table in ("prices", "depth", "auction_ids"):
+        conn.execute(f"DELETE FROM {table} WHERE snapshot_id IN {stale}", (cutoff,))
+    conn.execute("DELETE FROM snapshots WHERE taken_at < ?", (cutoff,))
+    conn.commit()
+
+
+def prune_auction_ids(conn, keep_snapshots):
+    """Auction ids are bulky and only useful for diffing against the previous
+    snapshot, so keep a short tail rather than the whole history."""
+    rows = conn.execute(
+        "SELECT DISTINCT snapshot_id FROM auction_ids "
+        "ORDER BY snapshot_id DESC LIMIT ?", (keep_snapshots,)).fetchall()
+    if not rows:
+        return
+    keep = [r["snapshot_id"] for r in rows]
+    placeholders = ",".join("?" * len(keep))
+    conn.execute(
+        f"DELETE FROM auction_ids WHERE snapshot_id NOT IN ({placeholders})", keep)
+    conn.commit()
+
+
+# ------------------------------------------------------------------------------
+# formatting
+# ------------------------------------------------------------------------------
+
+def money(copper):
+    """Copper as g/s/c. Negatives format as a signed magnitude, because
+    divmod on a negative borrows and would render -41005 as '-5g 89s'."""
+    if copper is None:
+        return "-"
+    copper = int(copper)
+    sign = "-" if copper < 0 else ""
+    g, rem = divmod(abs(copper), 10000)
+    s, c = divmod(rem, 100)
+    if g:
+        return f"{sign}{g:,}g {s:02d}s"
+    if s:
+        return f"{sign}{s}s {c:02d}c"
+    return f"{sign}{c}c"
+
+
+def pct(new, old):
+    if not old or new is None:
+        return None
+    return (new - old) / old * 100.0
+
+
+def iso(ts):
+    return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d %H:%M")
+
+
+# ------------------------------------------------------------------------------
+# commands
+# ------------------------------------------------------------------------------
+
+def credentials():
+    cid = os.environ.get("BNET_CLIENT_ID")
+    secret = os.environ.get("BNET_CLIENT_SECRET")
+    if not cid or not secret:
+        sys.exit("set BNET_CLIENT_ID and BNET_CLIENT_SECRET "
+                 "(register an app at https://develop.battle.net/access/clients)")
+    return cid, secret
+
+
+def cmd_houses(args):
+    token = get_token(*credentials())
+    ns = f"dynamic-forever-{args.region}"
+
+    rulesets, _ = api_get("/data/wow/ruleset/index", token, args.region, ns)
+    print("rulesets:")
+    for rs in rulesets.get("rulesets", rulesets.get("results", [])):
+        rid = rs.get("id")
+        name = rs.get("name") or rs.get("ruleset", {}).get("name") or "?"
+        print(f"  {rid:>3}  {name}")
+
+    path = f"/data/wow/ruleset/{args.ruleset}/auctions/"
+    index, _ = api_get(path, token, args.region, ns)
+    print(f"\nauction houses under ruleset {args.ruleset}:")
+    for house in index.get("auctions", index.get("auction_houses", [])):
+        hid = house.get("id")
+        name = house.get("name")
+        if isinstance(name, dict):
+            name = name.get("en_GB") or next(iter(name.values()), "?")
+        print(f"  {hid:>4}  {name}")
+    print("\nPick your faction's house and pass it as --house.")
+
+
+def cmd_pull(args):
+    conn = open_db(args.db)
+    token = get_token(*credentials())
+    ns = f"dynamic-forever-{args.region}"
+    base = f"/data/wow/ruleset/{args.ruleset}/auctions/{args.house}"
+
+    lm_key = f"last_modified:{args.house}"
+    previous = None if args.force else meta_get(conn, lm_key)
+
+    items, lm_items = api_get(base, token, args.region, ns, previous)
+    if items is None:
+        print(f"unchanged since {previous} — nothing to store")
+        return
+
+    per_item = reduce_auctions(items, keep_ids=args.auction_ids)
+
+    try:
+        commodities, _ = api_get(base + "/commodities", token, args.region, ns)
+        if commodities:
+            per_item = merge(
+                per_item, reduce_commodities(commodities, keep_ids=args.auction_ids))
+    except ApiError as exc:
+        print(f"note: commodities unavailable ({exc})", file=sys.stderr)
+
+    if not per_item:
+        print(f"house {args.house} returned no auctions — houses 112, 115 and 118 "
+              f"are known to be empty. Run `houses` and pick another.")
+        return
+
+    rows = finalise(per_item, levels=args.levels)
+    snap_id = store_snapshot(conn, args.house, args.region, rows, lm_items)
+    if lm_items:
+        meta_set(conn, lm_key, lm_items)
+        conn.commit()
+
+    print(f"snapshot {snap_id}: {len(rows):,} items, "
+          f"{sum(r['listings'] for r in rows):,} listings, "
+          f"{sum(len(r['depth']) for r in rows):,} depth rows")
+
+    if args.auction_ids:
+        prune_auction_ids(conn, args.keep_id_snapshots)
+    if args.keep_days:
+        prune(conn, args.keep_days)
+
+
+def cmd_report(args):
+    conn = open_db(args.db)
+
+    latest = conn.execute(
+        "SELECT * FROM snapshots ORDER BY taken_at DESC LIMIT 1").fetchone()
+    if not latest:
+        sys.exit("no snapshots yet — run `pull` first")
+
+    watched = [r["item_id"] for r in conn.execute("SELECT item_id FROM watch")]
+    if args.item:
+        watched = args.item
+    if not watched:
+        sys.exit("watchlist empty — add items with `watch --add <id>`, "
+                 "or pass --item <id>")
+
+    def at(item_id, seconds_ago):
+        row = conn.execute(
+            "SELECT p.min_unit_price FROM prices p JOIN snapshots s "
+            "ON s.id = p.snapshot_id WHERE p.item_id = ? AND s.taken_at <= ? "
+            "ORDER BY s.taken_at DESC LIMIT 1",
+            (item_id, latest["taken_at"] - seconds_ago)).fetchone()
+        return row["min_unit_price"] if row else None
+
+    print(f"snapshot {iso(latest['taken_at'])} UTC  house {latest['house_id']}  "
+          f"{latest['item_count']:,} items\n")
+    print(f"{'item':>8}  {'name':<30} {'min buyout':>13} {'24h':>8} {'7d':>8} "
+          f"{'qty':>8} {'lots':>6}")
+    print("-" * 90)
+
+    for item_id in watched:
+        row = conn.execute(
+            "SELECT * FROM prices WHERE snapshot_id = ? AND item_id = ?",
+            (latest["id"], item_id)).fetchone()
+        name = conn.execute(
+            "SELECT name FROM items WHERE item_id = ?", (item_id,)).fetchone()
+        label = (name["name"] if name and name["name"] else "") or ""
+
+        if not row:
+            print(f"{item_id:>8}  {label:<30} {'not listed':>13}")
+            continue
+
+        d1 = pct(row["min_unit_price"], at(item_id, 86400))
+        d7 = pct(row["min_unit_price"], at(item_id, 7 * 86400))
+        print(f"{item_id:>8}  {label:<30} {money(row['min_unit_price']):>13} "
+              f"{(f'{d1:+.1f}%' if d1 is not None else '-'):>8} "
+              f"{(f'{d7:+.1f}%' if d7 is not None else '-'):>8} "
+              f"{row['quantity']:>8,} {row['listings']:>6,}")
+
+
+def cmd_watch(args):
+    conn = open_db(args.db)
+    if args.add:
+        conn.executemany("INSERT OR IGNORE INTO watch(item_id) VALUES(?)",
+                         [(i,) for i in args.add])
+        conn.commit()
+        print(f"added {len(args.add)} item(s)")
+    if args.remove:
+        conn.executemany("DELETE FROM watch WHERE item_id = ?",
+                         [(i,) for i in args.remove])
+        conn.commit()
+        print(f"removed {len(args.remove)} item(s)")
+    if args.name:
+        item_id, name = args.name[0], " ".join(args.name[1:])
+        conn.execute("INSERT INTO items(item_id, name) VALUES(?, ?) "
+                     "ON CONFLICT(item_id) DO UPDATE SET name = excluded.name",
+                     (int(item_id), name))
+        conn.commit()
+        print(f"{item_id} = {name}")
+    if not (args.add or args.remove or args.name):
+        rows = conn.execute(
+            "SELECT w.item_id, i.name FROM watch w "
+            "LEFT JOIN items i ON i.item_id = w.item_id "
+            "ORDER BY w.item_id").fetchall()
+        if not rows:
+            print("watchlist empty")
+        for r in rows:
+            print(f"{r['item_id']:>8}  {r['name'] or ''}")
+
+
+def cmd_history(args):
+    conn = open_db(args.db)
+    rows = conn.execute(
+        "SELECT s.taken_at, p.min_unit_price, p.market_price, p.quantity, p.listings "
+        "FROM prices p JOIN snapshots s ON s.id = p.snapshot_id "
+        "WHERE p.item_id = ? ORDER BY s.taken_at",
+        (args.item,)).fetchall()
+    if not rows:
+        sys.exit(f"no history for item {args.item}")
+
+    if args.csv:
+        print("timestamp_utc,min_unit_price_copper,market_price_copper,quantity,listings")
+        for r in rows:
+            print(f"{iso(r['taken_at'])},{r['min_unit_price'] or ''},"
+                  f"{r['market_price'] or ''},{r['quantity']},{r['listings']}")
+        return
+
+    print(f"{'when (UTC)':<18} {'min buyout':>13} {'market':>13} {'qty':>8} {'lots':>6}")
+    print("-" * 64)
+    for r in rows:
+        print(f"{iso(r['taken_at']):<18} {money(r['min_unit_price']):>13} "
+              f"{money(r['market_price']):>13} {r['quantity']:>8,} {r['listings']:>6,}")
+
+
+def cmd_depth(args):
+    """Show the order book for one item at the latest snapshot."""
+    conn = open_db(args.db)
+
+    snap = conn.execute(
+        "SELECT * FROM snapshots ORDER BY taken_at DESC LIMIT 1").fetchone()
+    if not snap:
+        sys.exit("no snapshots yet — run `pull` first")
+
+    price = conn.execute(
+        "SELECT * FROM prices WHERE snapshot_id = ? AND item_id = ?",
+        (snap["id"], args.item)).fetchone()
+    if not price:
+        sys.exit(f"item {args.item} not listed in snapshot {snap['id']}")
+
+    name = conn.execute(
+        "SELECT name FROM items WHERE item_id = ?", (args.item,)).fetchone()
+    label = (name["name"] if name and name["name"] else f"item {args.item}")
+
+    rows = conn.execute(
+        "SELECT * FROM depth WHERE snapshot_id = ? AND item_id = ? ORDER BY level",
+        (snap["id"], args.item)).fetchall()
+
+    print(f"{label}  —  {iso(snap['taken_at'])} UTC\n")
+    print(f"min {money(price['min_unit_price'])}   "
+          f"market {money(price['market_price'])}   "
+          f"median {money(price['median_price'])}")
+    print(f"{price['quantity']:,} units across {price['listings']:,} listings"
+          + (f", {price['bid_only']:,} bid-only" if price["bid_only"] else ""))
+
+    tl = (price["tl_short"], price["tl_medium"],
+          price["tl_long"], price["tl_very_long"])
+    if any(tl):
+        print(f"time left: {tl[0]} short, {tl[1]} medium, {tl[2]} long, "
+              f"{tl[3]} very long")
+
+    print(f"\n{'price':>13} {'units':>9} {'cumulative':>11}  depth")
+    print("-" * 56)
+
+    peak = max((r["quantity"] for r in rows), default=1)
+    for r in rows:
+        bar = "#" * max(1, int(r["quantity"] * 22 / peak))
+        print(f"{money(r['unit_price']):>13} {r['quantity']:>9,} "
+              f"{r['cum_quantity']:>11,}  {bar}")
+
+    if args.under:
+        limit = parse_money(args.under)
+        row = conn.execute(
+            "SELECT MAX(cum_quantity) c FROM depth WHERE snapshot_id = ? "
+            "AND item_id = ? AND unit_price <= ?",
+            (snap["id"], args.item, limit)).fetchone()
+        got = row["c"] or 0
+        print(f"\n{got:,} units available at or under {money(limit)}")
+
+
+def parse_money(text):
+    """'1g33s', '42s88c', '150g' or a bare number of copper -> copper."""
+    text = text.strip().lower().replace(",", "").replace(" ", "")
+    if text.isdigit():
+        return int(text)
+
+    total, num = 0, ""
+    units = {"g": 10000, "s": 100, "c": 1}
+    for ch in text:
+        if ch.isdigit():
+            num += ch
+        elif ch in units:
+            total += int(num or 0) * units[ch]
+            num = ""
+        else:
+            raise ValueError(f"cannot read {text!r} as money")
+    if num:
+        total += int(num)
+    return total
+
+
+def cmd_names(args):
+    """Resolve item names from the static API for items we have prices for.
+
+    Forever's item data does not cover every item that appears on the auction
+    house, so some lookups 404. Those are recorded with a NULL name so we do
+    not ask again on the next run.
+    """
+    conn = open_db(args.db)
+    token = get_token(*credentials())
+    ns = f"static-forever-{args.region}"
+
+    missing = [r["item_id"] for r in conn.execute(
+        "SELECT DISTINCT p.item_id FROM prices p "
+        "LEFT JOIN items i ON i.item_id = p.item_id "
+        "WHERE i.item_id IS NULL "
+        + ("AND p.item_id IN (SELECT item_id FROM watch) " if args.watched else "")
+        + "ORDER BY p.item_id")]
+
+    if not missing:
+        print("nothing to resolve")
+        return
+
+    if args.limit:
+        missing = missing[:args.limit]
+
+    print(f"resolving {len(missing):,} item name(s)...")
+    ok = gaps = 0
+
+    for n, item_id in enumerate(missing, 1):
+        try:
+            payload, _ = api_get(f"/data/wow/item/{item_id}", token, args.region, ns)
+            name = payload.get("name")
+            if isinstance(name, dict):
+                name = name.get("en_GB") or next(iter(name.values()), None)
+            ok += 1
+        except ApiError:
+            name = None
+            gaps += 1
+
+        conn.execute("INSERT INTO items(item_id, name) VALUES(?, ?) "
+                     "ON CONFLICT(item_id) DO UPDATE SET name = excluded.name",
+                     (item_id, name))
+
+        if n % 100 == 0:
+            conn.commit()
+            print(f"  {n:,}/{len(missing):,}")
+        time.sleep(args.delay)
+
+    conn.commit()
+    print(f"resolved {ok:,}, not in Forever's item data {gaps:,}")
+
+
+#-------------------------------------------------------------------------------
+# queries the tracker runs
+#-------------------------------------------------------------------------------
+
+
+def latest_snapshot(conn):
+    return conn.execute(
+        "SELECT * FROM snapshots ORDER BY taken_at DESC LIMIT 1").fetchone()
+
+
+def price_at(conn, item_id, before_ts):
+    """Lowest buyout at the most recent snapshot at or before a timestamp."""
+    row = conn.execute(
+        "SELECT p.min_unit_price, p.market_price FROM prices p "
+        "JOIN snapshots s ON s.id = p.snapshot_id "
+        "WHERE p.item_id = ? AND s.taken_at <= ? "
+        "ORDER BY s.taken_at DESC LIMIT 1", (item_id, before_ts)).fetchone()
+    return row
+
+
+def item_rows(conn, snap, item_ids=None):
+    """Current line per item, with 24h and 7d change against lowest buyout."""
+    sql = ("SELECT p.*, i.name FROM prices p "
+           "LEFT JOIN items i ON i.item_id = p.item_id "
+           "WHERE p.snapshot_id = ?")
+    params = [snap["id"]]
+
+    if item_ids is not None:
+        if not item_ids:
+            return []
+        sql += " AND p.item_id IN (%s)" % ",".join("?" * len(item_ids))
+        params.extend(item_ids)
+
+    out = []
+    for r in conn.execute(sql, params):
+        d1 = price_at(conn, r["item_id"], snap["taken_at"] - 86400)
+        d7 = price_at(conn, r["item_id"], snap["taken_at"] - 7 * 86400)
+        out.append({
+            "item_id": r["item_id"],
+            "name": r["name"] or f"Item {r['item_id']}",
+            "min": r["min_unit_price"],
+            "market": r["market_price"],
+            "median": r["median_price"],
+            "quantity": r["quantity"],
+            "listings": r["listings"],
+            "bid_only": r["bid_only"],
+            "time_left": {
+                "short": r["tl_short"], "medium": r["tl_medium"],
+                "long": r["tl_long"], "very_long": r["tl_very_long"],
+            },
+            "change_24h": pct(r["min_unit_price"], d1["min_unit_price"] if d1 else None),
+            "change_7d": pct(r["min_unit_price"], d7["min_unit_price"] if d7 else None),
+        })
+    return out
+
+
+def craft_margins(conn, snap):
+    """Cost to make each known recipe against what the product sells for.
+
+    The replacement-cost test, automated. A negative margin means the product
+    is trading below the cost of its own reagents: either the crafters are
+    levelling and dumping output, or you are looking at a reagent that has run
+    ahead of the thing it makes.
+    """
+    prices = {r["item_id"]: r["min_unit_price"]
+              for r in conn.execute(
+                  "SELECT item_id, min_unit_price FROM prices WHERE snapshot_id = ?",
+                  (snap["id"],))}
+    names = {r["item_id"]: r["name"]
+             for r in conn.execute("SELECT item_id, name FROM items")}
+
+    out = []
+    for rec in conn.execute("SELECT * FROM recipes ORDER BY name"):
+        reagents, cost, missing = [], 0, []
+
+        for rg in conn.execute(
+                "SELECT * FROM recipe_reagents WHERE recipe_id = ?", (rec["id"],)):
+            if rg["vendor_price"] is not None:
+                unit, source = rg["vendor_price"], "vendor"
+            else:
+                unit, source = prices.get(rg["item_id"]), "auction"
+
+            if unit is None:
+                missing.append(names.get(rg["item_id"]) or f"Item {rg['item_id']}")
+                line = None
+            else:
+                line = unit * rg["quantity"]
+                cost += line
+
+            reagents.append({
+                "item_id": rg["item_id"],
+                "name": names.get(rg["item_id"]) or f"Item {rg['item_id']}",
+                "quantity": rg["quantity"],
+                "unit": unit,
+                "line": line,
+                "source": source,
+            })
+
+        product = prices.get(rec["product_id"])
+        revenue = product * rec["product_qty"] if product is not None else None
+
+        # Margin is only meaningful when every reagent and the product priced.
+        margin = None if (revenue is None or missing) else revenue - cost
+        out.append({
+            "recipe_id": rec["id"],
+            "name": rec["name"],
+            "profession": rec["profession"],
+            "skill": rec["skill"],
+            "product_id": rec["product_id"],
+            "product_qty": rec["product_qty"],
+            "product_name": names.get(rec["product_id"]) or rec["name"],
+            "product_price": product,
+            "revenue": revenue,
+            "cost": cost if not missing else None,
+            "margin": margin,
+            "margin_pct": (margin / cost * 100.0) if margin is not None and cost else None,
+            "missing": missing,
+            "reagents": reagents,
+        })
+
+    return out
+
+
+def movers(conn, snap, window, min_quantity, limit):
+    """Biggest movers over a window, filtered to items with real volume.
+
+    The volume filter is the point: a thin item swings double digits on one
+    listing and tells you nothing.
+    """
+    rows = []
+    for r in conn.execute(
+            "SELECT p.*, i.name FROM prices p LEFT JOIN items i "
+            "ON i.item_id = p.item_id WHERE p.snapshot_id = ? AND p.quantity >= ?",
+            (snap["id"], min_quantity)):
+        then = price_at(conn, r["item_id"], snap["taken_at"] - window)
+        if not then or not then["min_unit_price"]:
+            continue
+        change = pct(r["min_unit_price"], then["min_unit_price"])
+        if change is None:
+            continue
+        rows.append({
+            "item_id": r["item_id"],
+            "name": r["name"] or f"Item {r['item_id']}",
+            "min": r["min_unit_price"],
+            "market": r["market_price"],
+            "was": then["min_unit_price"],
+            "quantity": r["quantity"],
+            "listings": r["listings"],
+            "change": change,
+        })
+
+    rows.sort(key=lambda x: x["change"])
+    return {"fallers": rows[:limit], "risers": list(reversed(rows[-limit:]))}
+
+
+def history(conn, item_id, days):
+    since = int(time.time()) - days * 86400
+    return [{
+        "t": r["taken_at"],
+        "min": r["min_unit_price"],
+        "market": r["market_price"],
+        "median": r["median_price"],
+        "quantity": r["quantity"],
+    } for r in conn.execute(
+        "SELECT s.taken_at, p.min_unit_price, p.market_price, p.median_price, "
+        "p.quantity FROM prices p JOIN snapshots s ON s.id = p.snapshot_id "
+        "WHERE p.item_id = ? AND s.taken_at >= ? ORDER BY s.taken_at",
+        (item_id, since))]
+
+
+def depth_rows(conn, snap, item_id):
+    return [{
+        "level": r["level"],
+        "unit_price": r["unit_price"],
+        "quantity": r["quantity"],
+        "cum_quantity": r["cum_quantity"],
+    } for r in conn.execute(
+        "SELECT * FROM depth WHERE snapshot_id = ? AND item_id = ? ORDER BY level",
+        (snap["id"], item_id))]
+
+
+#-------------------------------------------------------------------------------
+# recipes
+#-------------------------------------------------------------------------------
+
+# Seeded from the recipes worth watching on a fresh realm. Vendor-priced
+# reagents carry their copper cost, because they have no auction price and
+# never go on sale — they are a hard floor under the craft.
+#
+# Prices marked vendor here are the published vendor costs; verify them in
+# game before trusting a margin, since a wrong vial price moves every number
+# that depends on it.
+SEED_RECIPES = [
+    ("Major Mana Potion", 13444, 1, "Alchemy", 295,
+     [(13463, 3, None), (13467, 2, None), (8766, 1, 300)]),
+    ("Greater Fire Protection Potion", 13457, 1, "Alchemy", 290,
+     [(13463, 1, None), (8838, 1, None), (8766, 1, 300)]),
+    ("Potion of Beast Slaying", 250955, 1, "Alchemy", 280,
+     [(8846, 2, None), (13466, 2, None), (248823, 1, 30000)]),
+    ("Flask of Distilled Wisdom", 13511, 1, "Alchemy", 300,
+     [(13463, 30, None), (13467, 10, None), (13468, 1, None), (8766, 1, 300)]),
+    ("Flask of Chromatic Resistance", 13513, 1, "Alchemy", 300,
+     [(13467, 30, None), (13465, 10, None), (13468, 1, None), (8766, 1, 300)]),
+    ("Flask of Natural Swiftness", 274276, 1, "Alchemy", 300,
+     [(248825, 18, None), (13467, 6, None), (248822, 1, None), (248823, 1, 30000)]),
+    ("Flask of Natural Precision", 274275, 1, "Alchemy", 300,
+     [(248825, 12, None), (13463, 9, None), (248822, 1, None), (248823, 1, 30000)]),
+    ("Flask of Natural Accuracy", 274273, 1, "Alchemy", 300,
+     [(248824, 12, None), (13464, 9, None), (248822, 1, None), (248823, 1, 30000)]),
+    ("Flask of Natural Aggression", 274274, 1, "Alchemy", 300,
+     [(248824, 18, None), (13465, 6, None), (248822, 1, None), (248823, 1, 30000)]),
+]
+
+SEED_NAMES = {
+    8766: "Crystal Vial", 8838: "Sungrass", 8846: "Gromsblood",
+    13444: "Major Mana Potion", 13457: "Greater Fire Protection Potion",
+    13463: "Dreamfoil", 13464: "Golden Sansam", 13465: "Mountain Silversage",
+    13466: "Plaguebloom", 13467: "Icecap", 13468: "Black Lotus",
+    13511: "Flask of Distilled Wisdom", 13513: "Flask of Chromatic Resistance",
+    248822: "Death Lotus", 248823: "Imbued Vial", 248824: "Demonsage",
+    248825: "Marefoil", 250955: "Potion of Beast Slaying",
+    274273: "Flask of Natural Accuracy", 274274: "Flask of Natural Aggression",
+    274275: "Flask of Natural Precision", 274276: "Flask of Natural Swiftness",
+}
+
+
+def add_recipe(conn, name, product_id, product_qty, profession, skill, reagents):
+    cur = conn.execute(
+        "INSERT INTO recipes(name, product_id, product_qty, profession, skill) "
+        "VALUES(?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET "
+        "product_id = excluded.product_id, product_qty = excluded.product_qty, "
+        "profession = excluded.profession, skill = excluded.skill",
+        (name, product_id, product_qty, profession, skill))
+
+    rid = cur.lastrowid
+    if not rid:
+        rid = conn.execute(
+            "SELECT id FROM recipes WHERE name = ?", (name,)).fetchone()["id"]
+
+    conn.execute("DELETE FROM recipe_reagents WHERE recipe_id = ?", (rid,))
+    conn.executemany(
+        "INSERT INTO recipe_reagents(recipe_id, item_id, quantity, vendor_price) "
+        "VALUES(?, ?, ?, ?)", [(rid, i, q, v) for i, q, v in reagents])
+    return rid
+
+
+def cmd_recipes(args):
+    conn = open_db(args.db)
+
+    if args.seed:
+        for name, pid, qty, prof, skill, reagents in SEED_RECIPES:
+            add_recipe(conn, name, pid, qty, prof, skill, reagents)
+        conn.executemany(
+            "INSERT INTO items(item_id, name) VALUES(?, ?) "
+            "ON CONFLICT(item_id) DO UPDATE SET name = COALESCE(items.name, excluded.name)",
+            list(SEED_NAMES.items()))
+        conn.commit()
+        print(f"seeded {len(SEED_RECIPES)} recipes")
+        print("verify the vendor prices in game before trusting any margin")
+        return
+
+    if args.vendor:
+        item_id, copper = int(args.vendor[0]), parse_money(args.vendor[1])
+        n = conn.execute(
+            "UPDATE recipe_reagents SET vendor_price = ? WHERE item_id = ? "
+            "AND vendor_price IS NOT NULL", (copper, item_id)).rowcount
+        conn.commit()
+        print(f"set vendor price {money(copper)} on {n} reagent row(s)")
+        return
+
+    rows = conn.execute(
+        "SELECT r.name, r.profession, r.skill, COUNT(*) n FROM recipes r "
+        "JOIN recipe_reagents g ON g.recipe_id = r.id GROUP BY r.id "
+        "ORDER BY r.name").fetchall()
+    if not rows:
+        print("no recipes. Load the starting set with: recipes --seed")
+    for r in rows:
+        print(f"{r['name']:<36} {r['profession'] or '':<12} "
+              f"{r['skill'] or '':>4}  {r['n']} reagents")
+
+
+def cmd_margins(args):
+    conn = open_db(args.db)
+    snap = latest_snapshot(conn)
+    if not snap:
+        sys.exit("no snapshots yet — run `pull` first")
+
+    rows = craft_margins(conn, snap)
+    if not rows:
+        sys.exit("no recipes. Load the starting set with: recipes --seed")
+
+    priced = [r for r in rows if r["margin"] is not None]
+    priced.sort(key=lambda r: r["margin"])
+
+    print(f"{iso(snap['taken_at'])} UTC\n")
+    print(f"{'recipe':<34} {'cost':>12} {'sells':>12} {'margin':>12} {'%':>8}")
+    print("-" * 84)
+    for r in priced:
+        print(f"{r['name']:<34} {money(r['cost']):>12} {money(r['revenue']):>12} "
+              f"{money(r['margin']):>12} {r['margin_pct']:>7.0f}%")
+
+    unpriced = [r for r in rows if r["margin"] is None]
+    if unpriced:
+        print("\nnot priceable yet:")
+        for r in unpriced:
+            why = ", ".join(r["missing"]) if r["missing"] else "product not listed"
+            print(f"  {r['name']:<34} {why}")
+
+
+#-------------------------------------------------------------------------------
+# local web tracker
+#-------------------------------------------------------------------------------
+
+def build_api(db_path):
+    """Return a dict of route -> handler. Each handler gets its own
+    connection, since the server is threaded and sqlite connections are not
+    safe to share across threads."""
+
+    def with_db(fn):
+        def wrapped(query):
+            conn = open_db(db_path)
+            try:
+                return fn(conn, query)
+            finally:
+                conn.close()
+        return wrapped
+
+    @with_db
+    def summary(conn, q):
+        snap = latest_snapshot(conn)
+        if not snap:
+            return {"ready": False,
+                    "hint": "No snapshots yet. Run: forever_ah.py pull --house <id>"}
+
+        watched = [r["item_id"] for r in conn.execute("SELECT item_id FROM watch")]
+        return {
+            "ready": True,
+            "snapshot": {
+                "taken_at": snap["taken_at"],
+                "house_id": snap["house_id"],
+                "region": snap["region"],
+                "item_count": snap["item_count"],
+            },
+            "snapshots": conn.execute(
+                "SELECT COUNT(*) n FROM snapshots").fetchone()["n"],
+            "items": item_rows(conn, snap, watched),
+        }
+
+    @with_db
+    def item(conn, q):
+        item_id = int(q.get("id", [0])[0])
+        snap = latest_snapshot(conn)
+        if not snap:
+            return {"error": "no snapshots"}
+        rows = item_rows(conn, snap, [item_id])
+        return {
+            "item": rows[0] if rows else None,
+            "history": history(conn, item_id, int(q.get("days", [30])[0])),
+            "depth": depth_rows(conn, snap, item_id),
+            "watched": bool(conn.execute(
+                "SELECT 1 FROM watch WHERE item_id = ?", (item_id,)).fetchone()),
+        }
+
+    @with_db
+    def movers_route(conn, q):
+        snap = latest_snapshot(conn)
+        if not snap:
+            return {"fallers": [], "risers": []}
+        return movers(conn, snap,
+                      window=int(q.get("window", [86400])[0]),
+                      min_quantity=int(q.get("min_qty", [50])[0]),
+                      limit=int(q.get("limit", [20])[0]))
+
+    @with_db
+    def margins_route(conn, q):
+        snap = latest_snapshot(conn)
+        if not snap:
+            return {"rows": []}
+        return {"rows": craft_margins(conn, snap)}
+
+    @with_db
+    def search(conn, q):
+        term = (q.get("q", [""])[0] or "").strip()
+        if len(term) < 2:
+            return {"results": []}
+        snap = latest_snapshot(conn)
+        rows = conn.execute(
+            "SELECT i.item_id, i.name FROM items i WHERE i.name LIKE ? "
+            "ORDER BY LENGTH(i.name) LIMIT 25", (f"%{term}%",)).fetchall()
+        listed = set()
+        if snap:
+            listed = {r["item_id"] for r in conn.execute(
+                "SELECT item_id FROM prices WHERE snapshot_id = ?", (snap["id"],))}
+        return {"results": [{"item_id": r["item_id"], "name": r["name"],
+                             "listed": r["item_id"] in listed} for r in rows]}
+
+    @with_db
+    def watch_route(conn, q):
+        item_id = int(q.get("id", [0])[0])
+        if q.get("action", ["add"])[0] == "remove":
+            conn.execute("DELETE FROM watch WHERE item_id = ?", (item_id,))
+        else:
+            conn.execute("INSERT OR IGNORE INTO watch(item_id) VALUES(?)", (item_id,))
+        conn.commit()
+        return {"ok": True}
+
+    return {
+        "/api/summary": summary,
+        "/api/item": item,
+        "/api/movers": movers_route,
+        "/api/margins": margins_route,
+        "/api/search": search,
+        "/api/watch": watch_route,
+    }
+
+
+def cmd_serve(args):
+    import http.server
+    import json as _json
+    import threading
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    page = os.path.join(here, "dashboard.html")
+    routes = build_api(args.db)
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *a):
+            if args.verbose:
+                super().log_message(fmt, *a)
+
+        def _send(self, body, ctype, status=200):
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            parsed = urllib.parse.urlparse(self.path)
+            query = urllib.parse.parse_qs(parsed.query)
+
+            if parsed.path in routes:
+                try:
+                    payload = routes[parsed.path](query)
+                    body = _json.dumps(payload).encode()
+                    self._send(body, "application/json")
+                except Exception as exc:
+                    body = _json.dumps({"error": str(exc)}).encode()
+                    self._send(body, "application/json", 500)
+                return
+
+            if parsed.path in ("/", "/index.html"):
+                if not os.path.exists(page):
+                    self._send(b"dashboard.html is missing next to forever_ah.py",
+                               "text/plain", 500)
+                    return
+                with open(page, "rb") as fh:
+                    self._send(fh.read(), "text/html; charset=utf-8")
+                return
+
+            self._send(b"not found", "text/plain", 404)
+
+    if args.auto_pull:
+        def loop():
+            while True:
+                time.sleep(args.auto_pull * 60)
+                try:
+                    pull_args = argparse.Namespace(
+                        db=args.db, region=args.region, ruleset=args.ruleset,
+                        house=args.auto_pull_house, force=False, keep_days=0,
+                        levels=12, auction_ids=False, keep_id_snapshots=3)
+                    cmd_pull(pull_args)
+                except Exception as exc:
+                    print(f"auto-pull failed: {exc}", file=sys.stderr)
+
+        threading.Thread(target=loop, daemon=True).start()
+        print(f"auto-pull every {args.auto_pull} min for house {args.auto_pull_house}")
+
+    server = http.server.ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"tracker on http://{args.host}:{args.port}  (ctrl-c to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+
+
+def cmd_status(args):
+    conn = open_db(args.db)
+    snaps = conn.execute(
+        "SELECT COUNT(*) n, MIN(taken_at) lo, MAX(taken_at) hi FROM snapshots"
+    ).fetchone()
+    prices = conn.execute("SELECT COUNT(*) n FROM prices").fetchone()["n"]
+    watched = conn.execute("SELECT COUNT(*) n FROM watch").fetchone()["n"]
+
+    print(f"database     {args.db}")
+    size = os.path.getsize(args.db) if os.path.exists(args.db) else 0
+    print(f"size         {size / 1e6:.1f} MB")
+    print(f"snapshots    {snaps['n']:,}")
+    if snaps["n"]:
+        print(f"oldest       {iso(snaps['lo'])} UTC")
+        print(f"newest       {iso(snaps['hi'])} UTC")
+    print(f"price rows   {prices:,}")
+    print(f"watchlist    {watched}")
+
+
+# ------------------------------------------------------------------------------
+# cli
+# ------------------------------------------------------------------------------
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="Auction house price history for WoW: Forever.")
+    ap.add_argument("--db", default=DEFAULT_DB, help=f"default {DEFAULT_DB}")
+    ap.add_argument("--region", default=DEFAULT_REGION, choices=["us", "eu", "kr", "tw"])
+    ap.add_argument("--ruleset", type=int, default=DEFAULT_RULESET,
+                    help="1 PvP, 2 Normal, 3 Roleplay, 15 Roleplay PvP "
+                         "(houses are identical across rulesets)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("houses", help="list rulesets and auction house ids")
+    p.set_defaults(func=cmd_houses)
+
+    p = sub.add_parser("pull", help="fetch a house and store a snapshot")
+    p.add_argument("--house", type=int, required=True)
+    p.add_argument("--force", action="store_true",
+                   help="store even if unchanged since the last pull")
+    p.add_argument("--keep-days", type=int, default=0,
+                   help="delete snapshots older than this (0 = keep everything)")
+    p.add_argument("--levels", type=int, default=12,
+                   help="depth price levels to store per item (default 12)")
+    p.add_argument("--auction-ids", action="store_true",
+                   help="also store auction ids (experimental; see README)")
+    p.add_argument("--keep-id-snapshots", type=int, default=3,
+                   help="snapshots of auction ids to retain (default 3)")
+    p.set_defaults(func=cmd_pull)
+
+    p = sub.add_parser("depth", help="order book for one item")
+    p.add_argument("item", type=int)
+    p.add_argument("--under", help="also report units at or under this price")
+    p.set_defaults(func=cmd_depth)
+
+    p = sub.add_parser("report", help="watchlist with 24h and 7d change")
+    p.add_argument("--item", type=int, nargs="*", help="ad-hoc item ids")
+    p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("watch", help="manage the watchlist")
+    p.add_argument("--add", type=int, nargs="+")
+    p.add_argument("--remove", type=int, nargs="+")
+    p.add_argument("--name", nargs="+", metavar=("ITEM_ID", "NAME"))
+    p.set_defaults(func=cmd_watch)
+
+    p = sub.add_parser("history", help="every snapshot for one item")
+    p.add_argument("item", type=int)
+    p.add_argument("--csv", action="store_true")
+    p.set_defaults(func=cmd_history)
+
+    p = sub.add_parser("names", help="resolve item names from the static API")
+    p.add_argument("--watched", action="store_true",
+                   help="only items on the watchlist")
+    p.add_argument("--limit", type=int, default=0, help="stop after N lookups")
+    p.add_argument("--delay", type=float, default=0.05,
+                   help="seconds between lookups (default 0.05)")
+    p.set_defaults(func=cmd_names)
+
+    p = sub.add_parser("serve", help="run the local web tracker")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8800)
+    p.add_argument("--auto-pull", type=int, default=0, metavar="MINUTES",
+                   help="also pull on this interval (needs --auto-pull-house)")
+    p.add_argument("--auto-pull-house", type=int, default=0)
+    p.add_argument("--verbose", action="store_true")
+    p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("recipes", help="manage the recipe book")
+    p.add_argument("--seed", action="store_true", help="load the starting set")
+    p.add_argument("--vendor", nargs=2, metavar=("ITEM_ID", "PRICE"),
+                   help="correct a vendor reagent price, e.g. --vendor 248823 3g")
+    p.set_defaults(func=cmd_recipes)
+
+    p = sub.add_parser("margins", help="craft cost against sale price")
+    p.set_defaults(func=cmd_margins)
+
+    p = sub.add_parser("status", help="database summary")
+    p.set_defaults(func=cmd_status)
+
+    args = ap.parse_args(argv)
+    try:
+        args.func(args)
+    except ApiError as exc:
+        sys.exit(f"api error: {exc}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

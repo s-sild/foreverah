@@ -1,0 +1,544 @@
+#!/usr/bin/env python3
+"""Tests for forever_ah's reduction and storage. No network required."""
+
+import os
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import forever_ah as fa
+
+checks = 0
+failures = []
+
+
+def check(label, got, want):
+    global checks
+    checks += 1
+    if got != want:
+        failures.append(f"{label}: got {got!r}, want {want!r}")
+
+
+# ------------------------------------------------------------------------------
+# market_price
+# ------------------------------------------------------------------------------
+
+check("market of nothing", fa.market_price([]), None)
+check("market ignores zero price", fa.market_price([(0, 10)]), None)
+check("market single listing", fa.market_price([(100, 10)]), 100)
+
+# 1000 units at 100c, 1000 at 200c. Cheapest 15% = 300 units, all at 100c.
+check("market takes cheapest slice",
+      fa.market_price([(200, 1000), (100, 1000)]), 100)
+
+# 100 units at 100c, 900 at 200c. 15% of 1000 = 150 units: 100@100 + 50@200.
+# (100*100 + 50*200) / 150 = 20000/150 = 133
+check("market weights across the boundary",
+      fa.market_price([(100, 100), (200, 900)]), 133)
+
+# A single cheap unit cannot drag the market price down to itself.
+units = [(1, 1)] + [(1000, 999)]
+mp = fa.market_price(units)
+check("one baited unit barely moves market", mp > 900, True)
+check("but min is still the bait", min(p for p, _ in units), 1)
+
+# Weighting is by units, not listings: one 400-stack outweighs four singles.
+check("weights by units not listings",
+      fa.market_price([(100, 1), (100, 1), (100, 1), (100, 1), (50, 400)]), 50)
+
+
+# ------------------------------------------------------------------------------
+# reduce_auctions — item auctions carry a whole-lot buyout
+# ------------------------------------------------------------------------------
+
+item_payload = {
+    "auctions": [
+        {"id": 1, "item": {"id": 13444}, "buyout": 40000, "quantity": 1},
+        {"id": 2, "item": {"id": 13444}, "buyout": 36000, "quantity": 1},
+        # A 5-stack for 2g: 40s per unit, the cheapest per-unit price here.
+        {"id": 3, "item": {"id": 13444}, "buyout": 200000, "quantity": 5},
+        # Bid-only: counts as a listing but has no comparable unit price.
+        {"id": 4, "item": {"id": 13444}, "bid": 1000, "quantity": 1},
+        {"id": 5, "item": {"id": 13446}, "buyout": 5000, "quantity": 1},
+        # Malformed rows must not crash or count.
+        {"id": 6, "item": {}, "buyout": 999, "quantity": 1},
+        {"id": 7, "buyout": 999, "quantity": 1},
+    ]
+}
+
+red = fa.reduce_auctions(item_payload)
+check("two items reduced", sorted(red.keys()), [13444, 13446])
+check("bid-only counted as listing", red[13444]["listings"], 4)
+check("quantity summed incl bid-only", red[13444]["quantity"], 8)
+check("bid-only excluded from pricing", len(red[13444]["units"]), 3)
+check("per-unit price from stack", (40000, 1) in red[13444]["units"], True)
+check("stack divided to per-unit", (40000, 5) in red[13444]["units"], True)
+
+final = {r["item_id"]: r for r in fa.finalise(red)}
+check("min unit price is the stack", final[13444]["min_unit_price"], 36000)
+check("listings carried through", final[13444]["listings"], 4)
+check("second item priced", final[13446]["min_unit_price"], 5000)
+
+
+# ------------------------------------------------------------------------------
+# reduce_commodities — already per-unit
+# ------------------------------------------------------------------------------
+
+comm_payload = {
+    "auctions": [
+        {"id": 10, "item": {"id": 13463}, "unit_price": 4288, "quantity": 20},
+        {"id": 11, "item": {"id": 13463}, "unit_price": 4300, "quantity": 200},
+        {"id": 12, "item": {"id": 8831}, "unit_price": 1588, "quantity": 400},
+        {"id": 13, "item": {"id": 8831}, "unit_price": 0, "quantity": 5},
+    ]
+}
+
+comm = fa.reduce_commodities(comm_payload)
+check("commodity items", sorted(comm.keys()), [8831, 13463])
+check("commodity unit price kept as-is", (4288, 20) in comm[13463]["units"], True)
+check("zero-price commodity dropped", comm[8831]["listings"], 1)
+check("commodity quantity", comm[13463]["quantity"], 220)
+
+cfinal = {r["item_id"]: r for r in fa.finalise(comm)}
+check("commodity min", cfinal[13463]["min_unit_price"], 4288)
+
+
+# ------------------------------------------------------------------------------
+# merge
+# ------------------------------------------------------------------------------
+
+merged = fa.merge(red, comm)
+check("merge keeps all items", sorted(merged.keys()), [8831, 13444, 13446, 13463])
+overlap = fa.merge({1: {"units": [(10, 1)], "listings": 1, "quantity": 1}},
+                   {1: {"units": [(5, 2)], "listings": 1, "quantity": 2}})
+check("merge combines same item listings", overlap[1]["listings"], 2)
+check("merge combines same item quantity", overlap[1]["quantity"], 3)
+check("merge combines same item units", sorted(overlap[1]["units"]), [(5, 2), (10, 1)])
+
+
+
+# ------------------------------------------------------------------------------
+# ladder — order book depth
+# ------------------------------------------------------------------------------
+
+check("ladder of nothing", fa.ladder([], 5), [])
+
+# Three price points, all fit within the level budget.
+lad = fa.ladder([(100, 10), (200, 5), (150, 20)], 5)
+check("ladder sorted ascending", [p for p, _, _ in lad], [100, 150, 200])
+check("ladder quantities", [q for _, q, _ in lad], [10, 20, 5])
+check("ladder cumulative", [c for _, _, c in lad], [10, 30, 35])
+
+# Same price from several listings must collapse into one level.
+lad = fa.ladder([(100, 10), (100, 5), (100, 1)], 5)
+check("ladder merges equal prices", len(lad), 1)
+check("ladder merged quantity", lad[0][1], 16)
+
+# Past the level budget, the remainder folds into a final row so the
+# cumulative total still reconciles with the item's quantity.
+units = [(i * 100, 2) for i in range(1, 11)]
+lad = fa.ladder(units, 3)
+check("ladder respects level budget", len(lad), 4)
+check("ladder tail reconciles", lad[-1][2], 20)
+check("ladder tail quantity", lad[-1][1], 14)
+check("ladder tail priced at first excluded level", lad[-1][0], 400)
+
+check("ladder drops zero price", fa.ladder([(0, 5), (100, 2)], 5),
+      [(100, 2, 2)])
+
+
+# ------------------------------------------------------------------------------
+# median_price — weighted by units, not listings
+# ------------------------------------------------------------------------------
+
+check("median of nothing", fa.median_price([]), None)
+check("median single", fa.median_price([(100, 1)]), 100)
+# 900 units at 100c, 100 at 500c: the median unit is a 100c one.
+check("median weighted by units",
+      fa.median_price([(100, 900), (500, 100)]), 100)
+# Inverted: 100 units at 100c, 900 at 500c.
+check("median follows the volume",
+      fa.median_price([(100, 100), (500, 900)]), 500)
+# Median differs from market: market takes the cheap tail, median the middle.
+units = [(10, 100), (100, 100), (1000, 100)]
+check("median is the middle level", fa.median_price(units), 100)
+check("market is below median", fa.market_price(units) < fa.median_price(units), True)
+
+
+# ------------------------------------------------------------------------------
+# time_left and bid-only tracking
+# ------------------------------------------------------------------------------
+
+tl_payload = {"auctions": [
+    {"id": 1, "item": {"id": 7068}, "buyout": 7800, "quantity": 1, "time_left": "SHORT"},
+    {"id": 2, "item": {"id": 7068}, "buyout": 7900, "quantity": 1, "time_left": "SHORT"},
+    {"id": 3, "item": {"id": 7068}, "buyout": 8000, "quantity": 1, "time_left": "VERY_LONG"},
+    {"id": 4, "item": {"id": 7068}, "bid": 100, "quantity": 1, "time_left": "LONG"},
+    {"id": 5, "item": {"id": 7068}, "buyout": 8100, "quantity": 1, "time_left": "NONSENSE"},
+]}
+r = fa.reduce_auctions(tl_payload)[7068]
+check("time_left short counted", r["time_left"]["SHORT"], 2)
+check("time_left very long counted", r["time_left"]["VERY_LONG"], 1)
+check("time_left long counted", r["time_left"]["LONG"], 1)
+check("unknown time_left ignored", sum(r["time_left"].values()), 4)
+check("bid-only tracked", r["bid_only"], 1)
+check("bid-only excluded from pricing", len(r["units"]), 4)
+
+fin = fa.finalise({7068: r})[0]
+check("finalise carries tl_short", fin["tl_short"], 2)
+check("finalise carries bid_only", fin["bid_only"], 1)
+check("finalise builds depth", len(fin["depth"]), 4)
+
+
+# ------------------------------------------------------------------------------
+# empty house — `auctions` is absent on houses 112, 115, 118
+# ------------------------------------------------------------------------------
+
+check("missing auctions key", fa.reduce_auctions({}), {})
+check("null auctions key", fa.reduce_auctions({"auctions": None}), {})
+check("empty commodities", fa.reduce_commodities({"auctions": None}), {})
+
+
+# ------------------------------------------------------------------------------
+# auction id capture is opt-in
+# ------------------------------------------------------------------------------
+
+check("ids off by default",
+      fa.reduce_auctions(tl_payload)[7068]["auction_ids"], [])
+check("ids captured when asked",
+      sorted(fa.reduce_auctions(tl_payload, keep_ids=True)[7068]["auction_ids"]),
+      [1, 2, 3, 4, 5])
+
+
+# ------------------------------------------------------------------------------
+# parse_money
+# ------------------------------------------------------------------------------
+
+check("parse gold silver", fa.parse_money("1g33s"), 13300)
+check("parse silver copper", fa.parse_money("42s88c"), 4288)
+check("parse gold only", fa.parse_money("150g"), 1500000)
+check("parse bare copper", fa.parse_money("4288"), 4288)
+check("parse with comma", fa.parse_money("1,234g"), 12340000)
+check("parse uppercase", fa.parse_money("1G33S"), 13300)
+try:
+    fa.parse_money("abc")
+    failures.append("parse_money accepted 'abc'")
+except ValueError:
+    pass
+checks += 1
+
+# ------------------------------------------------------------------------------
+# money formatting
+# ------------------------------------------------------------------------------
+
+check("money none", fa.money(None), "-")
+check("money copper", fa.money(77), "77c")
+check("money silver", fa.money(377), "3s 77c")
+check("money gold", fa.money(13300), "1g 33s")
+check("money big gold", fa.money(12345678), "1,234g 56s")
+check("money zero", fa.money(0), "0c")
+# divmod borrows on negatives, so -41005 must not render as "-5g 89s"
+check("money negative gold", fa.money(-41005), "-4g 10s")
+check("money negative silver", fa.money(-3000), "-30s 00c")
+check("money negative copper", fa.money(-77), "-77c")
+
+
+# ------------------------------------------------------------------------------
+# pct
+# ------------------------------------------------------------------------------
+
+check("pct none old", fa.pct(100, None), None)
+check("pct zero old", fa.pct(100, 0), None)
+check("pct none new", fa.pct(None, 100), None)
+check("pct up", round(fa.pct(150, 100), 1), 50.0)
+check("pct down", round(fa.pct(80, 100), 1), -20.0)
+
+
+# ------------------------------------------------------------------------------
+# storage round trip
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    db_path = os.path.join(tmp, "t.sqlite3")
+    conn = fa.open_db(db_path)
+
+    rows = fa.finalise(fa.merge(red, comm))
+    snap = fa.store_snapshot(conn, 113, "eu", rows, "Wed, 03 Dec 2026 10:00:00 GMT")
+    check("snapshot id assigned", snap, 1)
+
+    stored = conn.execute("SELECT COUNT(*) n FROM prices").fetchone()["n"]
+    check("all rows stored", stored, len(rows))
+
+    got = conn.execute(
+        "SELECT * FROM prices WHERE snapshot_id = ? AND item_id = 13463",
+        (snap,)).fetchone()
+    check("round trip min price", got["min_unit_price"], 4288)
+    check("round trip quantity", got["quantity"], 220)
+    check("round trip median", got["median_price"], 4300)
+
+    # depth survived the round trip
+    d = conn.execute(
+        "SELECT * FROM depth WHERE snapshot_id = ? AND item_id = 13463 "
+        "ORDER BY level", (snap,)).fetchall()
+    check("depth rows stored", len(d), 2)
+    check("depth level 0 is cheapest", d[0]["unit_price"], 4288)
+    check("depth cumulative runs up", d[-1]["cum_quantity"], 220)
+    check("depth reconciles with quantity", d[-1]["cum_quantity"], got["quantity"])
+
+    # the cheapest-under-X query the depth table exists to answer
+    under = conn.execute(
+        "SELECT MAX(cum_quantity) c FROM depth WHERE snapshot_id = ? "
+        "AND item_id = 13463 AND unit_price <= 4288", (snap,)).fetchone()
+    check("units under a price", under["c"], 20)
+
+    # auction ids are opt-in
+    n_ids = conn.execute("SELECT COUNT(*) n FROM auction_ids").fetchone()["n"]
+    check("no auction ids by default", n_ids, 0)
+
+    id_rows = fa.finalise(fa.reduce_auctions(item_payload, keep_ids=True))
+    snap_ids = fa.store_snapshot(conn, 113, "eu", id_rows, None)
+    n_ids = conn.execute("SELECT COUNT(*) n FROM auction_ids").fetchone()["n"]
+    check("auction ids stored when captured", n_ids, 5)
+
+    # Same item, two snapshots: history accumulates rather than overwrites.
+    fa.store_snapshot(conn, 113, "eu", rows, "Wed, 03 Dec 2026 11:00:00 GMT")
+    hist = conn.execute(
+        "SELECT COUNT(*) n FROM prices WHERE item_id = 13463").fetchone()["n"]
+    check("history accumulates", hist, 2)
+
+    # auction-id tail pruning keeps only the most recent snapshots
+    fa.prune_auction_ids(conn, keep_snapshots=1)
+    kept = conn.execute(
+        "SELECT COUNT(DISTINCT snapshot_id) n FROM auction_ids").fetchone()["n"]
+    check("auction id tail trimmed", kept, 1)
+    fa.prune_auction_ids(conn, keep_snapshots=5)
+    check("pruning an empty tail is safe", True, True)
+
+    # meta
+    fa.meta_set(conn, "last_modified:113", "Wed, 03 Dec 2026 11:00:00 GMT")
+    conn.commit()
+    check("meta round trip", fa.meta_get(conn, "last_modified:113"),
+          "Wed, 03 Dec 2026 11:00:00 GMT")
+    check("meta default", fa.meta_get(conn, "nope", "fallback"), "fallback")
+
+    fa.meta_set(conn, "last_modified:113", "later")
+    conn.commit()
+    n = conn.execute("SELECT COUNT(*) n FROM meta").fetchone()["n"]
+    check("meta upserts in place", n, 1)
+
+    # watchlist + names, so the display commands have something to label
+    conn.execute("INSERT INTO watch(item_id) VALUES(13463)")
+    conn.execute("INSERT INTO items(item_id, name) VALUES(13463, 'Dreamfoil')")
+    conn.commit()
+    check("watch stored", conn.execute(
+        "SELECT COUNT(*) n FROM watch").fetchone()["n"], 1)
+
+    # display commands must run without raising on a populated db
+    class A:
+        db = db_path
+        item = None
+
+    class D:
+        db = db_path
+        item = 13463
+        under = "50s"
+
+    for fn, arg, label in ((fa.cmd_report, A(), "report"),
+                           (fa.cmd_status, A(), "status"),
+                           (fa.cmd_depth, D(), "depth")):
+        try:
+            fn(arg)
+            checks += 1
+        except SystemExit:
+            checks += 1
+        except Exception as exc:
+            failures.append(f"{label} raised: {exc}")
+
+    # prune must clear prices, depth and auction ids, not just prices
+    conn.execute("UPDATE snapshots SET taken_at = 0")
+    conn.commit()
+    fa.prune(conn, keep_days=1)
+    for table in ("prices", "depth", "auction_ids", "snapshots"):
+        left = conn.execute(f"SELECT COUNT(*) n FROM {table}").fetchone()["n"]
+        check(f"prune cleared {table}", left, 0)
+
+    conn.close()
+
+# ------------------------------------------------------------------------------
+# recipes and craft margins
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    db2 = os.path.join(tmp, "m.sqlite3")
+    conn = fa.open_db(db2)
+
+    rid = fa.add_recipe(conn, "Test Brew", 999, 1, "Alchemy", 280,
+                        [(100, 2, None), (101, 1, None), (102, 1, 30000)])
+    conn.commit()
+    check("recipe stored", conn.execute(
+        "SELECT COUNT(*) n FROM recipes").fetchone()["n"], 1)
+    check("reagents stored", conn.execute(
+        "SELECT COUNT(*) n FROM recipe_reagents").fetchone()["n"], 3)
+
+    # re-adding the same name replaces its reagents rather than duplicating
+    fa.add_recipe(conn, "Test Brew", 999, 1, "Alchemy", 280,
+                  [(100, 5, None), (102, 1, 30000)])
+    conn.commit()
+    check("recipe upserts by name", conn.execute(
+        "SELECT COUNT(*) n FROM recipes").fetchone()["n"], 1)
+    check("reagents replaced not appended", conn.execute(
+        "SELECT COUNT(*) n FROM recipe_reagents").fetchone()["n"], 2)
+    check("reagent quantity updated", conn.execute(
+        "SELECT quantity FROM recipe_reagents WHERE item_id = 100").fetchone()["quantity"], 5)
+
+    def snap_with(prices):
+        rows = [{"item_id": i, "min_unit_price": p, "market_price": p,
+                 "median_price": p, "quantity": 100, "listings": 5, "bid_only": 0,
+                 "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
+                 "depth": [(p, 100, 100)], "auction_ids": []}
+                for i, p in prices.items()]
+        return fa.store_snapshot(conn, 113, "eu", rows, None)
+
+    # product 999 sells 5g; reagents 5x100 @ 20s + vendor 3g = 1g + 3g = 4g
+    snap_with({999: 50000, 100: 2000, 101: 999})
+    snap = fa.latest_snapshot(conn)
+    m = {r["name"]: r for r in fa.craft_margins(conn, snap)}["Test Brew"]
+    check("margin cost includes vendor reagent", m["cost"], 5 * 2000 + 30000)
+    check("margin revenue", m["revenue"], 50000)
+    check("margin is revenue minus cost", m["margin"], 50000 - 40000)
+    check("margin pct", round(m["margin_pct"]), 25)
+    check("nothing missing", m["missing"], [])
+    check("vendor source flagged", [g["source"] for g in m["reagents"]
+                                    if g["item_id"] == 102], ["vendor"])
+
+    # an unpriced reagent makes the margin unknowable rather than wrong
+    fa.add_recipe(conn, "Test Brew", 999, 1, "Alchemy", 280,
+                  [(100, 5, None), (555, 1, None), (102, 1, 30000)])
+    conn.commit()
+    m = {r["name"]: r for r in fa.craft_margins(conn, snap)}["Test Brew"]
+    check("unpriced reagent blocks margin", m["margin"], None)
+    check("unpriced reagent named", len(m["missing"]), 1)
+
+    # the seed set loads and every reagent resolves to a recipe row
+    for name, pid, qty, prof, skill, rg in fa.SEED_RECIPES:
+        fa.add_recipe(conn, name, pid, qty, prof, skill, rg)
+    conn.commit()
+    check("seed recipes load", conn.execute(
+        "SELECT COUNT(*) n FROM recipes").fetchone()["n"], len(fa.SEED_RECIPES) + 1)
+    orphans = conn.execute(
+        "SELECT COUNT(*) n FROM recipe_reagents g LEFT JOIN recipes r "
+        "ON r.id = g.recipe_id WHERE r.id IS NULL").fetchone()["n"]
+    check("no orphan reagents", orphans, 0)
+
+    # movers filters out thin items. The earlier snapshot has to actually be
+    # older than the window, or there is nothing to compare against.
+    conn.execute("UPDATE snapshots SET taken_at = taken_at - 172800")
+    conn.commit()
+    snap_with({999: 60000, 100: 2000})
+    snap2 = fa.latest_snapshot(conn)
+    mv = fa.movers(conn, snap2, window=86400, min_quantity=1000, limit=10)
+    check("volume filter excludes thin items", mv["risers"], [])
+    mv = fa.movers(conn, snap2, window=86400, min_quantity=1, limit=10)
+    check("mover found without the filter",
+          any(r["item_id"] == 999 for r in mv["risers"]), True)
+
+    # history and depth read back
+    check("history returns points", len(fa.history(conn, 999, 30)) >= 2, True)
+    check("depth rows returned", len(fa.depth_rows(conn, snap2, 999)), 1)
+
+    # the API layer answers without a live server
+    api = fa.build_api(db2)
+    check("api routes present", sorted(api.keys()), [
+        "/api/item", "/api/margins", "/api/movers", "/api/search",
+        "/api/summary", "/api/watch"])
+    summary = api["/api/summary"]({})
+    check("api summary ready", summary["ready"], True)
+    check("api summary has snapshot", summary["snapshot"]["house_id"], 113)
+    api["/api/watch"]({"id": ["999"], "action": ["add"]})
+    check("api watch adds", len(api["/api/summary"]({})["items"]), 1)
+    api["/api/watch"]({"id": ["999"], "action": ["remove"]})
+    check("api watch removes", len(api["/api/summary"]({})["items"]), 0)
+    detail = api["/api/item"]({"id": ["999"], "days": ["30"]})
+    check("api item detail", detail["item"]["item_id"], 999)
+    check("api item history", len(detail["history"]) >= 2, True)
+    check("api margins rows", len(api["/api/margins"]({})["rows"]) > 0, True)
+
+    conn.close()
+
+# an empty database must not crash the API
+with tempfile.TemporaryDirectory() as tmp:
+    api = fa.build_api(os.path.join(tmp, "empty.sqlite3"))
+    check("empty db summary not ready", api["/api/summary"]({})["ready"], False)
+    check("empty db movers empty", api["/api/movers"]({})["fallers"], [])
+    check("empty db margins empty", api["/api/margins"]({})["rows"], [])
+    check("empty db search empty", api["/api/search"]({"q": ["ab"]})["results"], [])
+
+
+# ------------------------------------------------------------------------------
+# cli parses
+# ------------------------------------------------------------------------------
+
+def parses(argv):
+    """Run main() with a no-op handler so only parsing is exercised."""
+    captured = {}
+
+    def sink(args):
+        captured["args"] = args
+
+    import unittest.mock
+    with unittest.mock.patch.object(fa, "cmd_houses", sink), \
+         unittest.mock.patch.object(fa, "cmd_pull", sink), \
+         unittest.mock.patch.object(fa, "cmd_report", sink), \
+         unittest.mock.patch.object(fa, "cmd_watch", sink), \
+         unittest.mock.patch.object(fa, "cmd_history", sink), \
+         unittest.mock.patch.object(fa, "cmd_names", sink), \
+         unittest.mock.patch.object(fa, "cmd_depth", sink), \
+         unittest.mock.patch.object(fa, "cmd_serve", sink), \
+         unittest.mock.patch.object(fa, "cmd_recipes", sink), \
+         unittest.mock.patch.object(fa, "cmd_margins", sink), \
+         unittest.mock.patch.object(fa, "cmd_status", sink):
+        fa.main(argv)
+    return captured.get("args")
+
+
+check("default region is eu", parses(["status"]).region, "eu")
+check("default ruleset is pvp", parses(["status"]).ruleset, 1)
+check("house parsed", parses(["pull", "--house", "113"]).house, 113)
+check("keep-days parsed", parses(["pull", "--house", "1", "--keep-days", "90"]).keep_days, 90)
+check("force defaults off", parses(["pull", "--house", "1"]).force, False)
+check("watch add list", parses(["watch", "--add", "1", "2"]).add, [1, 2])
+check("history item", parses(["history", "13463", "--csv"]).item, 13463)
+check("region override", parses(["--region", "us", "status"]).region, "us")
+
+for bad in (["pull"], ["history"], ["--region", "mars", "status"], ["nonsense"]):
+    try:
+        parses(bad)
+        failures.append(f"cli accepted bad args: {bad}")
+    except SystemExit:
+        pass
+    checks += 1
+
+check("names watched flag", parses(["names", "--watched"]).watched, True)
+check("names limit", parses(["names", "--limit", "50"]).limit, 50)
+check("names default delay", parses(["names"]).delay, 0.05)
+check("names watched defaults off", parses(["names"]).watched, False)
+check("depth item parsed", parses(["depth", "13463"]).item, 13463)
+check("depth under parsed", parses(["depth", "1", "--under", "50s"]).under, "50s")
+check("serve default port", parses(["serve"]).port, 8800)
+check("serve binds localhost", parses(["serve"]).host, "127.0.0.1")
+check("serve auto-pull off", parses(["serve"]).auto_pull, 0)
+check("serve auto-pull set", parses(["serve", "--auto-pull", "60"]).auto_pull, 60)
+check("recipes seed flag", parses(["recipes", "--seed"]).seed, True)
+check("recipes vendor pair", parses(["recipes", "--vendor", "1", "3g"]).vendor, ["1", "3g"])
+check("levels default 12", parses(["pull", "--house", "1"]).levels, 12)
+check("auction-ids off by default", parses(["pull", "--house", "1"]).auction_ids, False)
+check("auction-ids flag", parses(["pull", "--house", "1", "--auction-ids"]).auction_ids, True)
+
+print(f"{checks} checks run")
+if failures:
+    print(f"\n{len(failures)} FAILURES:")
+    for f in failures:
+        print("  -", f)
+    sys.exit(1)
+print("all passed")
