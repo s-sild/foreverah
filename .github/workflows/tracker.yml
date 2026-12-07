@@ -2,16 +2,12 @@ name: Pull auction house
 
 on:
   schedule:
-    # Every 20 minutes. Blizzard refreshes the auction data hourly but not on
-    # the hour, so polling three times an hour catches each refresh within
-    # about 20 minutes of it landing rather than up to 59. Unchanged pulls
-    # cost nothing: If-Modified-Since returns 304, no snapshot is stored and
-    # nothing is committed.
-    #
-    # Offset from :00 because GitHub's scheduled runners are busiest then and
-    # delay what is queued. Scheduled runs are best-effort regardless: expect
-    # 5-20 minutes of drift and the occasional skip under load.
-    - cron: "7,27,47 * * * *"
+    # Deliberately the plainest expression there is. A comma list at :07/:27/:47
+    # never fired on this repository, and while that is almost certainly a
+    # registration problem rather than a parsing one, debugging is easier with
+    # one variable removed. */20 lands on :00, :20 and :40 — the top of the
+    # hour is GitHub's busiest moment, so expect drift there.
+    - cron: "*/20 * * * *"
   workflow_dispatch:
     inputs:
       house:
