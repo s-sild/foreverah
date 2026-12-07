@@ -68,6 +68,48 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
 .back{background:none;border:none;color:var(--accent);cursor:pointer;
   font-size:13px;padding:0;margin-bottom:12px}
 button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+button.act:hover{border-color:var(--accent);color:var(--accent)}
+.nochart{color:var(--faint);font-size:12px;padding:48px 12px;text-align:center}
+.mg{border-top:1px solid var(--line);padding:12px 0}
+.mg:first-of-type{border-top:none;padding-top:0}
+.mg-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.mg-name{font-size:14px;color:var(--fg);flex:1 1 auto;min-width:0}
+.mg-margin{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mg-pct{font-size:12px;opacity:.75;margin-left:4px}
+.mg-line{font-size:12px;color:var(--dim);margin-top:4px;
+  font-variant-numeric:tabular-nums}
+.mg-line .arr{margin:0 6px;color:var(--faint)}
+.mg-reagents{margin-top:6px}
+.sync{font-size:12px;color:var(--dim);word-break:break-all;background:var(--panel2);
+  border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}
+
+/* Phones. The table keeps the columns that drive a decision — what it costs,
+   which way it moved, how much is on the board — and drops the rest; the
+   full set is on the item page. */
+@media (max-width:760px){
+  header{flex-wrap:wrap;gap:10px;padding:10px 12px;position:static}
+  h1{font-size:15px}
+  .meta{font-size:11px;order:3;width:100%;line-height:1.35}
+  .spacer{display:none}
+  header > div:has(#find){order:2;flex:1 1 100%}
+  input[type=search]{width:100%}
+  .results{width:100%;min-width:0}
+  nav{order:1;margin-left:auto}
+  nav button{padding:6px 10px;font-size:12px}
+  main{padding:10px}
+  .panel{padding:12px;border-radius:8px}
+  table{font-size:12px}
+  th,td{padding:8px 4px}
+  th:first-child,td:first-child{max-width:40vw;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .hide-sm{display:none}
+  .grid{grid-template-columns:1fr}
+  .stat{gap:14px 20px}
+  .stat div b{font-size:15px}
+  tbody tr{min-height:44px}
+}
+button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
   padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
@@ -149,6 +191,30 @@ function setWatchlist(ids){
   try { localStorage.setItem(WATCH_KEY, JSON.stringify(ids)); } catch (e) {}
 }
 function isWatched(id){ return watchlist().includes(id); }
+
+// There is no server, so the list cannot sync itself. Carrying it in the URL
+// costs nothing and moves it between devices in one paste. Arriving with
+// ?w= merges rather than replaces, so opening a link never silently drops
+// items already on this device.
+function syncLink(){
+  const ids = watchlist();
+  const base = location.origin + location.pathname;
+  return ids.length ? `${base}?w=${ids.join(".")}` : base;
+}
+
+function absorbLinkedWatchlist(){
+  const m = /[?&]w=([\d.]+)/.exec(location.search);
+  if (!m) return 0;
+  const incoming = m[1].split(".").map(Number).filter(Boolean);
+  const list = watchlist();
+  let added = 0;
+  for (const id of incoming){
+    if (!list.includes(id)){ list.push(id); added++; }
+  }
+  setWatchlist(list);
+  history.replaceState(null, "", location.origin + location.pathname);
+  return added;
+}
 function toggleWatch(id){
   const list = watchlist();
   const i = list.indexOf(id);
@@ -180,9 +246,11 @@ async function load(){
 
 function table(rows, cols){
   if (!rows.length) return '<div class="empty">Nothing here yet.</div>';
-  const head = cols.map(c => `<th data-k="${c.k}">${c.label}</th>`).join("");
+  const cls = c => c.sm === false ? ' class="hide-sm"' : "";
+  const head = cols.map(c => `<th${cls(c)} data-k="${c.k}">${c.label}</th>`).join("");
   const body = rows.map((r,i) =>
-    `<tr data-i="${i}">` + cols.map(c => `<td>${c.cell(r)}</td>`).join("") + "</tr>"
+    `<tr data-i="${i}">` +
+    cols.map(c => `<td${cls(c)}>${c.cell(r)}</td>`).join("") + "</tr>"
   ).join("");
   return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -190,12 +258,12 @@ function table(rows, cols){
 const COLS = [
   {k:"name",       label:"Item",    cell:r => `<span class="name">${r.name}</span>`},
   {k:"min",        label:"Min",     cell:r => money(r.min)},
-  {k:"market",     label:"Market",  cell:r => money(r.market)},
-  {k:"median",     label:"Median",  cell:r => money(r.median)},
+  {k:"market",     label:"Market",  cell:r => money(r.market), sm:false},
+  {k:"median",     label:"Median",  cell:r => money(r.median), sm:false},
   {k:"change_24h", label:"24h",     cell:r => pct(r.change_24h)},
-  {k:"change_7d",  label:"7d",      cell:r => pct(r.change_7d)},
+  {k:"change_7d",  label:"7d",      cell:r => pct(r.change_7d), sm:false},
   {k:"quantity",   label:"Qty",     cell:r => fmtNum(r.quantity)},
-  {k:"listings",   label:"Lots",    cell:r => fmtNum(r.listings)},
+  {k:"listings",   label:"Lots",    cell:r => fmtNum(r.listings), sm:false},
 ];
 
 function sortRows(rows){
@@ -215,15 +283,31 @@ function renderWatch(){
   if (!ids.length){
     $("#v-watch").innerHTML =
       '<div class="empty">Your watchlist is empty.<br><br>' +
-      'Search for an item above and add it. The list is kept in this browser.</div>';
+      'Search for an item above and add it.<br>' +
+      'The list lives in this browser, so each device keeps its own.</div>';
     return;
   }
   const rows = sortRows(ids.map(id => BY_ID.get(id)).filter(Boolean));
   const missing = ids.length - rows.length;
   $("#v-watch").innerHTML = `<div class="panel">${table(rows, COLS)}` +
     (missing ? `<div class="sub" style="margin-top:10px">${missing} watched
-      item(s) are not listed in the latest snapshot.</div>` : "") + `</div>`;
+      item(s) are not listed in the latest snapshot.</div>` : "") +
+    `<div style="margin-top:14px"><button class="act" id="mksync">Copy link for another device</button>
+     <div class="sync" id="synced" hidden></div></div></div>`;
   wire($("#v-watch"), rows, renderWatch);
+
+  $("#mksync").onclick = async () => {
+    const url = syncLink();
+    const box = $("#synced");
+    box.hidden = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      box.textContent = "Copied. Open it on the other device — it merges, "
+                      + "it does not overwrite. " + url;
+    } catch (e) {
+      box.textContent = url;   // clipboard blocked; show it to copy by hand
+    }
+  };
 }
 
 function wire(root, rows, rerender){
@@ -277,25 +361,39 @@ async function renderMargins(){
   const priced = d.rows.filter(r => r.margin != null).sort((a,b) => a.margin - b.margin);
   const unpriced = d.rows.filter(r => r.margin == null);
 
-  const body = priced.map(r => {
+  // Cards, not a table: each row already carries a nested reagent list, and
+  // five numeric columns plus that list cannot fit a phone without clipping
+  // the one number that matters.
+  const card = r => {
     const reagents = r.reagents.map(g =>
       `<div class="rg">${g.quantity}\u00d7 ${g.name} @ ${g.unit == null ? "\u2013" :
         stripTags(money(g.unit))}${g.source === "vendor" ? " (vendor)" : ""}</div>`
     ).join("");
-    return `<tr>
-      <td><span class="name">${r.name}</span><div class="sub">${reagents}</div></td>
-      <td>${money(r.cost)}</td><td>${money(r.revenue)}</td>
-      <td class="${r.margin >= 0 ? "up" : "down"}">${stripTags(money(Math.abs(r.margin)))}${r.margin < 0 ? " under" : ""}</td>
-      <td>${pct(r.margin_pct)}</td></tr>`;
-  }).join("");
+    const good = r.margin >= 0;
+    return `<div class="mg">
+      <div class="mg-head">
+        <div class="mg-name">${r.name}</div>
+        <div class="mg-margin ${good ? "up" : "down"}">
+          ${good ? "+" : "\u2212"}${stripTags(money(Math.abs(r.margin)))}
+          <span class="mg-pct">${r.margin_pct == null ? "" :
+            (r.margin_pct >= 0 ? "+" : "") + r.margin_pct.toFixed(0) + "%"}</span>
+        </div>
+      </div>
+      <div class="mg-line">
+        <span>costs ${stripTags(money(r.cost))}</span>
+        <span class="arr">\u2192</span>
+        <span>sells ${stripTags(money(r.revenue))}</span>
+      </div>
+      <div class="mg-reagents">${reagents}</div>
+    </div>`;
+  };
 
   $("#v-margins").innerHTML = `
     <div class="panel"><h2>Replacement cost</h2>
-      <div class="sub" style="margin:-6px 0 12px">What the reagents cost against
+      <div class="sub" style="margin:-6px 0 14px">What the reagents cost against
         what the product sells for, at current lowest buyout. A negative margin
         means the product trades below the cost of making the next one.</div>
-      <table><thead><tr><th>Recipe</th><th>Reagent cost</th><th>Product sells</th>
-        <th>Margin</th><th>%</th></tr></thead><tbody>${body}</tbody></table>
+      ${priced.map(card).join("")}
       <div class="warn">Vendor reagent prices are seeded from published values.
         Verify them in game \u2014 a wrong vial price moves every number here.</div>
     </div>
@@ -447,7 +545,18 @@ document.addEventListener("click", e => {
     $("#results").hidden = true;
 });
 
-load().then(renderWatch).catch(err => {
+const merged = absorbLinkedWatchlist();
+
+load().then(() => {
+  renderWatch();
+  if (merged) {
+    const n = document.createElement("div");
+    n.className = "sub";
+    n.style.cssText = "padding:0 0 10px";
+    n.textContent = `Added ${merged} item${merged === 1 ? "" : "s"} from the link.`;
+    $("#v-watch").prepend(n);
+  }
+}).catch(err => {
   $("#meta").textContent = "no data";
   $("#v-watch").innerHTML =
     '<div class="empty">No data published yet.<br><br>' +
