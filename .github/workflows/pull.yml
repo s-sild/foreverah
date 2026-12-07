@@ -118,19 +118,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=$(gh variable get DB_BACKUP_DAY 2>/dev/null || echo "")
+          # Ask the existing asset when it was last replaced rather than
+          # tracking the day in a repository variable: the default token
+          # cannot always write variables, and a silent failure there would
+          # mean re-uploading the whole database on every scheduled run.
+          last=$(gh release view db-backup --json assets \
+                   --jq '.assets[] | select(.name=="forever_ah.sqlite3.gz") | .updatedAt' \
+                 2>/dev/null | cut -dT -f1)
           today=$(date -u +%F)
           if [ "$last" = "$today" ]; then
-            echo "already backed up today"
+            echo "already backed up today ($last)"
             exit 0
           fi
+
           gzip -c tracker/forever_ah.sqlite3 > forever_ah.sqlite3.gz
           ls -lh forever_ah.sqlite3.gz
           gh release view db-backup >/dev/null 2>&1 || \
             gh release create db-backup --title "Database backup" --notes \
-              "Most recent snapshot of the tracker database. Replaced daily."
+              "Most recent snapshot of the tracker database, replaced daily. Restore with: gunzip -c forever_ah.sqlite3.gz > forever_ah.sqlite3"
           gh release upload db-backup forever_ah.sqlite3.gz --clobber
-          gh variable set DB_BACKUP_DAY --body "$today" || true
 
       - name: Package the site
         uses: actions/upload-pages-artifact@v3
