@@ -102,18 +102,35 @@ jobs:
           key: ahdb-${{ github.run_id }}
 
       - name: Commit the data
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "forever-ah bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/data
-          if git diff --cached --quiet; then
-            echo "no change to publish"
-            exit 0
-          fi
-          git commit -m "data: snapshot $(date -u '+%Y-%m-%d %H:%M') UTC"
-          # A concurrent run may have pushed since checkout.
-          for i in 1 2 3; do
-            git pull --rebase --autostash origin ${{ github.ref_name }} && break
-            sleep 5
+
+          # These files are generated from the database, never hand-edited, so
+          # a concurrent run's version has nothing worth merging. Rebasing them
+          # guarantees an add/add conflict and leaves a detached HEAD; resetting
+          # onto the remote and re-staging makes our output the new state.
+          for attempt in 1 2 3; do
+            git fetch --quiet origin "$BRANCH"
+            git reset --quiet "origin/$BRANCH"
+            git add docs/data
+
+            if git diff --cached --quiet; then
+              echo "no change to publish"
+              exit 0
+            fi
+
+            git commit --quiet -m "data: snapshot $(date -u '+%Y-%m-%d %H:%M') UTC"
+            if git push --quiet origin "HEAD:$BRANCH"; then
+              echo "published"
+              exit 0
+            fi
+
+            echo "push rejected (attempt $attempt), remote moved - retrying"
+            sleep $((attempt * 5))
           done
-          git push
+
+          echo "::error::Could not publish after 3 attempts."
+          exit 1
