@@ -1477,6 +1477,16 @@ def export_site(conn, out_dir, history_days=120):
     margins = craft_margins(conn, snap)
     write(os.path.join(out_dir, "margins.json"), {"rows": margins})
 
+    # The shared watchlist and positions live in a repo file, not in the
+    # database. Reading only the DB's watch table meant anything watched from
+    # the site fell outside the tracked set and never got a history file.
+    user_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "user.json")
+    user = {}
+    if os.path.exists(user_path):
+        with open(user_path, encoding="utf-8") as fh:
+            user = json.load(fh)
+
     # Everything in the recipe book stays tracked however thin it trades,
     # because a reagent with no history makes its craft unpriceable.
     keep = {r["product_id"] for r in
@@ -1484,6 +1494,8 @@ def export_site(conn, out_dir, history_days=120):
     keep |= {r["item_id"] for r in
              conn.execute("SELECT item_id FROM recipe_reagents")}
     keep |= {r["item_id"] for r in conn.execute("SELECT item_id FROM watch")}
+    keep |= {int(i) for i in user.get("watch", [])}
+    keep |= {int(p["i"]) for p in user.get("positions", []) if p.get("i")}
     keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}  # by value listed
 
     written = 0
@@ -1503,11 +1515,7 @@ def export_site(conn, out_dir, history_days=120):
     # The watchlist and positions are published from a file in the repo so
     # every device reads the same list. Browser storage alone meant each
     # device kept its own, which is useless across four of them.
-    user_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "user.json")
-    if os.path.exists(user_path):
-        with open(user_path, encoding="utf-8") as fh:
-            user = json.load(fh)
+    if user:
         write(os.path.join(out_dir, "user.json"), {
             "watch": user.get("watch", []),
             "positions": [{k: v for k, v in p.items() if k in ("i", "q", "c")}

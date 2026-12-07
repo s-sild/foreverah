@@ -608,6 +608,83 @@ check("everything inside the window is untouched",
 
 
 # ------------------------------------------------------------------------------
+# the shared watchlist drives which items get a history file
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "watched.sqlite3"))
+
+    # a thin item nobody would track by value, plus a fat one that always is
+    thin_id, fat_id = 1288, 13463
+    rows = []
+    for iid, price, qty in ((thin_id, 150, 1091), (fat_id, 4700, 7881)):
+        rows.append({"item_id": iid, "min_unit_price": price,
+                     "market_price": price, "median_price": price,
+                     "quantity": qty, "listings": 9, "bid_only": 0,
+                     "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                     "tl_very_long": 0, "depth": [(price, qty, qty)],
+                     "auction_ids": []})
+    for _ in range(2):
+        fa.store_snapshot(conn, 110, "eu", rows, None)
+    conn.commit()
+
+    import json as _json
+    here = os.path.dirname(os.path.abspath(fa.__file__))
+    user_path = os.path.join(here, "user.json")
+    saved = open(user_path).read() if os.path.exists(user_path) else None
+    try:
+        # with the thin item watched, it must get a history file even though
+        # the value cap would exclude it
+        open(user_path, "w").write(_json.dumps(
+            {"watch": [thin_id], "positions": []}))
+        out = os.path.join(tmp, "a")
+        old_cap = fa.HISTORY_ITEM_CAP
+        fa.HISTORY_ITEM_CAP = 1          # by value, only the fat one qualifies
+        try:
+            fa.export_site(conn, out, history_days=30)
+        finally:
+            fa.HISTORY_ITEM_CAP = old_cap
+        written = set(os.listdir(os.path.join(out, "items")))
+        check("watched thin item is tracked", f"{thin_id}.json" in written, True)
+        check("fat item still tracked", f"{fat_id}.json" in written, True)
+
+        # a held position counts too, even unwatched
+        open(user_path, "w").write(_json.dumps(
+            {"watch": [], "positions": [{"i": thin_id, "q": 5, "c": 100}]}))
+        out2 = os.path.join(tmp, "b")
+        fa.HISTORY_ITEM_CAP = 1
+        try:
+            fa.export_site(conn, out2, history_days=30)
+        finally:
+            fa.HISTORY_ITEM_CAP = old_cap
+        check("held item is tracked",
+              f"{thin_id}.json" in set(os.listdir(os.path.join(out2, "items"))), True)
+
+        # and the shared file is published for the site to read
+        pub = _json.load(open(os.path.join(out2, "user.json")))
+        check("user.json published", pub["positions"][0]["i"], thin_id)
+        check("published entry is trimmed", sorted(pub["positions"][0]), ["c","i","q"])
+
+        # neither watched nor held nor valuable: excluded
+        open(user_path, "w").write(_json.dumps({"watch": [], "positions": []}))
+        out3 = os.path.join(tmp, "c")
+        fa.HISTORY_ITEM_CAP = 1
+        try:
+            fa.export_site(conn, out3, history_days=30)
+        finally:
+            fa.HISTORY_ITEM_CAP = old_cap
+        check("unwatched thin item dropped",
+              f"{thin_id}.json" in set(os.listdir(os.path.join(out3, "items"))), False)
+    finally:
+        if saved is not None:
+            open(user_path, "w").write(saved)
+        elif os.path.exists(user_path):
+            os.remove(user_path)
+
+    conn.close()
+
+
+# ------------------------------------------------------------------------------
 # cli parses
 # ------------------------------------------------------------------------------
 
