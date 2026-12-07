@@ -289,7 +289,7 @@ function stripTags(html){
   return d.textContent;
 }
 
-let chart = null;
+let chart = null, qchart = null;
 
 async function showItem(itemId){
   const d = await get(`/api/item?id=${itemId}&days=30`);
@@ -329,7 +329,9 @@ async function showItem(itemId){
     <div class="grid">
       <div class="panel">
         <h2>Price, 30 days</h2>
-        <canvas id="chart" height="190"></canvas>
+        <canvas id="chart" height="150"></canvas>
+        <div class="sub" style="margin:14px 0 6px">Units listed</div>
+        <canvas id="qchart" height="95"></canvas>
       </div>
       <div class="panel">
         <h2>Order book</h2>
@@ -361,22 +363,43 @@ async function showItem(itemId){
   }
 
   if (chart) chart.destroy();
+  if (qchart) qchart.destroy();
+
   const labels = d.history.map(h => new Date(h.t*1000).toLocaleString([], {
     month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}));
+  const common = {responsive:true, interaction:{mode:"index", intersect:false},
+                  scales:{x:{grid:{color:"#1c2029"}}}};
+
   chart = new Chart($("#chart"), {
     type:"line",
     data:{labels, datasets:[
       {label:"Min", data:d.history.map(h=>h.min/10000), borderColor:"#6aa9ff",
        borderWidth:1.6, pointRadius:0, tension:.2},
       {label:"Market", data:d.history.map(h=>h.market/10000), borderColor:"#e8c37a",
-       borderWidth:1.6, pointRadius:0, tension:.2},
-    ]},
-    options:{responsive:true, interaction:{mode:"index",intersect:false},
+       borderWidth:1.6, pointRadius:0, tension:.2}]},
+    options:{...common,
       plugins:{legend:{labels:{color:"#8b92a3",boxWidth:10,font:{size:11}}},
-        tooltip:{callbacks:{label:c=>`${c.dataset.label}: `+stripTags(money(Math.round(c.parsed.y*10000)))}}},
-      scales:{
-        x:{ticks:{color:"#5a6172",maxTicksLimit:7,font:{size:10}},grid:{color:"#1c2029"}},
-        y:{ticks:{color:"#5a6172",font:{size:10},callback:v=>stripTags(money(Math.round(v*10000), true))},grid:{color:"#1c2029"}}}}
+        tooltip:{callbacks:{label:c=>`${c.dataset.label}: `+
+          stripTags(money(Math.round(c.parsed.y*10000)))}}},
+      scales:{x:{...common.scales.x, ticks:{display:false}},
+        y:{ticks:{color:"#5a6172",font:{size:10},
+             callback:v=>stripTags(money(Math.round(v*10000), true))},
+           grid:{color:"#1c2029"}}}}
+  });
+
+  qchart = new Chart($("#qchart"), {
+    type:"line",
+    data:{labels, datasets:[
+      {label:"Listed", data:d.history.map(h=>h.quantity), borderColor:"#5dcaa5",
+       backgroundColor:"rgba(93,202,165,0.10)", fill:true,
+       borderWidth:1.4, pointRadius:0, tension:.2}]},
+    options:{...common,
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>`${fmtNum(c.parsed.y)} units listed`}}},
+      scales:{x:{...common.scales.x,
+          ticks:{color:"#5a6172",maxTicksLimit:7,font:{size:10}}},
+        y:{ticks:{color:"#5a6172",font:{size:10},maxTicksLimit:4,
+             callback:v=>fmtNum(v)}, grid:{color:"#1c2029"}, beginAtZero:true}}}
   });
 }
 
