@@ -101,14 +101,20 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
 const $ = s => document.querySelector(s);
 const fmtNum = n => (n == null ? "–" : n.toLocaleString());
 
-function money(c){
+function money(c, compact){
   if (c == null) return '<span class="nil">–</span>';
   c = Math.round(c);
   const sign = c < 0 ? "-" : "";
   c = Math.abs(c);
   const g = Math.floor(c/10000), s = Math.floor((c%10000)/100), k = c%100;
-  if (g) return `${sign}<span class="g">${g.toLocaleString()}</span>g <span class="s">${String(s).padStart(2,"0")}</span>s`;
-  if (s) return `${sign}<span class="s">${s}</span>s <span class="c">${String(k).padStart(2,"0")}</span>c`;
+  // Two units at most, largest first: copper never shows beside gold.
+  // compact also drops a zero sub-unit, so axis ticks read 45s, not 45s 00c.
+  if (g) return (compact && !s)
+    ? `${sign}<span class="g">${g.toLocaleString()}</span>g`
+    : `${sign}<span class="g">${g.toLocaleString()}</span>g <span class="s">${String(s).padStart(2,"0")}</span>s`;
+  if (s) return (compact && !k)
+    ? `${sign}<span class="s">${s}</span>s`
+    : `${sign}<span class="s">${s}</span>s <span class="c">${String(k).padStart(2,"0")}</span>c`;
   return `${sign}<span class="c">${k}</span>c`;
 }
 
@@ -389,7 +395,7 @@ async function showItem(itemId){
       plugins:{legend:{labels:{color:"#8b92a3",boxWidth:10,font:{size:11}}},
         tooltip:{callbacks:{label:c=>`${c.dataset.label}: `+stripTags(money(Math.round(c.parsed.y*10000)))}}},
       scales:{x:{ticks:{color:"#5a6172",maxTicksLimit:7,font:{size:10}},grid:{color:"#1c2029"}},
-        y:{ticks:{color:"#5a6172",font:{size:10},callback:v=>v.toFixed(2)+"g"},grid:{color:"#1c2029"}}}}
+        y:{ticks:{color:"#5a6172",font:{size:10},callback:v=>stripTags(money(Math.round(v*10000), true))},grid:{color:"#1c2029"}}}}
   });
 }
 
