@@ -93,9 +93,6 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
   min-height:18px;margin:-4px 0 8px;white-space:nowrap;overflow:hidden;
   text-overflow:ellipsis}
 .readout b{color:var(--fg);font-weight:500}
-.range{display:flex;align-items:center;gap:12px;margin:-4px 0 12px}
-.range input[type=range]{flex:1;accent-color:var(--accent);height:4px}
-.range span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .edit{cursor:text;border-bottom:1px dotted var(--faint)}
 .edit:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .edit input{background:var(--panel2);border:1px solid var(--accent);color:var(--fg);
@@ -796,10 +793,6 @@ async function showItem(itemId){
     <div class="grid">
       <div class="panel"><h2>Price history</h2>
         <div class="readout" id="readout">&nbsp;</div>
-        <div class="range" id="range-wrap" hidden>
-          <input type="range" id="range" min="2" step="1">
-          <span class="sub" id="range-label"></span>
-        </div>
         <canvas id="chart" height="150"></canvas>
         <div class="sub" style="margin:14px 0 6px">Units listed</div>
         <canvas id="qchart" height="95"></canvas>
@@ -822,7 +815,6 @@ async function showItem(itemId){
       '<div class="nochart">Chart library unavailable \u2014 offline, or the CDN is blocked.' +
       '<br>The table data above is unaffected.</div>';
     $("#qchart").remove();
-    const rw = $("#range-wrap"); if (rw) rw.hidden = true;
     return;
   }
   if (!detail){
@@ -830,14 +822,12 @@ async function showItem(itemId){
       '<div class="nochart">No history kept for this item \u2014 it falls outside' +
       '<br>the tracked set. Current prices above are still live.</div>';
     $("#qchart").remove();
-    const rw = $("#range-wrap"); if (rw) rw.hidden = true;
     return;
   }
   if (hist.length < 2){
     $("#chart").outerHTML =
       '<div class="nochart">Not enough history yet. It builds one pull at a time.</div>';
     $("#qchart").remove();
-    const rw = $("#range-wrap"); if (rw) rw.hidden = true;
     return;
   }
 
@@ -910,7 +900,6 @@ async function showItem(itemId){
 
   CROSS = hist;
   CROSS_INDEX = null;
-  wireRange(hist);
 
   // Leaving either canvas clears the line on both, so a stale crosshair is
   // never left behind on the chart the pointer did not exit through.
@@ -918,46 +907,6 @@ async function showItem(itemId){
     const el = $("#" + id);
     if (el) el.onmouseleave = () => syncCrosshair(null);
   }
-}
-
-// One slider drives both charts. They are re-fed rather than rebuilt, so
-// dragging stays smooth and the two never show different windows.
-function wireRange(hist){
-  const wrap = $("#range-wrap"), input = $("#range"), label = $("#range-label");
-  if (!wrap || hist.length < 3){ if (wrap) wrap.hidden = true; return; }
-
-  wrap.hidden = false;
-  input.max = hist.length;
-  input.value = hist.length;
-
-  const span = slice => {
-    if (slice.length < 2) return "";
-    const hours = (slice[slice.length-1][0] - slice[0][0]) / 3600;
-    if (hours < 48) return `${Math.round(hours)}h`;
-    return `${Math.round(hours/24)}d`;
-  };
-
-  const apply = () => {
-    const n = Math.max(2, Math.min(hist.length, +input.value));
-    const slice = hist.slice(-n);
-    const labels = slice.map(h => new Date(h[0]*1000).toLocaleString([], {
-      month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}));
-
-    chart.data.labels = labels;
-    chart.data.datasets[0].data = slice.map(h => h[1]/10000);
-    chart.data.datasets[1].data = slice.map(h => h[2]/10000);
-    chart.update("none");
-
-    qchart.data.labels = labels;
-    qchart.data.datasets[0].data = slice.map(h => h[3]);
-    qchart.update("none");
-
-    CROSS = slice;
-    label.textContent = `${n} of ${hist.length} points · ${span(slice)}`;
-  };
-
-  input.oninput = apply;
-  apply();
 }
 
 function show(v){
