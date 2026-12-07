@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
 
-# One pull at a time. Two runs committing to the same branch race each other.
+# One pull at a time. Two runs committing to the same branch race each other. Editing a comment.
 concurrency:
   group: pull
   cancel-in-progress: false
