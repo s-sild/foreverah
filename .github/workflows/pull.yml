@@ -80,12 +80,15 @@ jobs:
           BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
           BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
           REGION: ${{ vars.REGION || 'eu' }}
+          NAME_LIMIT: ${{ vars.NAME_LIMIT }}
         working-directory: tracker
-        # Capped per run so the first pull does not spend an hour on lookups.
-        # Names are cached, so the backlog clears over the first few runs.
+        # Capped per run so a pull cannot stall on lookups. Items are resolved
+        # most-listed first, so the names you would actually search for arrive
+        # in the first run or two even though the tail takes days.
         run: |
           python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
-            names --limit 400 || echo "name resolution incomplete, continuing"
+            names --limit "${NAME_LIMIT:-1500}" \
+            || echo "name resolution incomplete, continuing"
 
       - name: Export the site data
         working-directory: tracker

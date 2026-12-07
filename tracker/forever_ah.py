@@ -819,12 +819,22 @@ def cmd_names(args):
     token = get_token(*credentials())
     ns = f"static-forever-{args.region}"
 
+    # Resolve in the order you would actually search: the recipe book and the
+    # watchlist first, then by how much of the item is listed. Item-id order
+    # would spend the budget on whatever happens to sort low, which on a house
+    # this size means thousands of vendor greys before a single herb.
+    snap = latest_snapshot(conn)
+    scope = ("AND p.item_id IN (SELECT item_id FROM watch) " if args.watched else "")
     missing = [r["item_id"] for r in conn.execute(
-        "SELECT DISTINCT p.item_id FROM prices p "
+        "SELECT p.item_id FROM prices p "
         "LEFT JOIN items i ON i.item_id = p.item_id "
-        "WHERE i.item_id IS NULL "
-        + ("AND p.item_id IN (SELECT item_id FROM watch) " if args.watched else "")
-        + "ORDER BY p.item_id")]
+        "WHERE i.item_id IS NULL AND p.snapshot_id = ? " + scope +
+        "ORDER BY CASE "
+        "  WHEN p.item_id IN (SELECT item_id FROM watch) THEN 0 "
+        "  WHEN p.item_id IN (SELECT product_id FROM recipes) THEN 1 "
+        "  WHEN p.item_id IN (SELECT item_id FROM recipe_reagents) THEN 1 "
+        "  ELSE 2 END, p.quantity DESC",
+        (snap["id"] if snap else -1,))]
 
     if not missing:
         print("nothing to resolve")
@@ -833,7 +843,12 @@ def cmd_names(args):
     if args.limit:
         missing = missing[:args.limit]
 
-    print(f"resolving {len(missing):,} item name(s)...")
+    remaining = conn.execute(
+        "SELECT COUNT(*) n FROM (SELECT DISTINCT p.item_id FROM prices p "
+        "LEFT JOIN items i ON i.item_id = p.item_id WHERE i.item_id IS NULL)"
+    ).fetchone()["n"]
+    print(f"resolving {len(missing):,} of {remaining:,} unnamed item(s), "
+          f"most-listed first...")
     ok = gaps = 0
 
     for n, item_id in enumerate(missing, 1):

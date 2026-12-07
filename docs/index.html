@@ -406,7 +406,10 @@ $("#find").oninput = e => {
   const term = e.target.value.trim().toLowerCase();
   if (term.length < 2){ $("#results").hidden = true; return; }
   findTimer = setTimeout(() => {
-    const hits = LATEST.filter(r => r.name.toLowerCase().includes(term))
+    // Match the id too: most items are unnamed until the resolver reaches
+    // them, and an id is the only handle you have on those.
+    const hits = LATEST.filter(r => r.name.toLowerCase().includes(term)
+                                 || String(r.item_id).startsWith(term))
                        .sort((a,b) => a.name.length - b.name.length)
                        .slice(0, 25);
     const box = $("#results");
