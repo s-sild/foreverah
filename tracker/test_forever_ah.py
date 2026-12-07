@@ -533,6 +533,53 @@ with tempfile.TemporaryDirectory() as tmp:
 
 
 # ------------------------------------------------------------------------------
+# history is kept for the biggest markets, measured in gold not units
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "rank.sqlite3"))
+
+    # A cheap stackable with many units against a dear item with few. Ranking
+    # by unit count keeps the food and drops the orb; by value, the reverse.
+    cheap_id, dear_id = 7001, 12811
+    rows = []
+    for iid, price, qty in ((cheap_id, 50, 5000), (dear_id, 69900, 449)):
+        rows.append({"item_id": iid, "min_unit_price": price,
+                     "market_price": price, "median_price": price,
+                     "quantity": qty, "listings": 10, "bid_only": 0,
+                     "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                     "tl_very_long": 0, "depth": [(price, qty, qty)],
+                     "auction_ids": []})
+    fa.store_snapshot(conn, 110, "eu", rows, None)
+    conn.executemany("INSERT INTO items(item_id, name) VALUES(?, ?)",
+                     [(cheap_id, "Bat Hachee"), (dear_id, "Righteous Orb")])
+    conn.commit()
+
+    check("cheap item has more units", 5000 > 449, True)
+    check("dear item carries more gold", 449 * 69900 > 5000 * 50, True)
+
+    saved = fa.HISTORY_ITEM_CAP
+    try:
+        fa.HISTORY_ITEM_CAP = 1          # only the single biggest market
+        out = os.path.join(tmp, "site")
+        fa.export_site(conn, out, history_days=30)
+        written = sorted(os.listdir(os.path.join(out, "items")))
+        check("the valuable item is tracked", "12811.json" in written, True)
+        check("the stackable one is not", "7001.json" not in written, True)
+    finally:
+        fa.HISTORY_ITEM_CAP = saved
+
+    # latest.json still carries every item, ranked by value
+    import json as _json
+    first = _json.load(open(os.path.join(out, "latest.json")))["items"][0]
+    check("latest is ordered by value listed", first["i"], dear_id)
+    check("latest still holds both", len(_json.load(
+        open(os.path.join(out, "latest.json")))["items"]), 2)
+
+    conn.close()
+
+
+# ------------------------------------------------------------------------------
 # cli parses
 # ------------------------------------------------------------------------------
 

@@ -345,8 +345,11 @@ async function showItem(itemId){
     <div class="grid">
       <div class="panel"><h2>Price history</h2><canvas id="chart" height="190"></canvas></div>
       <div class="panel"><h2>Order book</h2>
-        <table><thead><tr><th>Price</th><th>Units</th><th>Cumulative</th><th></th></tr></thead>
-        <tbody>${ladder || '<tr><td colspan="4" class="nil">no depth stored</td></tr>'}</tbody></table>
+        ${ladder ? `<table><thead><tr><th>Price</th><th>Units</th>
+          <th>Cumulative</th><th></th></tr></thead><tbody>${ladder}</tbody></table>`
+          : `<div class="nochart">No depth kept for this item.<br>
+             Depth and history are stored for the recipe book and the biggest
+             markets by value listed; everything else gets current prices only.</div>`}
       </div>
     </div>`;
 
@@ -358,6 +361,12 @@ async function showItem(itemId){
     $("#chart").outerHTML =
       '<div class="nochart">Chart library unavailable \u2014 offline, or the CDN is blocked.' +
       '<br>The table data above is unaffected.</div>';
+    return;
+  }
+  if (!detail){
+    $("#chart").outerHTML =
+      '<div class="nochart">No history kept for this item \u2014 it falls outside' +
+      '<br>the tracked set. Current prices above are still live.</div>';
     return;
   }
   if (hist.length < 2){

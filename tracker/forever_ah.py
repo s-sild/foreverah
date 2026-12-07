@@ -1401,10 +1401,15 @@ def cmd_serve(args):
 # static export, for GitHub Pages
 #-------------------------------------------------------------------------------
 
-# Per-item history files are written for the recipe book plus the most liquid
-# items. Writing one for every item in the house would mean thousands of files
-# rewritten every hour; this keeps the tradeable universe and drops the tail.
-HISTORY_ITEM_CAP = 400
+# Per-item history files are written for the recipe book, the watchlist and
+# the biggest markets. Writing one for every item would mean thousands of
+# files rewritten every pull.
+#
+# Ranked by value listed — quantity times lowest buyout — not by unit count.
+# Counting units tracks whatever stacks highest: cheap food and ore beat
+# Righteous Orb, which carries several thousand gold on the board but sits in
+# stacks of one. Value is what a trader is actually looking at.
+HISTORY_ITEM_CAP = 800
 
 
 def export_site(conn, out_dir, history_days=60):
@@ -1430,7 +1435,7 @@ def export_site(conn, out_dir, history_days=60):
         os.replace(tmp, path)
 
     rows = item_rows(conn, snap)
-    rows.sort(key=lambda r: -(r["quantity"] or 0))
+    rows.sort(key=lambda r: -((r["quantity"] or 0) * (r["min"] or 0)))
 
     # Short keys: this file is fetched on every page load and committed hourly,
     # so its size is both bandwidth and repo growth.
@@ -1453,7 +1458,7 @@ def export_site(conn, out_dir, history_days=60):
     keep |= {r["item_id"] for r in
              conn.execute("SELECT item_id FROM recipe_reagents")}
     keep |= {r["item_id"] for r in conn.execute("SELECT item_id FROM watch")}
-    keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}
+    keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}  # by value listed
 
     written = 0
     for item_id in sorted(keep):
