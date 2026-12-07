@@ -15,7 +15,35 @@ logged in, so your price history has no gaps. The addon is the live read: it's
 fresher than anything hourly, but only while you're standing at the auctioneer.
 Neither replaces the other.
 
-## tracker
+## Hosted tracker (no terminal)
+
+GitHub Actions pulls hourly and GitHub Pages serves the dashboard, so the
+tracker runs whether or not any machine of yours is on. One-time setup, all
+through the web interface:
+
+1. **Add credentials.** Register a client at
+   <https://develop.battle.net/access/clients>, then
+   Settings → Secrets and variables → Actions → *New repository secret*, twice:
+   `BNET_CLIENT_ID` and `BNET_CLIENT_SECRET`.
+2. **Find your house.** Actions → *List auction houses* → Run workflow. The id
+   appears in the run summary.
+3. **Set the house.** Same settings page, *Variables* tab → `HOUSE_ID`. Add
+   `REGION` too if you are not on EU.
+4. **Turn on Pages.** Settings → Pages → Source: *Deploy from a branch*,
+   branch `main`, folder `/docs`.
+5. **Run it once.** Actions → *Pull auction house* → Run workflow, rather than
+   waiting for the hour.
+
+The site then lives at `https://<you>.github.io/foreverah/`. Your watchlist is
+kept in your browser, so it is per-device and needs no login. History is
+collected for the whole tradeable universe regardless of what you watch, so
+adding an item shows its past straight away instead of starting from zero.
+
+Scheduled runs are best-effort: GitHub fires them 5–20 minutes late and skips
+them under heavy load. Fine for hourly price history; if you need punctual
+pulls, run it on a machine of your own as below.
+
+## tracker (local)
 
 Python 3.8+, standard library only, no `pip install`.
 

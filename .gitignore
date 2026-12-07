@@ -23,3 +23,6 @@ SavedVariables/
 # OS
 .DS_Store
 Thumbs.db
+
+# The workflow's working database is cached by Actions, not committed.
+tracker/forever_ah.sqlite3

@@ -1,0 +1,116 @@
+name: Pull auction house
+
+on:
+  schedule:
+    # Hourly at :17. GitHub's scheduled runners are busiest on the hour and
+    # delay jobs queued then, so an off-peak minute lands more reliably.
+    # Scheduled runs are best-effort either way: expect 5-20 minutes of drift.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      house:
+        description: "Auction house id (blank uses the HOUSE_ID variable)"
+        required: false
+      force:
+        description: "Store a snapshot even if unchanged"
+        type: boolean
+        default: false
+
+# One pull at a time. Two runs committing to the same branch race each other.
+concurrency:
+  group: pull
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check configuration
+        env:
+          BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
+          HOUSE_ID: ${{ vars.HOUSE_ID }}
+        run: |
+          missing=0
+          if [ -z "$BNET_CLIENT_ID" ]; then
+            echo "::error::Secret BNET_CLIENT_ID is not set."
+            missing=1
+          fi
+          if [ -z "${{ github.event.inputs.house }}" ] && [ -z "$HOUSE_ID" ]; then
+            echo "::error::Repository variable HOUSE_ID is not set, and no house was given."
+            echo "Run the 'List auction houses' workflow to find your faction's id."
+            missing=1
+          fi
+          [ "$missing" = "0" ]
+
+      # The database is the state this workflow carries between runs. It is
+      # cached rather than committed: it is binary, it grows every hour, and
+      # git would store a fresh copy of the whole file each time.
+      - name: Restore database
+        uses: actions/cache/restore@v4
+        with:
+          path: tracker/forever_ah.sqlite3
+          key: ahdb-${{ github.run_id }}
+          restore-keys: ahdb-
+
+      - name: Pull
+        env:
+          BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
+          BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
+          HOUSE: ${{ github.event.inputs.house || vars.HOUSE_ID }}
+          REGION: ${{ vars.REGION || 'eu' }}
+        working-directory: tracker
+        run: |
+          python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
+            recipes --seed
+          python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
+            pull --house "$HOUSE" --keep-days 120 \
+            ${{ github.event.inputs.force == 'true' && '--force' || '' }}
+
+      - name: Resolve item names
+        env:
+          BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
+          BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
+          REGION: ${{ vars.REGION || 'eu' }}
+        working-directory: tracker
+        # Capped per run so the first pull does not spend an hour on lookups.
+        # Names are cached, so the backlog clears over the first few runs.
+        run: |
+          python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
+            names --limit 400 || echo "name resolution incomplete, continuing"
+
+      - name: Export the site data
+        working-directory: tracker
+        run: python forever_ah.py --db forever_ah.sqlite3 export --out ../docs/data
+
+      - name: Save database
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: tracker/forever_ah.sqlite3
+          key: ahdb-${{ github.run_id }}
+
+      - name: Commit the data
+        run: |
+          git config user.name "forever-ah bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "no change to publish"
+            exit 0
+          fi
+          git commit -m "data: snapshot $(date -u '+%Y-%m-%d %H:%M') UTC"
+          # A concurrent run may have pushed since checkout.
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin ${{ github.ref_name }} && break
+            sleep 5
+          done
+          git push

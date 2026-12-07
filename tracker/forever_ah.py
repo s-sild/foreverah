@@ -1338,6 +1338,102 @@ def cmd_serve(args):
         print("\nstopped")
 
 
+#-------------------------------------------------------------------------------
+# static export, for GitHub Pages
+#-------------------------------------------------------------------------------
+
+# Per-item history files are written for the recipe book plus the most liquid
+# items. Writing one for every item in the house would mean thousands of files
+# rewritten every hour; this keeps the tradeable universe and drops the tail.
+HISTORY_ITEM_CAP = 400
+
+
+def export_site(conn, out_dir, history_days=60):
+    """Write the JSON a static dashboard reads. Returns a count summary.
+
+    Layout:
+        meta.json          snapshot time, house, totals
+        latest.json        every item's current line — powers table and search
+        margins.json       craft cost against sale price
+        items/<id>.json    history and depth, fetched only when opened
+    """
+    snap = latest_snapshot(conn)
+    if not snap:
+        raise RuntimeError("no snapshots to export")
+
+    items_dir = os.path.join(out_dir, "items")
+    os.makedirs(items_dir, exist_ok=True)
+
+    def write(path, payload):
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, separators=(",", ":"))
+        os.replace(tmp, path)
+
+    rows = item_rows(conn, snap)
+    rows.sort(key=lambda r: -(r["quantity"] or 0))
+
+    # Short keys: this file is fetched on every page load and committed hourly,
+    # so its size is both bandwidth and repo growth.
+    write(os.path.join(out_dir, "latest.json"), {
+        "items": [{
+            "i": r["item_id"], "n": r["name"], "m": r["min"], "k": r["market"],
+            "d": r["median"], "q": r["quantity"], "l": r["listings"],
+            "c1": None if r["change_24h"] is None else round(r["change_24h"], 1),
+            "c7": None if r["change_7d"] is None else round(r["change_7d"], 1),
+        } for r in rows],
+    })
+
+    margins = craft_margins(conn, snap)
+    write(os.path.join(out_dir, "margins.json"), {"rows": margins})
+
+    # Everything in the recipe book stays tracked however thin it trades,
+    # because a reagent with no history makes its craft unpriceable.
+    keep = {r["product_id"] for r in
+            conn.execute("SELECT product_id FROM recipes")}
+    keep |= {r["item_id"] for r in
+             conn.execute("SELECT item_id FROM recipe_reagents")}
+    keep |= {r["item_id"] for r in conn.execute("SELECT item_id FROM watch")}
+    keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}
+
+    written = 0
+    for item_id in sorted(keep):
+        hist = history(conn, item_id, history_days)
+        if not hist:
+            continue
+        write(os.path.join(items_dir, f"{item_id}.json"), {
+            "id": item_id,
+            "history": [[h["t"], h["min"], h["market"], h["quantity"]]
+                        for h in hist],
+            "depth": [[d["unit_price"], d["quantity"], d["cum_quantity"]]
+                      for d in depth_rows(conn, snap, item_id)],
+        })
+        written += 1
+
+    write(os.path.join(out_dir, "meta.json"), {
+        "taken_at": snap["taken_at"],
+        "house_id": snap["house_id"],
+        "region": snap["region"],
+        "item_count": snap["item_count"],
+        "snapshots": conn.execute(
+            "SELECT COUNT(*) n FROM snapshots").fetchone()["n"],
+        "tracked": written,
+        "generated_at": int(time.time()),
+    })
+
+    return {"items": len(rows), "tracked": written, "recipes": len(margins)}
+
+
+def cmd_export(args):
+    conn = open_db(args.db)
+    try:
+        summary = export_site(conn, args.out, args.history_days)
+    except RuntimeError as exc:
+        sys.exit(str(exc))
+    print(f"exported {summary['items']:,} items, {summary['tracked']:,} with "
+          f"history, {summary['recipes']} recipes -> {args.out}")
+
+
 def cmd_status(args):
     conn = open_db(args.db)
     snaps = conn.execute(
@@ -1433,6 +1529,12 @@ def main(argv=None):
 
     p = sub.add_parser("margins", help="craft cost against sale price")
     p.set_defaults(func=cmd_margins)
+
+    p = sub.add_parser("export", help="write static JSON for GitHub Pages")
+    p.add_argument("--out", default="../docs/data",
+                   help="output directory (default ../docs/data)")
+    p.add_argument("--history-days", type=int, default=60)
+    p.set_defaults(func=cmd_export)
 
     p = sub.add_parser("status", help="database summary")
     p.set_defaults(func=cmd_status)

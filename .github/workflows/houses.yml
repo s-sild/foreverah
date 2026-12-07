@@ -1,0 +1,42 @@
+name: List auction houses
+
+# Run this once, from the Actions tab, to find your faction's house id.
+# Put the number into a repository variable called HOUSE_ID
+# (Settings -> Secrets and variables -> Actions -> Variables).
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Region"
+        type: choice
+        options: [eu, us, kr, tw]
+        default: eu
+
+permissions:
+  contents: read
+
+jobs:
+  houses:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: List rulesets and houses
+        env:
+          BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
+          BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
+        working-directory: tracker
+        run: |
+          if [ -z "$BNET_CLIENT_ID" ]; then
+            echo "::error::Secret BNET_CLIENT_ID is not set."
+            exit 1
+          fi
+          python forever_ah.py --region "${{ inputs.region }}" houses \
+            | tee "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pick your faction's house id and set it as the HOUSE_ID variable." \
+            >> "$GITHUB_STEP_SUMMARY"
