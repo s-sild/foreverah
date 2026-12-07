@@ -1500,6 +1500,21 @@ def export_site(conn, out_dir, history_days=120):
         })
         written += 1
 
+    # The watchlist and positions are published from a file in the repo so
+    # every device reads the same list. Browser storage alone meant each
+    # device kept its own, which is useless across four of them.
+    user_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "user.json")
+    if os.path.exists(user_path):
+        with open(user_path, encoding="utf-8") as fh:
+            user = json.load(fh)
+        write(os.path.join(out_dir, "user.json"), {
+            "watch": user.get("watch", []),
+            "positions": [{k: v for k, v in p.items() if k in ("i", "q", "c")}
+                          for p in user.get("positions", [])],
+            "rev": int(os.path.getmtime(user_path)),
+        })
+
     write(os.path.join(out_dir, "meta.json"), {
         "taken_at": snap["taken_at"],
         "house_id": snap["house_id"],

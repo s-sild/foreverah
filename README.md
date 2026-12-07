@@ -34,8 +34,11 @@ through the web interface:
 5. **Run it once.** Actions → *Pull auction house* → Run workflow, rather than
    waiting for the hour.
 
-The site then lives at `https://<you>.github.io/foreverah/`. Your watchlist is
-kept in your browser, so it is per-device and needs no login. History is
+The site then lives at `https://<you>.github.io/foreverah/`. Your watchlist
+and positions come from `tracker/user.json`, so every device shows the same
+thing without logging in. Edits made in a browser are held on that device and
+shown as pending until they are folded back into that file — a static page
+cannot write to the repo on its own. History is
 collected for the whole tradeable universe regardless of what you watch, so
 adding an item shows its past straight away instead of starting from zero.
 

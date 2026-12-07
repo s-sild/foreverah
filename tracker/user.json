@@ -1,0 +1,11 @@
+{
+  "_comment": "Siim's canonical watchlist and positions. Published to the site on every pull, so all devices read the same thing. Costs are per unit in copper: 13200 = 1g 32s.",
+  "watch": [13463, 250955, 13444, 12644, 12811, 13467, 8956, 6889],
+  "positions": [
+    { "i": 13444,  "q": 12, "c": 13200, "note": "Major Mana Potion" },
+    { "i": 250955, "q": 20, "c": 3803,  "note": "Potion of Beast Slaying" },
+    { "i": 8956,   "q": 15, "c": 2929,  "note": "Oil of Immolation" },
+    { "i": 13467,  "q": 10, "c": 1374,  "note": "Icecap" },
+    { "i": 12644,  "q": 15, "c": 3472,  "note": "Dense Grinding Stone" }
+  ]
+}

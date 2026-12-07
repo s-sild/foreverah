@@ -204,12 +204,19 @@ let LATEST = null, META = null, BY_ID = new Map();
 // now.
 const WATCH_KEY = "foreverah.watch";
 
-function watchlist(){
+function localWatch(){
   try { return JSON.parse(localStorage.getItem(WATCH_KEY)) || []; }
   catch (e) { return []; }
 }
+function watchlist(){
+  const extra = localWatch().filter(id => !SHARED.watch.includes(id));
+  return [...SHARED.watch, ...extra];
+}
 function setWatchlist(ids){
-  try { localStorage.setItem(WATCH_KEY, JSON.stringify(ids)); } catch (e) {}
+  try {
+    localStorage.setItem(WATCH_KEY, JSON.stringify(ids));
+    localStorage.setItem("foreverah.rev", String(SHARED.rev || 0));
+  } catch (e) {}
 }
 function isWatched(id){ return watchlist().includes(id); }
 
@@ -244,12 +251,22 @@ function toggleWatch(id){
 
 const POS_KEY = "foreverah.positions";
 
+function localPositions(){
+  try { return JSON.parse(localStorage.getItem(POS_KEY)); }
+  catch (e) { return null; }
+}
 function positions(){
-  try { return JSON.parse(localStorage.getItem(POS_KEY)) || []; }
-  catch (e) { return []; }
+  const local = localPositions();
+  return local === null ? (SHARED.positions || []).map(p => ({...p})) : local;
+}
+function pendingEdits(){
+  return localPositions() !== null || localWatch().length > 0;
 }
 function setPositions(ps){
-  try { localStorage.setItem(POS_KEY, JSON.stringify(ps)); } catch (e) {}
+  try {
+    localStorage.setItem(POS_KEY, JSON.stringify(ps));
+    localStorage.setItem("foreverah.rev", String(SHARED.rev || 0));
+  } catch (e) {}
 }
 
 // "1g32", "38s03", "29s 29c", "13s74c" or a bare number of copper.
@@ -289,8 +306,24 @@ function expand(o){
           quantity:o.q, listings:o.l, change_24h:o.c1, change_7d:o.c7};
 }
 
+// The repo file is the shared truth across devices. Browser storage holds
+// only edits made here since that file was last published, so a device never
+// silently diverges — it shows the shared list plus whatever is pending.
+let SHARED = {watch: [], positions: [], rev: 0};
+
 async function load(){
   META = await getJSON("data/meta.json");
+  try { SHARED = await getJSON("data/user.json"); } catch (e) {}
+
+  // A published revision newer than the one these local edits were made
+  // against means Claude has folded them in: drop the local copy rather
+  // than show them twice.
+  const against = +(localStorage.getItem("foreverah.rev") || 0);
+  if (SHARED.rev && against && SHARED.rev > against){
+    localStorage.removeItem(WATCH_KEY);
+    localStorage.removeItem(POS_KEY);
+    localStorage.removeItem("foreverah.rev");
+  }
   const raw = await getJSON("data/latest.json");
   LATEST = raw.items.map(expand);
   BY_ID = new Map(LATEST.map(r => [r.item_id, r]));
@@ -348,22 +381,10 @@ function renderWatch(){
   $("#v-watch").innerHTML = `<div class="panel">${table(rows, COLS)}` +
     (missing ? `<div class="sub" style="margin-top:10px">${missing} watched
       item(s) are not listed in the latest snapshot.</div>` : "") +
-    `<div style="margin-top:14px"><button class="act" id="mksync">Copy link for another device</button>
-     <div class="sync" id="synced" hidden></div></div></div>`;
+    pendingBlock() + `</div>`;
   wire($("#v-watch"), rows, renderWatch);
 
-  $("#mksync").onclick = async () => {
-    const url = syncLink();
-    const box = $("#synced");
-    box.hidden = false;
-    try {
-      await navigator.clipboard.writeText(url);
-      box.textContent = "Copied. Open it on the other device — it merges, "
-                      + "it does not overwrite. " + url;
-    } catch (e) {
-      box.textContent = url;   // clipboard blocked; show it to copy by hand
-    }
-  };
+  wirePending();
 }
 
 function wire(root, rows, rerender){
@@ -545,10 +566,7 @@ function renderPositions(){
         (${stripTags(money(unpricedCost))} at cost), excluded from the total so
         it compares like with like.</div>` : ""}
       ${form}
-      <div style="margin-top:14px">
-        <button class="act" id="p-sync">Copy link for another device</button>
-        <div class="sync" id="p-synced" hidden></div>
-      </div>
+      ${pendingBlock()}
     </div>`;
 
   $("#v-pos").querySelectorAll("tbody tr[data-i]").forEach(tr => {
@@ -566,14 +584,7 @@ function renderPositions(){
     };
   });
 
-  $("#p-sync").onclick = async () => {
-    const url = positionsLink();
-    const box = $("#p-synced");
-    box.hidden = false;
-    try { await navigator.clipboard.writeText(url);
-          box.textContent = "Copied. Opening it elsewhere merges these in. " + url; }
-    catch (e) { box.textContent = url; }
-  };
+  wirePending();
 
   wirePosForm();
 }
@@ -666,6 +677,43 @@ function wirePosForm(){
     setPositions(ps);
     $("#p-item").value = $("#p-qty").value = $("#p-cost").value = "";
     renderPositions();
+  };
+}
+
+// Edits made in a browser cannot be written back to the repo from a static
+// page, so they live here until Claude folds them into user.json. Showing
+// the exact JSON to hand over is the whole mechanism.
+function pendingBlock(){
+  if (!pendingEdits()) return "";
+  return `<div style="margin-top:14px">
+    <div class="sub">Changed on this device only. Paste this to Claude and it
+      becomes the shared version on all four.</div>
+    <button class="act" id="pend-copy" style="margin-top:8px">Copy changes</button>
+    <button class="act" id="pend-reset" style="margin-top:8px">Discard</button>
+    <div class="sync" id="pend-out" hidden></div>
+  </div>`;
+}
+
+function pendingPayload(){
+  return JSON.stringify({watch: watchlist(), positions: positions()});
+}
+
+function wirePending(){
+  const copy = $("#pend-copy");
+  if (!copy) return;
+  copy.onclick = async () => {
+    const box = $("#pend-out");
+    box.hidden = false;
+    const text = pendingPayload();
+    try { await navigator.clipboard.writeText(text);
+          box.textContent = "Copied. " + text; }
+    catch (e) { box.textContent = text; }
+  };
+  $("#pend-reset").onclick = () => {
+    localStorage.removeItem(WATCH_KEY);
+    localStorage.removeItem(POS_KEY);
+    localStorage.removeItem("foreverah.rev");
+    renderWatch(); renderPositions();
   };
 }
 
