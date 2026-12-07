@@ -849,28 +849,41 @@ def cmd_names(args):
     ).fetchone()["n"]
     print(f"resolving {len(missing):,} of {remaining:,} unnamed item(s), "
           f"most-listed first...")
-    ok = gaps = 0
 
-    for n, item_id in enumerate(missing, 1):
+    # One request per item, so these are run concurrently. Sequentially at a
+    # few hundred milliseconds each, a thousand lookups would take longer than
+    # the gap between pulls. Blizzard's limit is far above what this uses;
+    # the worker count is the throttle.
+    from concurrent.futures import ThreadPoolExecutor
+
+    def lookup(item_id):
         try:
             payload, _ = api_get(f"/data/wow/item/{item_id}", token, args.region, ns)
             name = payload.get("name")
             if isinstance(name, dict):
                 name = name.get("en_GB") or next(iter(name.values()), None)
-            ok += 1
+            return item_id, name, True
         except ApiError:
-            name = None
-            gaps += 1
+            # Forever's item data does not cover everything on the auction
+            # house. A miss is stored as NULL so it is not retried every run.
+            return item_id, None, False
 
-        conn.execute("INSERT INTO items(item_id, name) VALUES(?, ?) "
+    ok = gaps = 0
+    results = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for n, (item_id, name, found) in enumerate(
+                pool.map(lookup, missing), 1):
+            results.append((item_id, name))
+            if found:
+                ok += 1
+            else:
+                gaps += 1
+            if n % 250 == 0:
+                print(f"  {n:,}/{len(missing):,}")
+
+    conn.executemany("INSERT INTO items(item_id, name) VALUES(?, ?) "
                      "ON CONFLICT(item_id) DO UPDATE SET name = excluded.name",
-                     (item_id, name))
-
-        if n % 100 == 0:
-            conn.commit()
-            print(f"  {n:,}/{len(missing):,}")
-        time.sleep(args.delay)
-
+                     results)
     conn.commit()
     print(f"resolved {ok:,}, not in Forever's item data {gaps:,}")
 
@@ -1554,8 +1567,8 @@ def main(argv=None):
     p.add_argument("--watched", action="store_true",
                    help="only items on the watchlist")
     p.add_argument("--limit", type=int, default=0, help="stop after N lookups")
-    p.add_argument("--delay", type=float, default=0.05,
-                   help="seconds between lookups (default 0.05)")
+    p.add_argument("--workers", type=int, default=8,
+                   help="concurrent lookups (default 8)")
     p.set_defaults(func=cmd_names)
 
     p = sub.add_parser("serve", help="run the local web tracker")
