@@ -89,6 +89,10 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
 .posform input.qty{width:70px} .posform input.cost{width:110px}
 .posform input.item{width:190px}
 .err{color:var(--down);font-size:12px;margin-top:8px}
+.readout{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;
+  min-height:18px;margin:-4px 0 8px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.readout b{color:var(--fg);font-weight:500}
 .range{display:flex;align-items:center;gap:12px;margin:-4px 0 12px}
 .range input[type=range]{flex:1;accent-color:var(--accent);height:4px}
 .range span{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -699,6 +703,61 @@ function stripTags(html){
 
 let chart = null, qchart = null;
 
+// One vertical line tracked across both charts. Chart.js keeps hover state
+// per chart, so moving over either one has to drive the other explicitly.
+let CROSS_INDEX = null;   // single source of truth for both charts
+
+const crosshairPlugin = {
+  id: "crosshair",
+  afterDatasetsDraw(c){
+    const i = CROSS_INDEX;
+    if (i == null || !c.data.labels.length) return;
+    const meta = c.getDatasetMeta(0);
+    const pt = meta.data[i];
+    if (!pt) return;
+    const {ctx, chartArea} = c;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pt.x, chartArea.top);
+    ctx.lineTo(pt.x, chartArea.bottom);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(160,200,255,0.6)";
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+let CROSS = [];   // the window currently drawn, for the readout
+
+let syncing = false;
+
+function syncCrosshair(index){
+  if (CROSS_INDEX === index) return;
+  CROSS_INDEX = index;
+
+  // update() re-runs hover detection against the cached pointer position and
+  // would call this straight back with the old index, undoing a clear.
+  syncing = true;
+  for (const c of [chart, qchart]){
+    if (c) c.update("none");
+  }
+  syncing = false;
+  const el = $("#readout");
+  if (!el) return;
+  const h = index == null ? null : CROSS[index];
+  if (!h){ el.innerHTML = "&nbsp;"; return; }
+  const when = new Date(h[0]*1000).toLocaleString([], {
+    month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
+  el.innerHTML = `${when} &nbsp;·&nbsp; min <b>${stripTags(money(h[1]))}</b>` +
+    ` &nbsp;·&nbsp; market <b>${stripTags(money(h[2]))}</b>` +
+    ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed`;
+}
+
+function hoverHandler(evt, actives){
+  if (syncing) return;
+  syncCrosshair(actives.length ? actives[0].index : null);
+}
+
 async function showItem(itemId){
   const it = BY_ID.get(itemId);
   show("item");
@@ -736,6 +795,7 @@ async function showItem(itemId){
     </div>
     <div class="grid">
       <div class="panel"><h2>Price history</h2>
+        <div class="readout" id="readout">&nbsp;</div>
         <div class="range" id="range-wrap" hidden>
           <input type="range" id="range" min="2" step="1">
           <span class="sub" id="range-label"></span>
@@ -801,6 +861,7 @@ async function showItem(itemId){
   const common = {
     responsive:true,
     interaction:{mode:"index", intersect:false},
+    onHover: hoverHandler,
     // offset:true on BOTH. A bar chart insets its category scale so edge bars
     // are not clipped; a line chart does not. Leaving them to differ shifted
     // the volume plot area off the price one. Insetting both keeps the two
@@ -816,6 +877,7 @@ async function showItem(itemId){
 
   chart = new Chart($("#chart"), {
     type:"line",
+    plugins:[crosshairPlugin],
     data:{labels, datasets:[
       {label:"Min", data:hist.map(h=>h[1]/10000), borderColor:"#6aa9ff",
        borderWidth:1.6, pointRadius:0, tension:.2},
@@ -823,8 +885,7 @@ async function showItem(itemId){
        borderWidth:1.6, pointRadius:0, tension:.2}]},
     options:{...common,
       plugins:{legend:{labels:{color:"#8b92a3",boxWidth:10,font:{size:11}}},
-        tooltip:{callbacks:{label:c=>`${c.dataset.label}: `+
-          stripTags(money(Math.round(c.parsed.y*10000)))}}},
+        tooltip:{enabled:false}},
       scales:{
         x:{...common.scales.x, ticks:{display:false}},
         y: yAxis({callback: v => stripTags(money(Math.round(v*10000), true))})}}
@@ -832,6 +893,7 @@ async function showItem(itemId){
 
   qchart = new Chart($("#qchart"), {
     type:"bar",
+    plugins:[crosshairPlugin],
     data:{labels, datasets:[
       {label:"Listed", data:hist.map(h=>h[3]),
        backgroundColor:"rgba(93,202,165,0.55)",
@@ -839,14 +901,23 @@ async function showItem(itemId){
        barPercentage:0.8, categoryPercentage:0.9}]},
     options:{...common,
       plugins:{legend:{display:false},
-        tooltip:{callbacks:{label:c=>`${fmtNum(c.parsed.y)} units listed`}}},
+        tooltip:{enabled:false}},
       scales:{
         x:{...common.scales.x,
            ticks:{color:"#5a6172",maxTicksLimit:7,font:{size:10}}},
         y: {...yAxis({callback: v => fmtNum(Math.round(v))}), beginAtZero: true}}}
   });
 
+  CROSS = hist;
+  CROSS_INDEX = null;
   wireRange(hist);
+
+  // Leaving either canvas clears the line on both, so a stale crosshair is
+  // never left behind on the chart the pointer did not exit through.
+  for (const id of ["chart", "qchart"]){
+    const el = $("#" + id);
+    if (el) el.onmouseleave = () => syncCrosshair(null);
+  }
 }
 
 // One slider drives both charts. They are re-fed rather than rebuilt, so
@@ -881,6 +952,7 @@ function wireRange(hist){
     qchart.data.datasets[0].data = slice.map(h => h[3]);
     qchart.update("none");
 
+    CROSS = slice;
     label.textContent = `${n} of ${hist.length} points · ${span(slice)}`;
   };
 
