@@ -26,3 +26,7 @@ Thumbs.db
 
 # The workflow's working database is cached by Actions, not committed.
 tracker/forever_ah.sqlite3
+
+# Site data is built by the workflow and published as a Pages artifact.
+# Committing it would add tens of megabytes to git history every hour.
+docs/data/

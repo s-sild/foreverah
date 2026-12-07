@@ -445,8 +445,8 @@ load().then(renderWatch).catch(err => {
   $("#meta").textContent = "no data";
   $("#v-watch").innerHTML =
     '<div class="empty">No data published yet.<br><br>' +
-    'The hourly workflow writes it to <code>docs/data/</code>. ' +
-    'Check the Actions tab for the first run.</div>';
+    'The workflow builds it on each pull. ' +
+    'Check the Actions tab for the latest run.</div>';
   console.error(err);
 });
 (() => { if ($("#v-watch").classList.contains("on")) renderWatch(); }, 60000);

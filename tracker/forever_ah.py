@@ -1409,10 +1409,36 @@ def cmd_serve(args):
 # Counting units tracks whatever stacks highest: cheap food and ore beat
 # Righteous Orb, which carries several thousand gold on the board but sits in
 # stacks of one. Value is what a trader is actually looking at.
-HISTORY_ITEM_CAP = 800
+HISTORY_ITEM_CAP = 2500
+
+# Hourly detail for the last week, one point a day before that. Nobody reads
+# an hour-by-hour price from three months ago, and keeping the full
+# resolution makes each file ten times larger for no gain.
+FULL_RESOLUTION_DAYS = 7
 
 
-def export_site(conn, out_dir, history_days=60):
+def downsample(points, full_days=FULL_RESOLUTION_DAYS, now=None):
+    """Keep every point inside the recent window, one a day before it.
+
+    The kept point for an older day is that day's last, so the series reads
+    as a consistent end-of-day close rather than a sample at a drifting hour.
+    """
+    if not points:
+        return points
+    now = now if now is not None else int(time.time())
+    cutoff = now - full_days * 86400
+
+    by_day, recent = {}, []
+    for p in points:
+        if p["t"] >= cutoff:
+            recent.append(p)
+        else:
+            by_day[p["t"] // 86400] = p          # later points win the day
+
+    return sorted(by_day.values(), key=lambda p: p["t"]) + recent
+
+
+def export_site(conn, out_dir, history_days=120):
     """Write the JSON a static dashboard reads. Returns a count summary.
 
     Layout:
@@ -1462,7 +1488,7 @@ def export_site(conn, out_dir, history_days=60):
 
     written = 0
     for item_id in sorted(keep):
-        hist = history(conn, item_id, history_days, snap["house_id"])
+        hist = downsample(history(conn, item_id, history_days, snap["house_id"]))
         if not hist:
             continue
         write(os.path.join(items_dir, f"{item_id}.json"), {
@@ -1597,7 +1623,7 @@ def main(argv=None):
     p = sub.add_parser("export", help="write static JSON for GitHub Pages")
     p.add_argument("--out", default="../docs/data",
                    help="output directory (default ../docs/data)")
-    p.add_argument("--history-days", type=int, default=60)
+    p.add_argument("--history-days", type=int, default=120)
     p.set_defaults(func=cmd_export)
 
     p = sub.add_parser("status", help="database summary")

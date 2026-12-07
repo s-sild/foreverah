@@ -580,6 +580,34 @@ with tempfile.TemporaryDirectory() as tmp:
 
 
 # ------------------------------------------------------------------------------
+# downsampling older history
+# ------------------------------------------------------------------------------
+
+now = int(time.time())
+pts = [{"t": now - h * 3600, "min": h} for h in range(24 * 30)][::-1]
+check("fixture spans 30 days hourly", len(pts), 720)
+
+ds = fa.downsample(pts, full_days=7, now=now)
+recent = [p for p in ds if p["t"] >= now - 7 * 86400]
+older = [p for p in ds if p["t"] < now - 7 * 86400]
+check("recent week kept hourly", len(recent), 7 * 24 + 1)
+check("older days thinned to one each", len(older) <= 24, True)
+check("downsample shrinks the series", len(ds) < len(pts), True)
+check("still ordered by time", [p["t"] for p in ds], sorted(p["t"] for p in ds))
+check("no duplicate timestamps", len(ds), len({p["t"] for p in ds}))
+check("newest point survives", ds[-1]["t"], pts[-1]["t"])
+
+# a day keeps its last point, not its first
+day = now - 20 * 86400
+two = [{"t": day, "min": 1}, {"t": day + 3600, "min": 2}]
+check("later point wins the day",
+      fa.downsample(two, full_days=7, now=now)[0]["min"], 2)
+check("downsample of nothing", fa.downsample([], now=now), [])
+check("everything inside the window is untouched",
+      len(fa.downsample(pts, full_days=60, now=now)), len(pts))
+
+
+# ------------------------------------------------------------------------------
 # cli parses
 # ------------------------------------------------------------------------------
 

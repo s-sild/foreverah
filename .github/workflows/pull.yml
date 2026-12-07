@@ -28,7 +28,9 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: write   # release asset for the database backup
+  pages: write      # publish the site
+  id-token: write   # required by deploy-pages
 
 jobs:
   pull:
@@ -107,36 +109,43 @@ jobs:
           path: tracker/forever_ah.sqlite3
           key: ahdb-${{ github.run_id }}
 
-      - name: Commit the data
+      # The cache is working storage, not a backup: GitHub evicts entries
+      # after 7 days without a read, so a pause in the schedule would take
+      # the entire price history with it. A release asset is durable and
+      # does not grow the git history the way a committed file would.
+      - name: Back up the database
+        if: github.event_name == 'schedule'
         env:
-          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "forever-ah bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          last=$(gh variable get DB_BACKUP_DAY 2>/dev/null || echo "")
+          today=$(date -u +%F)
+          if [ "$last" = "$today" ]; then
+            echo "already backed up today"
+            exit 0
+          fi
+          gzip -c tracker/forever_ah.sqlite3 > forever_ah.sqlite3.gz
+          ls -lh forever_ah.sqlite3.gz
+          gh release view db-backup >/dev/null 2>&1 || \
+            gh release create db-backup --title "Database backup" --notes \
+              "Most recent snapshot of the tracker database. Replaced daily."
+          gh release upload db-backup forever_ah.sqlite3.gz --clobber
+          gh variable set DB_BACKUP_DAY --body "$today" || true
 
-          # These files are generated from the database, never hand-edited, so
-          # a concurrent run's version has nothing worth merging. Rebasing them
-          # guarantees an add/add conflict and leaves a detached HEAD; resetting
-          # onto the remote and re-staging makes our output the new state.
-          for attempt in 1 2 3; do
-            git fetch --quiet origin "$BRANCH"
-            git reset --quiet "origin/$BRANCH"
-            git add docs/data
+      - name: Package the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
 
-            if git diff --cached --quiet; then
-              echo "no change to publish"
-              exit 0
-            fi
-
-            git commit --quiet -m "data: snapshot $(date -u '+%Y-%m-%d %H:%M') UTC"
-            if git push --quiet origin "HEAD:$BRANCH"; then
-              echo "published"
-              exit 0
-            fi
-
-            echo "push rejected (attempt $attempt), remote moved - retrying"
-            sleep $((attempt * 5))
-          done
-
-          echo "::error::Could not publish after 3 attempts."
-          exit 1
+  # Publishing is a separate job because deploy-pages needs the github-pages
+  # environment, and keeping it out of the pull job means a failed deploy
+  # does not lose the snapshot the pull already stored.
+  publish:
+    needs: pull
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
