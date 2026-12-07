@@ -4,6 +4,7 @@
 import os
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -473,6 +474,62 @@ with tempfile.TemporaryDirectory() as tmp:
     check("empty db movers empty", api["/api/movers"]({})["fallers"], [])
     check("empty db margins empty", api["/api/margins"]({})["rows"], [])
     check("empty db search empty", api["/api/search"]({"q": ["ab"]})["results"], [])
+
+
+# ------------------------------------------------------------------------------
+# a database holding two houses must not compare across them
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "two.sqlite3"))
+
+    def snap_for(house, price, when):
+        rows = [{"item_id": 13463, "min_unit_price": price, "market_price": price,
+                 "median_price": price, "quantity": 500, "listings": 10,
+                 "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                 "tl_very_long": 0, "depth": [(price, 500, 500)], "auction_ids": []}]
+        sid = fa.store_snapshot(conn, house, "eu", rows, None)
+        conn.execute("UPDATE snapshots SET taken_at = ? WHERE id = ?", (when, sid))
+        conn.commit()
+        return sid
+
+    now = int(time.time())
+    # House 110 two days ago at 1g, house 111 yesterday at 5g, house 110 now at 1g.
+    # A house-blind lookup would see 5g as "yesterday" and report -80%.
+    snap_for(110, 10000, now - 2 * 86400)
+    snap_for(111, 50000, now - 86400)
+    snap_for(110, 10000, now)
+
+    snap = fa.latest_snapshot(conn, 110)
+    check("latest for a house picks that house", snap["house_id"], 110)
+
+    rows = fa.item_rows(conn, snap, [13463])
+    check("24h change ignores the other house", rows[0]["change_24h"], 0.0)
+
+    back = fa.price_at(conn, 13463, now - 3600, 110)
+    check("price_at scoped to house", back["min_unit_price"], 10000)
+    back_other = fa.price_at(conn, 13463, now - 3600, 111)
+    check("price_at sees the other house only when asked",
+          back_other["min_unit_price"], 50000)
+
+    h110 = fa.history(conn, 13463, 30, 110)
+    check("history scoped to house", len(h110), 2)
+    check("history excludes the other house's price",
+          [p["min"] for p in h110], [10000, 10000])
+    check("unscoped history still returns everything",
+          len(fa.history(conn, 13463, 30)), 3)
+
+    # the export must describe one house, not a blend
+    out = os.path.join(tmp, "site")
+    summary = fa.export_site(conn, out, history_days=30)
+    import json as _json
+    meta = _json.load(open(os.path.join(out, "meta.json")))
+    check("export reports the newest house", meta["house_id"], 110)
+    item = _json.load(open(os.path.join(out, "items", "13463.json")))
+    check("exported history is single-house", len(item["history"]), 2)
+    check("export wrote something", summary["items"], 1)
+
+    conn.close()
 
 
 # ------------------------------------------------------------------------------

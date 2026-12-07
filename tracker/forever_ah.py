@@ -602,6 +602,16 @@ def cmd_pull(args):
               f"are known to be empty. Run `houses` and pick another.")
         return
 
+    others = [r["house_id"] for r in conn.execute(
+        "SELECT DISTINCT house_id FROM snapshots WHERE house_id != ?",
+        (args.house,))]
+    if others:
+        print(f"note: this database already holds house(s) "
+              f"{', '.join(str(h) for h in others)}. Comparisons are scoped "
+              f"per house, so history for {args.house} starts from this "
+              f"snapshot. Use a separate --db per house to keep them apart.",
+              file=sys.stderr)
+
     rows = finalise(per_item, levels=args.levels)
     snap_id = store_snapshot(conn, args.house, args.region, rows, lm_items)
     if lm_items:
@@ -699,11 +709,12 @@ def cmd_watch(args):
 
 def cmd_history(args):
     conn = open_db(args.db)
+    snap = latest_snapshot(conn)
     rows = conn.execute(
-        "SELECT s.taken_at, p.min_unit_price, p.market_price, p.quantity, p.listings "
-        "FROM prices p JOIN snapshots s ON s.id = p.snapshot_id "
-        "WHERE p.item_id = ? ORDER BY s.taken_at",
-        (args.item,)).fetchall()
+        "SELECT s.taken_at, p.min_unit_price, p.market_price, p.quantity, "
+        "p.listings FROM prices p JOIN snapshots s ON s.id = p.snapshot_id "
+        "WHERE p.item_id = ? AND s.house_id = ? ORDER BY s.taken_at",
+        (args.item, snap["house_id"] if snap else -1)).fetchall()
     if not rows:
         sys.exit(f"no history for item {args.item}")
 
@@ -854,19 +865,34 @@ def cmd_names(args):
 #-------------------------------------------------------------------------------
 
 
-def latest_snapshot(conn):
+def latest_snapshot(conn, house_id=None):
+    """Newest snapshot, optionally for one house.
+
+    Everything derived from a snapshot is scoped to its house. A database that
+    has seen more than one house — while hunting for the right id, say — would
+    otherwise compare today's price in one market against yesterday's in
+    another and report the difference as a price move.
+    """
+    if house_id is None:
+        return conn.execute(
+            "SELECT * FROM snapshots ORDER BY taken_at DESC LIMIT 1").fetchone()
     return conn.execute(
-        "SELECT * FROM snapshots ORDER BY taken_at DESC LIMIT 1").fetchone()
+        "SELECT * FROM snapshots WHERE house_id = ? ORDER BY taken_at DESC "
+        "LIMIT 1", (house_id,)).fetchone()
 
 
-def price_at(conn, item_id, before_ts):
-    """Lowest buyout at the most recent snapshot at or before a timestamp."""
-    row = conn.execute(
-        "SELECT p.min_unit_price, p.market_price FROM prices p "
-        "JOIN snapshots s ON s.id = p.snapshot_id "
-        "WHERE p.item_id = ? AND s.taken_at <= ? "
-        "ORDER BY s.taken_at DESC LIMIT 1", (item_id, before_ts)).fetchone()
-    return row
+def price_at(conn, item_id, before_ts, house_id=None):
+    """Lowest buyout at the most recent snapshot at or before a timestamp,
+    within one house."""
+    sql = ("SELECT p.min_unit_price, p.market_price FROM prices p "
+           "JOIN snapshots s ON s.id = p.snapshot_id "
+           "WHERE p.item_id = ? AND s.taken_at <= ?")
+    params = [item_id, before_ts]
+    if house_id is not None:
+        sql += " AND s.house_id = ?"
+        params.append(house_id)
+    return conn.execute(sql + " ORDER BY s.taken_at DESC LIMIT 1",
+                        params).fetchone()
 
 
 def item_rows(conn, snap, item_ids=None):
@@ -884,8 +910,9 @@ def item_rows(conn, snap, item_ids=None):
 
     out = []
     for r in conn.execute(sql, params):
-        d1 = price_at(conn, r["item_id"], snap["taken_at"] - 86400)
-        d7 = price_at(conn, r["item_id"], snap["taken_at"] - 7 * 86400)
+        house = snap["house_id"]
+        d1 = price_at(conn, r["item_id"], snap["taken_at"] - 86400, house)
+        d7 = price_at(conn, r["item_id"], snap["taken_at"] - 7 * 86400, house)
         out.append({
             "item_id": r["item_id"],
             "name": r["name"] or f"Item {r['item_id']}",
@@ -983,7 +1010,8 @@ def movers(conn, snap, window, min_quantity, limit):
             "SELECT p.*, i.name FROM prices p LEFT JOIN items i "
             "ON i.item_id = p.item_id WHERE p.snapshot_id = ? AND p.quantity >= ?",
             (snap["id"], min_quantity)):
-        then = price_at(conn, r["item_id"], snap["taken_at"] - window)
+        then = price_at(conn, r["item_id"], snap["taken_at"] - window,
+                        snap["house_id"])
         if not then or not then["min_unit_price"]:
             continue
         change = pct(r["min_unit_price"], then["min_unit_price"])
@@ -1004,19 +1032,21 @@ def movers(conn, snap, window, min_quantity, limit):
     return {"fallers": rows[:limit], "risers": list(reversed(rows[-limit:]))}
 
 
-def history(conn, item_id, days):
+def history(conn, item_id, days, house_id=None):
     since = int(time.time()) - days * 86400
+    sql = ("SELECT s.taken_at, p.min_unit_price, p.market_price, "
+           "p.median_price, p.quantity FROM prices p "
+           "JOIN snapshots s ON s.id = p.snapshot_id "
+           "WHERE p.item_id = ? AND s.taken_at >= ?")
+    params = [item_id, since]
+    if house_id is not None:
+        sql += " AND s.house_id = ?"
+        params.append(house_id)
     return [{
-        "t": r["taken_at"],
-        "min": r["min_unit_price"],
-        "market": r["market_price"],
-        "median": r["median_price"],
+        "t": r["taken_at"], "min": r["min_unit_price"],
+        "market": r["market_price"], "median": r["median_price"],
         "quantity": r["quantity"],
-    } for r in conn.execute(
-        "SELECT s.taken_at, p.min_unit_price, p.market_price, p.median_price, "
-        "p.quantity FROM prices p JOIN snapshots s ON s.id = p.snapshot_id "
-        "WHERE p.item_id = ? AND s.taken_at >= ? ORDER BY s.taken_at",
-        (item_id, since))]
+    } for r in conn.execute(sql + " ORDER BY s.taken_at", params)]
 
 
 def depth_rows(conn, snap, item_id):
@@ -1206,7 +1236,8 @@ def build_api(db_path):
         rows = item_rows(conn, snap, [item_id])
         return {
             "item": rows[0] if rows else None,
-            "history": history(conn, item_id, int(q.get("days", [30])[0])),
+            "history": history(conn, item_id, int(q.get("days", [30])[0]),
+                               snap["house_id"]),
             "depth": depth_rows(conn, snap, item_id),
             "watched": bool(conn.execute(
                 "SELECT 1 FROM watch WHERE item_id = ?", (item_id,)).fetchone()),
@@ -1398,7 +1429,7 @@ def export_site(conn, out_dir, history_days=60):
 
     written = 0
     for item_id in sorted(keep):
-        hist = history(conn, item_id, history_days)
+        hist = history(conn, item_id, history_days, snap["house_id"])
         if not hist:
             continue
         write(os.path.join(items_dir, f"{item_id}.json"), {
