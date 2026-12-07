@@ -2,10 +2,16 @@ name: Pull auction house
 
 on:
   schedule:
-    # Hourly at :17. GitHub's scheduled runners are busiest on the hour and
-    # delay jobs queued then, so an off-peak minute lands more reliably.
-    # Scheduled runs are best-effort either way: expect 5-20 minutes of drift.
-    - cron: "17 * * * *"
+    # Every 20 minutes. Blizzard refreshes the auction data hourly but not on
+    # the hour, so polling three times an hour catches each refresh within
+    # about 20 minutes of it landing rather than up to 59. Unchanged pulls
+    # cost nothing: If-Modified-Since returns 304, no snapshot is stored and
+    # nothing is committed.
+    #
+    # Offset from :00 because GitHub's scheduled runners are busiest then and
+    # delay what is queued. Scheduled runs are best-effort regardless: expect
+    # 5-20 minutes of drift and the occasional skip under load.
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:
     inputs:
       house:
