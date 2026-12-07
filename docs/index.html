@@ -89,6 +89,9 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
 .posform input.qty{width:70px} .posform input.cost{width:110px}
 .posform input.item{width:190px}
 .err{color:var(--down);font-size:12px;margin-top:8px}
+.range{display:flex;align-items:center;gap:12px;margin:-4px 0 12px}
+.range input[type=range]{flex:1;accent-color:var(--accent);height:4px}
+.range span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .edit{cursor:text;border-bottom:1px dotted var(--faint)}
 .edit:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .edit input{background:var(--panel2);border:1px solid var(--accent);color:var(--fg);
@@ -733,6 +736,10 @@ async function showItem(itemId){
     </div>
     <div class="grid">
       <div class="panel"><h2>Price history</h2>
+        <div class="range" id="range-wrap" hidden>
+          <input type="range" id="range" min="2" step="1">
+          <span class="sub" id="range-label"></span>
+        </div>
         <canvas id="chart" height="150"></canvas>
         <div class="sub" style="margin:14px 0 6px">Units listed</div>
         <canvas id="qchart" height="95"></canvas>
@@ -755,6 +762,7 @@ async function showItem(itemId){
       '<div class="nochart">Chart library unavailable \u2014 offline, or the CDN is blocked.' +
       '<br>The table data above is unaffected.</div>';
     $("#qchart").remove();
+    const rw = $("#range-wrap"); if (rw) rw.hidden = true;
     return;
   }
   if (!detail){
@@ -762,12 +770,14 @@ async function showItem(itemId){
       '<div class="nochart">No history kept for this item \u2014 it falls outside' +
       '<br>the tracked set. Current prices above are still live.</div>';
     $("#qchart").remove();
+    const rw = $("#range-wrap"); if (rw) rw.hidden = true;
     return;
   }
   if (hist.length < 2){
     $("#chart").outerHTML =
       '<div class="nochart">Not enough history yet. It builds one pull at a time.</div>';
     $("#qchart").remove();
+    const rw = $("#range-wrap"); if (rw) rw.hidden = true;
     return;
   }
 
@@ -791,7 +801,17 @@ async function showItem(itemId){
   const common = {
     responsive:true,
     interaction:{mode:"index", intersect:false},
-    scales:{x:{grid:{color:"#1c2029"}}}
+    // offset:true on BOTH. A bar chart insets its category scale so edge bars
+    // are not clipped; a line chart does not. Leaving them to differ shifted
+    // the volume plot area off the price one. Insetting both keeps the two
+    // x axes identical at every zoom level.
+    // A bar scale reserves padding so the edge bars are not clipped, and that
+    // padding grows with bar width — which pushed the volume plot area up to
+    // 11px right of the price one, and by a different amount at each zoom.
+    // Zeroing it on both keeps the two x axes identical; barPercentage below
+    // keeps the end bars inside the area anyway.
+    scales:{x:{grid:{color:"#1c2029"}, offset:true,
+      afterFit: sc => { sc.paddingLeft = 0; sc.paddingRight = 0; }}}
   };
 
   chart = new Chart($("#chart"), {
@@ -811,11 +831,12 @@ async function showItem(itemId){
   });
 
   qchart = new Chart($("#qchart"), {
-    type:"line",
+    type:"bar",
     data:{labels, datasets:[
-      {label:"Listed", data:hist.map(h=>h[3]), borderColor:"#5dcaa5",
-       backgroundColor:"rgba(93,202,165,0.10)", fill:true,
-       borderWidth:1.4, pointRadius:0, tension:.2}]},
+      {label:"Listed", data:hist.map(h=>h[3]),
+       backgroundColor:"rgba(93,202,165,0.55)",
+       borderColor:"#5dcaa5", borderWidth:0,
+       barPercentage:0.8, categoryPercentage:0.9}]},
     options:{...common,
       plugins:{legend:{display:false},
         tooltip:{callbacks:{label:c=>`${fmtNum(c.parsed.y)} units listed`}}},
@@ -824,6 +845,47 @@ async function showItem(itemId){
            ticks:{color:"#5a6172",maxTicksLimit:7,font:{size:10}}},
         y: {...yAxis({callback: v => fmtNum(Math.round(v))}), beginAtZero: true}}}
   });
+
+  wireRange(hist);
+}
+
+// One slider drives both charts. They are re-fed rather than rebuilt, so
+// dragging stays smooth and the two never show different windows.
+function wireRange(hist){
+  const wrap = $("#range-wrap"), input = $("#range"), label = $("#range-label");
+  if (!wrap || hist.length < 3){ if (wrap) wrap.hidden = true; return; }
+
+  wrap.hidden = false;
+  input.max = hist.length;
+  input.value = hist.length;
+
+  const span = slice => {
+    if (slice.length < 2) return "";
+    const hours = (slice[slice.length-1][0] - slice[0][0]) / 3600;
+    if (hours < 48) return `${Math.round(hours)}h`;
+    return `${Math.round(hours/24)}d`;
+  };
+
+  const apply = () => {
+    const n = Math.max(2, Math.min(hist.length, +input.value));
+    const slice = hist.slice(-n);
+    const labels = slice.map(h => new Date(h[0]*1000).toLocaleString([], {
+      month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}));
+
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = slice.map(h => h[1]/10000);
+    chart.data.datasets[1].data = slice.map(h => h[2]/10000);
+    chart.update("none");
+
+    qchart.data.labels = labels;
+    qchart.data.datasets[0].data = slice.map(h => h[3]);
+    qchart.update("none");
+
+    label.textContent = `${n} of ${hist.length} points · ${span(slice)}`;
+  };
+
+  input.oninput = apply;
+  apply();
 }
 
 function show(v){
