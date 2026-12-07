@@ -81,6 +81,16 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
   font-variant-numeric:tabular-nums}
 .mg-line .arr{margin:0 6px;color:var(--faint)}
 .mg-reagents{margin-top:6px}
+.tot{border-top:1px solid var(--border-strong,#333);font-weight:500}
+.tot td{border-bottom:none;padding-top:10px}
+.posform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.posform input{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  padding:7px 10px;border-radius:6px;font-size:13px}
+.posform input.qty{width:70px} .posform input.cost{width:110px}
+.posform input.item{width:190px}
+.err{color:var(--down);font-size:12px;margin-top:8px}
+.x-btn{color:var(--faint);cursor:pointer;padding:0 4px}
+.x-btn:hover{color:var(--down)}
 .sync{font-size:12px;color:var(--dim);word-break:break-all;background:var(--panel2);
   border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}
 
@@ -129,6 +139,7 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
     <button data-v="watch" class="on">Watchlist</button>
     <button data-v="movers">Movers</button>
     <button data-v="margins">Margins</button>
+    <button data-v="pos">Positions</button>
   </nav>
 </header>
 
@@ -136,6 +147,7 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
   <div class="view on" id="v-watch"></div>
   <div class="view" id="v-movers"></div>
   <div class="view" id="v-margins"></div>
+  <div class="view" id="v-pos"></div>
   <div class="view" id="v-item"></div>
 </main>
 
@@ -212,7 +224,6 @@ function absorbLinkedWatchlist(){
     if (!list.includes(id)){ list.push(id); added++; }
   }
   setWatchlist(list);
-  history.replaceState(null, "", location.origin + location.pathname);
   return added;
 }
 function toggleWatch(id){
@@ -220,6 +231,42 @@ function toggleWatch(id){
   const i = list.indexOf(id);
   if (i >= 0) list.splice(i, 1); else list.push(id);
   setWatchlist(list);
+}
+
+const POS_KEY = "foreverah.positions";
+
+function positions(){
+  try { return JSON.parse(localStorage.getItem(POS_KEY)) || []; }
+  catch (e) { return []; }
+}
+function setPositions(ps){
+  try { localStorage.setItem(POS_KEY, JSON.stringify(ps)); } catch (e) {}
+}
+
+// "1g32", "38s03", "29s 29c", "13s74c" or a bare number of copper.
+function parseMoney(text){
+  const t = String(text).trim().toLowerCase().replace(/[, ]/g, "");
+  if (!t) return null;
+  if (/^\d+$/.test(t)) return parseInt(t, 10);
+  if (!/^(\d+g)?(\d+s)?(\d+c)?$/.test(t)) return null;
+  let total = 0;
+  const g = /(\d+)g/.exec(t), si = /(\d+)s/.exec(t), c = /(\d+)c/.exec(t);
+  if (g) total += +g[1] * 10000;
+  if (si) total += +si[1] * 100;
+  if (c) total += +c[1];
+  return total;
+}
+
+function parseMoneyLoose(text){
+  const t = String(text).trim().toLowerCase().replace(/[, ]/g, "");
+  // Accept the shorthand people actually type: 1g32 -> 1g 32s, 38s03 -> 38s 3c
+  const shorthand = /^(\d+)(g|s)(\d+)$/.exec(t);
+  if (shorthand){
+    const [, big, unit, small] = shorthand;
+    return unit === "g" ? +big * 10000 + +small * 100
+                        : +big * 100 + +small;
+  }
+  return parseMoney(t);
 }
 
 async function getJSON(url){
@@ -403,6 +450,184 @@ async function renderMargins(){
                          : "product not listed"}</div>`).join("") + `</div>` : ""}`;
 }
 
+function renderPositions(){
+  const ps = positions();
+
+  const form = `
+    <div class="posform">
+      <input class="item" id="p-item" placeholder="Item name or id" autocomplete="off">
+      <input class="qty"  id="p-qty"  placeholder="Qty" inputmode="numeric">
+      <input class="cost" id="p-cost" placeholder="Cost each" autocomplete="off">
+      <button class="act" id="p-add">Add</button>
+    </div>
+    <div class="err" id="p-err" hidden></div>
+    <div class="sub" style="margin-top:8px">
+      Cost is per unit, written as in game: <code>1g32</code>, <code>38s03</code>,
+      <code>29s 29c</code>. Marked against lowest buyout.
+    </div>`;
+
+  if (!ps.length){
+    $("#v-pos").innerHTML = `<div class="panel">
+      <h2>Positions</h2>
+      <div class="sub">Nothing recorded. Add what you are holding and it will be
+        marked against the live book.</div>${form}</div>`;
+    wirePosForm();
+    return;
+  }
+
+  // Totals cover only positions that have a current price. Summing cost for
+  // every row but value for the priced ones would net a loss out of thin air.
+  let tCost = 0, tValue = 0, priced = 0, unpricedCost = 0;
+  const rows = ps.map(p => {
+    const it = BY_ID.get(p.i);
+    const cost = p.q * p.c;
+    const now = it ? it.min : null;
+    const value = now == null ? null : p.q * now;
+    if (value == null){ unpricedCost += cost; }
+    else { tCost += cost; tValue += value; priced++; }
+    const pl = value == null ? null : value - cost;
+    return {...p, name: it ? it.name : `Item ${p.i}`, cost, now, value, pl,
+            plPct: (pl == null || !cost) ? null : pl / cost * 100,
+            listed: it ? it.quantity : null};
+  });
+
+  const body = rows.map((r, i) => `<tr data-i="${i}">
+      <td><span class="name">${r.name}</span></td>
+      <td>${fmtNum(r.q)}</td>
+      <td class="hide-sm">${money(r.c)}</td>
+      <td class="hide-sm">${money(r.cost)}</td>
+      <td>${money(r.now)}</td>
+      <td class="hide-sm">${money(r.value)}</td>
+      <td class="${r.pl == null ? "nil" : (r.pl >= 0 ? "up" : "down")}">${
+        r.pl == null ? "\u2013" : (r.pl >= 0 ? "+" : "\u2212") +
+        stripTags(money(Math.abs(r.pl)))}</td>
+      <td>${pct(r.plPct)}</td>
+      <td class="hide-sm nil">${r.listed == null ? "\u2013" :
+        fmtNum(r.q) + " of " + fmtNum(r.listed)}</td>
+      <td><span class="x-btn" data-del="${i}">\u2715</span></td>
+    </tr>`).join("");
+
+  const tPl = priced ? tValue - tCost : null;
+  const totals = `<tr class="tot">
+      <td>Total</td><td></td><td class="hide-sm"></td>
+      <td class="hide-sm">${money(tCost)}</td><td></td>
+      <td class="hide-sm">${money(tValue)}</td>
+      <td class="${tPl == null ? "nil" : (tPl >= 0 ? "up" : "down")}">${
+        tPl == null ? "\u2013" : (tPl >= 0 ? "+" : "\u2212") +
+        stripTags(money(Math.abs(tPl)))}</td>
+      <td>${pct(tCost ? (tValue - tCost) / tCost * 100 : null)}</td>
+      <td class="hide-sm"></td><td></td>
+    </tr>`;
+
+  $("#v-pos").innerHTML = `<div class="panel">
+      <h2>Positions</h2>
+      <table>
+        <thead><tr>
+          <th>Item</th><th>Qty</th><th class="hide-sm">Paid each</th>
+          <th class="hide-sm">Cost</th><th>Now</th><th class="hide-sm">Value</th>
+          <th>P&amp;L</th><th>%</th><th class="hide-sm">Of book</th><th></th>
+        </tr></thead>
+        <tbody>${body}${totals}</tbody>
+      </table>
+      ${priced < rows.length ? `<div class="sub" style="margin-top:10px">${
+        rows.length - priced} position(s) not listed in the latest snapshot
+        (${stripTags(money(unpricedCost))} at cost), excluded from the total so
+        it compares like with like.</div>` : ""}
+      ${form}
+      <div style="margin-top:14px">
+        <button class="act" id="p-sync">Copy link for another device</button>
+        <div class="sync" id="p-synced" hidden></div>
+      </div>
+    </div>`;
+
+  $("#v-pos").querySelectorAll("tbody tr[data-i]").forEach(tr => {
+    tr.onclick = e => {
+      if (e.target.dataset.del !== undefined){
+        const ps2 = positions();
+        ps2.splice(+e.target.dataset.del, 1);
+        setPositions(ps2);
+        renderPositions();
+        return;
+      }
+      showItem(rows[+tr.dataset.i].i);
+    };
+  });
+
+  $("#p-sync").onclick = async () => {
+    const url = positionsLink();
+    const box = $("#p-synced");
+    box.hidden = false;
+    try { await navigator.clipboard.writeText(url);
+          box.textContent = "Copied. Opening it elsewhere merges these in. " + url; }
+    catch (e) { box.textContent = url; }
+  };
+
+  wirePosForm();
+}
+
+function wirePosForm(){
+  const add = $("#p-add");
+  if (!add) return;
+  add.onclick = () => {
+    const err = m => { const e = $("#p-err"); e.textContent = m; e.hidden = false; };
+    $("#p-err").hidden = true;
+
+    const raw = $("#p-item").value.trim();
+    const qty = parseInt($("#p-qty").value, 10);
+    const cost = parseMoneyLoose($("#p-cost").value);
+
+    let item = null;
+    if (/^\d+$/.test(raw)) item = BY_ID.get(+raw);
+    if (!item){
+      const hits = LATEST.filter(r => r.name.toLowerCase() === raw.toLowerCase());
+      item = hits[0] || LATEST.filter(r =>
+        r.name.toLowerCase().includes(raw.toLowerCase()))[0];
+    }
+
+    if (!raw) return err("Enter an item name or id.");
+    if (!item) return err(`No item matching "${raw}" in the latest snapshot.`);
+    if (!qty || qty < 1) return err("Enter a quantity.");
+    if (cost == null) return err("Cost should look like 1g32, 38s03 or 29s 29c.");
+
+    const ps = positions();
+    const existing = ps.find(p => p.i === item.item_id);
+    if (existing){
+      // average the two lots rather than overwrite the earlier cost
+      const totalQty = existing.q + qty;
+      existing.c = Math.round((existing.q * existing.c + qty * cost) / totalQty);
+      existing.q = totalQty;
+    } else {
+      ps.push({i: item.item_id, q: qty, c: cost});
+    }
+    setPositions(ps);
+    $("#p-item").value = $("#p-qty").value = $("#p-cost").value = "";
+    renderPositions();
+  };
+}
+
+function positionsLink(){
+  const ps = positions();
+  const base = location.origin + location.pathname;
+  return ps.length ? `${base}?p=${ps.map(p => `${p.i}:${p.q}:${p.c}`).join(".")}`
+                   : base;
+}
+
+function absorbLinkedPositions(){
+  const m = /[?&]p=([\d.:]+)/.exec(location.search);
+  if (!m) return 0;
+  const ps = positions();
+  let added = 0;
+  for (const chunk of m[1].split(".")){
+    const [i, q, c] = chunk.split(":").map(Number);
+    if (!i || !q) continue;
+    if (ps.some(p => p.i === i)) continue;   // never overwrite a local cost basis
+    ps.push({i, q, c: c || 0});
+    added++;
+  }
+  setPositions(ps);
+  return added;
+}
+
 function stripTags(html){
   const d = document.createElement("div");
   d.innerHTML = html;
@@ -554,6 +779,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.v === "movers") renderMovers();
     if (b.dataset.v === "margins") renderMargins();
     if (b.dataset.v === "watch") renderWatch();
+    if (b.dataset.v === "pos") renderPositions();
   };
 });
 
@@ -590,8 +816,10 @@ document.addEventListener("click", e => {
 });
 
 const merged = absorbLinkedWatchlist();
+const mergedPos = absorbLinkedPositions();
 
 load().then(() => {
+  history.replaceState(null, "", location.origin + location.pathname);
   renderWatch();
   if (merged) {
     const n = document.createElement("div");
