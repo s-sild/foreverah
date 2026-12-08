@@ -1614,7 +1614,10 @@ def export_site(conn, out_dir, history_days=120):
         "generated_at": int(time.time()),
     })
 
-    return {"items": len(rows), "tracked": written, "recipes": len(margins)}
+    priced = sum(1 for r in rows if r["vendor_sell"] is not None)
+    return {"items": len(rows), "tracked": written, "recipes": len(margins),
+            "vendor_priced": priced,
+            "vendor_floor": sum(1 for r in rows if vendor_floor(r))}
 
 
 def cmd_export(args):
@@ -1625,6 +1628,8 @@ def cmd_export(args):
         sys.exit(str(exc))
     print(f"exported {summary['items']:,} items, {summary['tracked']:,} with "
           f"history, {summary['recipes']} recipes -> {args.out}")
+    print(f"vendor prices on {summary['vendor_priced']:,} items, "
+          f"{summary['vendor_floor']:,} listed under the vendor floor")
 
 
 def cmd_status(args):
