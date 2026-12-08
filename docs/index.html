@@ -51,7 +51,9 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
 .stat{display:flex;gap:26px;margin-bottom:14px;flex-wrap:wrap}
-.stat div span{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;
+/* Direct child only: the label. A descendant selector here also caught the
+   coin spans inside the value and stacked each letter on its own line. */
+.stat div > span{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;
   letter-spacing:.5px;margin-bottom:2px}
 .stat div b{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
 .bar{height:11px;background:var(--accent);border-radius:2px;opacity:.75;display:inline-block;
@@ -70,15 +72,6 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
   color:var(--dim);margin-left:6px}
 .warn{color:var(--gold);font-size:12px;margin-top:10px}
 .sub{color:var(--dim);font-size:12px}
-/* Definition pairs rather than a paragraph: two terms being explained
-   should look like two terms, not a wall that runs the width of the page. */
-.note-dl{margin:14px 0 0;max-width:620px;font-size:12px;line-height:1.55}
-.note-dl dt{color:var(--fg);font-weight:600;margin-top:6px}
-.note-dl dd{color:var(--dim);margin:1px 0 0}
-@media (min-width:620px){
-  .note-dl dt{float:left;clear:left;width:104px;margin-top:4px}
-  .note-dl dd{margin-left:116px;margin-top:4px}
-}
 .rg{font-size:12px;color:var(--dim);padding:2px 0}
 .back{background:none;border:none;color:var(--accent);cursor:pointer;
   font-size:13px;padding:0;margin-bottom:12px}
@@ -516,7 +509,7 @@ async function renderMargins(){
   const card = r => {
     const reagents = r.reagents.map(g =>
       `<div class="rg">${g.quantity}\u00d7 ${g.name} @ ${g.unit == null ? "\u2013" :
-        stripTags(money(g.unit))}${g.source && g.source.startsWith("vendor")
+        money(g.unit)}${g.source && g.source.startsWith("vendor")
           ? ` (${g.source})` : ""}</div>`
     ).join("");
     const good = r.margin >= 0;
@@ -530,9 +523,9 @@ async function renderMargins(){
         </div>
       </div>
       <div class="mg-line">
-        <span>costs ${stripTags(money(r.cost))}</span>
+        <span>costs ${money(r.cost)}</span>
         <span class="arr">\u2192</span>
-        <span>sells ${stripTags(money(r.revenue))}</span>
+        <span>sells ${money(r.revenue)}</span>
       </div>
       <div class="mg-reagents">${reagents}</div>
     </div>`;
@@ -641,7 +634,7 @@ function renderPositions(){
       </table>
       ${priced < rows.length ? `<div class="sub" style="margin-top:10px">${
         rows.length - priced} position(s) not listed in the latest snapshot
-        (${stripTags(money(unpricedCost))} at cost), excluded from the total so
+        (${money(unpricedCost)} at cost), excluded from the total so
         it compares like with like.</div>` : ""}
       ${form}
       ${pendingBlock()}
@@ -871,8 +864,8 @@ function syncCrosshair(index){
   if (!h){ el.innerHTML = "&nbsp;"; return; }
   const when = new Date(h[0]*1000).toLocaleString([], {
     month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
-  el.innerHTML = `${when} &nbsp;·&nbsp; min <b>${stripTags(money(h[1]))}</b>` +
-    ` &nbsp;·&nbsp; market <b>${stripTags(money(h[2]))}</b>` +
+  el.innerHTML = `${when} &nbsp;·&nbsp; min <b>${money(h[1])}</b>` +
+    ` &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
     ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed`;
 }
 
@@ -908,8 +901,8 @@ async function showItem(itemId){
   const vSell = detail && detail.vendor_sell;
   const vBuy = detail && detail.vendor_buy;
   const vendorStats = `
-    ${vSell ? `<div><span>Vendor pays</span><b>${stripTags(money(vSell))}</b></div>` : ""}
-    ${vBuy ? `<div><span>Vendor asks</span><b>${stripTags(money(vBuy))}</b></div>` : ""}
+    ${vSell ? `<div><span>Vendor pays</span><b>${money(vSell)}</b></div>` : ""}
+    ${vBuy ? `<div><span>Vendor asks</span><b>${money(vBuy)}</b></div>` : ""}
     ${detail && detail.stack ? `<div><span>Stack</span><b>${fmtNum(detail.stack)}</b></div>` : ""}`;
 
   $("#v-item").innerHTML = `
@@ -917,24 +910,22 @@ async function showItem(itemId){
     <div class="panel">
       <h2>${it.name} <span class="pill">${it.item_id}</span></h2>
       <div class="stat">
-        <div><span>Min buyout</span><b>${stripTags(money(it.min))}</b></div>
-        <div><span>Market</span><b>${stripTags(money(it.market))}</b></div>
-        <div><span>Median</span><b>${stripTags(money(it.median))}</b></div>
+        <div><span>Min buyout</span><b>${money(it.min)}</b></div>
+        <div><span>Market</span><b>${money(it.market)}</b></div>
+        <div><span>Median</span><b>${money(it.median)}</b></div>
         <div><span>24h</span><b>${pct(it.change_24h)}</b></div>
         <div><span>7d</span><b>${pct(it.change_7d)}</b></div>
         <div><span>Listed</span><b>${fmtNum(it.quantity)}</b></div>
         <div><span>Lots</span><b>${fmtNum(it.listings)}</b></div>
         ${vendorStats}
       </div>
-      ${vBuy ? `<dl class="note-dl">
-        <dt>Vendor pays</dt><dd>what any vendor gives you for it — a real
-          floor under the auction house.</dd>
-        <dt>Vendor asks</dt><dd>Blizzard's catalogue price, charged only where
-          a vendor stocks the item. Most items carry a figure and are sold by
-          nobody.</dd>
-      </dl>` : ""}
+      ${vBuy ? `<div class="sub" style="margin-top:10px">Vendor asks is
+        Blizzard's catalogue price, charged only where a vendor actually
+        stocks the item — most items carry a figure and are sold by
+        nobody. Vendor pays is what any vendor gives you, and is always
+        real.</div>` : ""}
       ${it.vendor_floor ? `<div class="note">Listed below what a vendor pays
-        (${stripTags(money(vSell))}). Buying the cheap lots and vendoring them
+        (${money(vSell)}). Buying the cheap lots and vendoring them
         is riskless, but it is usually one mispriced stack and gone in
         minutes.</div>` : ""}
       <button class="act" id="togglewatch">${watched ? "Remove from watchlist" : "Add to watchlist"}</button>
