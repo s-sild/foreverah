@@ -1744,7 +1744,7 @@ def health_report(conn, site_dir):
     # says how often to poll and when.
     stamps = [r["last_modified"] for r in conn.execute(
         "SELECT last_modified FROM snapshots "
-        "WHERE last_modified IS NOT NULL ORDER BY taken_at DESC LIMIT 12")]
+        "WHERE last_modified IS NOT NULL ORDER BY taken_at DESC LIMIT 48")]
     if stamps:
         lines.append(f"last published     {stamps[0]}")
         mins = []
@@ -1755,8 +1755,15 @@ def health_report(conn, site_dir):
             except ValueError:
                 pass
         if mins:
-            lines.append(f"publish minute     "
-                         + ", ".join(f":{m:02d}" for m in mins))
+            # A tally rather than a list: over a day the question is whether
+            # one minute dominates, not what the sequence was.
+            tally = {}
+            for m in mins:
+                tally[m] = tally.get(m, 0) + 1
+            lines.append("publish minute     " + ", ".join(
+                f":{m:02d} x{n}" for m, n in
+                sorted(tally.items(), key=lambda kv: (-kv[1], kv[0])))
+                + f"  (of {len(mins)})")
 
     for table in ("prices", "depth", "items"):
         n = conn.execute(f"SELECT COUNT(*) n FROM {table}").fetchone()["n"]
