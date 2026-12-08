@@ -131,6 +131,13 @@ button.act:hover{border-color:var(--accent);color:var(--accent)}
 button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
   padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
+a.act.link{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  padding:6px 14px;border-radius:6px;font-size:13px;text-decoration:none;
+  display:inline-block;margin-left:8px}
+a.act.link:hover{border-color:var(--accent);color:var(--accent)}
+.note{margin:14px 0 0;padding:9px 12px;border-radius:6px;font-size:12px;
+  line-height:1.5;color:var(--fg);background:var(--panel2);
+  border-left:2px solid var(--accent)}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 </style>
 </head>
@@ -303,7 +310,9 @@ async function getJSON(url){
 
 function expand(o){
   return {item_id:o.i, name:o.n, min:o.m, market:o.k, median:o.d,
-          quantity:o.q, listings:o.l, change_24h:o.c1, change_7d:o.c7};
+          quantity:o.q, listings:o.l, change_24h:o.c1, change_7d:o.c7,
+          // Only sent when true: listed under what a vendor pays for it.
+          vendor_floor:!!o.vf};
 }
 
 // The repo file is the shared truth across devices. Browser storage holds
@@ -823,6 +832,17 @@ async function showItem(itemId){
   ).join("");
 
   const watched = isWatched(itemId);
+  // Blizzard's own static figures. vendor_sell is what any vendor pays you,
+  // so it is a real floor. vendor_buy is what a vendor charges IF one stocks
+  // the item at all — most items carry a figure and are sold by nobody, so it
+  // is labelled as the catalogue price rather than presented as buyable.
+  const vSell = detail && detail.vendor_sell;
+  const vBuy = detail && detail.vendor_buy;
+  const vendorStats = `
+    ${vSell ? `<div><span>Vendor pays</span><b>${stripTags(money(vSell))}</b></div>` : ""}
+    ${vBuy ? `<div><span>Vendor asks</span><b>${stripTags(money(vBuy))}</b></div>` : ""}
+    ${detail && detail.stack ? `<div><span>Stack</span><b>${fmtNum(detail.stack)}</b></div>` : ""}`;
+
   $("#v-item").innerHTML = `
     <button class="back" id="back">&larr; back</button>
     <div class="panel">
@@ -835,8 +855,20 @@ async function showItem(itemId){
         <div><span>7d</span><b>${pct(it.change_7d)}</b></div>
         <div><span>Listed</span><b>${fmtNum(it.quantity)}</b></div>
         <div><span>Lots</span><b>${fmtNum(it.listings)}</b></div>
+        ${vendorStats}
       </div>
+      ${vBuy ? `<div class="sub" style="margin-top:10px">Vendor asks is
+        Blizzard's catalogue price, charged only where a vendor actually
+        stocks the item — most items carry a figure and are sold by
+        nobody. Vendor pays is what any vendor gives you, and is always
+        real.</div>` : ""}
+      ${it.vendor_floor ? `<div class="note">Listed below what a vendor pays
+        (${stripTags(money(vSell))}). Buying the cheap lots and vendoring them
+        is riskless, but it is usually one mispriced stack and gone in
+        minutes.</div>` : ""}
       <button class="act" id="togglewatch">${watched ? "Remove from watchlist" : "Add to watchlist"}</button>
+      <a class="act link" href="https://www.wowhead.com/forever/item=${it.item_id}"
+         target="_blank" rel="noopener">Wowhead &#8599;</a>
     </div>
     <div class="grid">
       <div class="panel"><h2>Price history</h2>

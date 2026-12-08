@@ -745,6 +745,100 @@ check("levels default 12", parses(["pull", "--house", "1"]).levels, 12)
 check("auction-ids off by default", parses(["pull", "--house", "1"]).auction_ids, False)
 check("auction-ids flag", parses(["pull", "--house", "1", "--auction-ids"]).auction_ids, True)
 
+# ------------------------------------------------------------------------------
+# vendor prices from Blizzard's static item record
+# ------------------------------------------------------------------------------
+
+check("no vendor floor without a sell price",
+      fa.vendor_floor({"min": 100, "vendor_sell": None}), False)
+check("no vendor floor without a buyout",
+      fa.vendor_floor({"min": None, "vendor_sell": 100}), False)
+check("vendor floor when listed under what a vendor pays",
+      fa.vendor_floor({"min": 99, "vendor_sell": 100}), True)
+check("no vendor floor at parity",
+      fa.vendor_floor({"min": 100, "vendor_sell": 100}), False)
+check("no vendor floor above it",
+      fa.vendor_floor({"min": 101, "vendor_sell": 100}), False)
+check("a zero sell price is not a floor",
+      fa.vendor_floor({"min": 1, "vendor_sell": 0}), False)
+
+# A database created before vendor prices existed must gain the columns
+# rather than fail every query, because the live one is in a cache.
+with tempfile.TemporaryDirectory() as tmp:
+    import sqlite3 as _sq
+    path = os.path.join(tmp, "legacy.sqlite3")
+    old = _sq.connect(path)
+    old.execute("CREATE TABLE items (item_id INTEGER PRIMARY KEY, name TEXT)")
+    old.execute("INSERT INTO items(item_id, name) VALUES(6359, 'Firefin Snapper')")
+    old.commit()
+    old.close()
+
+    conn = fa.open_db(path)
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(items)")}
+    for col in ("purchase_price", "sell_price", "stack", "checked_at"):
+        check(f"migration added {col}", col in cols, True)
+    check("migration kept the existing name", conn.execute(
+        "SELECT name FROM items WHERE item_id = 6359").fetchone()["name"],
+        "Firefin Snapper")
+    check("a pre-existing row is unresolved so vendor prices get collected",
+          conn.execute("SELECT checked_at FROM items WHERE item_id = 6359"
+                       ).fetchone()["checked_at"], None)
+    # opening twice must not try to add the columns again
+    conn.close()
+    conn = fa.open_db(path)
+    check("migration is idempotent", len(
+        {r["name"] for r in conn.execute("PRAGMA table_info(items)")}), 6)
+    conn.close()
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "vendor.sqlite3"))
+
+    # Firefin Snapper listed at 4c against a 5c vendor sell price: a floor.
+    # Icecap listed well above its own, which is the normal case.
+    rows = []
+    for iid, price in ((6359, 4), (13467, 1374)):
+        rows.append({"item_id": iid, "min_unit_price": price,
+                     "market_price": price, "median_price": price,
+                     "quantity": 100, "listings": 5, "bid_only": 0,
+                     "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                     "tl_very_long": 0, "depth": [(price, 100, 100)],
+                     "auction_ids": []})
+    fa.store_snapshot(conn, 110, "eu", rows, None)
+    conn.executemany(
+        "INSERT INTO items(item_id, name, purchase_price, sell_price, stack, "
+        "checked_at) VALUES(?, ?, ?, ?, ?, ?)",
+        [(6359, "Firefin Snapper", 20, 5, 20, 1),
+         (13467, "Icecap", 0, 250, 20, 1)])
+    conn.commit()
+
+    snap = fa.latest_snapshot(conn)
+    by_id = {r["item_id"]: r for r in fa.item_rows(conn, snap)}
+    check("item row carries the vendor buy price",
+          by_id[6359]["vendor_buy"], 20)
+    check("item row carries the vendor sell price",
+          by_id[6359]["vendor_sell"], 5)
+    check("item row carries the stack size", by_id[6359]["stack"], 20)
+    check("the cheap listing is under the vendor floor",
+          fa.vendor_floor(by_id[6359]), True)
+    check("the normal listing is not", fa.vendor_floor(by_id[13467]), False)
+
+    out = os.path.join(tmp, "site")
+    fa.export_site(conn, out, history_days=30)
+    import json as _json
+    latest = {i["i"]: i for i in
+              _json.load(open(os.path.join(out, "latest.json")))["items"]}
+    check("export flags the vendor floor", latest[6359].get("vf"), 1)
+    check("export leaves the flag off otherwise",
+          "vf" in latest[13467], False)
+
+    detail = _json.load(open(os.path.join(out, "items", "6359.json")))
+    check("detail carries the vendor buy price", detail["vendor_buy"], 20)
+    check("detail carries the vendor sell price", detail["vendor_sell"], 5)
+    check("detail carries the stack size", detail["stack"], 20)
+
+    conn.close()
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

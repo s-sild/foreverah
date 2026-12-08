@@ -389,8 +389,20 @@ CREATE TABLE IF NOT EXISTS auction_ids (
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS items (
-    item_id INTEGER PRIMARY KEY,
-    name    TEXT
+    item_id        INTEGER PRIMARY KEY,
+    name           TEXT,
+    -- Blizzard's own figures, from the same static item record as the name,
+    -- so they cost no extra requests. purchase_price is what a vendor charges
+    -- IF one stocks the item; most items carry a non-zero figure and are sold
+    -- by nobody, so it is a ceiling on vendor supply, not proof of it.
+    -- sell_price is what any vendor pays you, and is always real: it is a
+    -- hard floor under the auction house.
+    purchase_price INTEGER,
+    sell_price     INTEGER,
+    stack          INTEGER,
+    -- When the static record was last fetched. A 404 leaves name NULL, and
+    -- this column is what stops those being retried every run.
+    checked_at     INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS watch (
@@ -426,10 +438,31 @@ CREATE TABLE IF NOT EXISTS recipe_reagents (
 """
 
 
+# Columns added after the first database was already in service. CREATE TABLE
+# IF NOT EXISTS leaves an existing table alone, so new columns have to be
+# added explicitly or every run would fail against the cached database.
+MIGRATIONS = [
+    ("items", "purchase_price", "INTEGER"),
+    ("items", "sell_price", "INTEGER"),
+    ("items", "stack", "INTEGER"),
+    ("items", "checked_at", "INTEGER"),
+]
+
+
+def migrate(conn):
+    """Add any column the schema has gained since this database was created."""
+    for table, column, decl in MIGRATIONS:
+        have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in have:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+    conn.commit()
+
+
 def open_db(path):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    migrate(conn)
     return conn
 
 
@@ -825,10 +858,14 @@ def cmd_names(args):
     # this size means thousands of vendor greys before a single herb.
     snap = latest_snapshot(conn)
     scope = ("AND p.item_id IN (SELECT item_id FROM watch) " if args.watched else "")
+    # Rows written before vendor prices were stored have a name but no
+    # checked_at, so they come back round once to collect the rest of the
+    # static record. A 404 still writes checked_at, so misses are asked once.
     missing = [r["item_id"] for r in conn.execute(
         "SELECT p.item_id FROM prices p "
         "LEFT JOIN items i ON i.item_id = p.item_id "
-        "WHERE i.item_id IS NULL AND p.snapshot_id = ? " + scope +
+        "WHERE (i.item_id IS NULL OR i.checked_at IS NULL) "
+        "AND p.snapshot_id = ? " + scope +
         "ORDER BY CASE "
         "  WHEN p.item_id IN (SELECT item_id FROM watch) THEN 0 "
         "  WHEN p.item_id IN (SELECT product_id FROM recipes) THEN 1 "
@@ -845,9 +882,10 @@ def cmd_names(args):
 
     remaining = conn.execute(
         "SELECT COUNT(*) n FROM (SELECT DISTINCT p.item_id FROM prices p "
-        "LEFT JOIN items i ON i.item_id = p.item_id WHERE i.item_id IS NULL)"
+        "LEFT JOIN items i ON i.item_id = p.item_id "
+        "WHERE i.item_id IS NULL OR i.checked_at IS NULL)"
     ).fetchone()["n"]
-    print(f"resolving {len(missing):,} of {remaining:,} unnamed item(s), "
+    print(f"resolving {len(missing):,} of {remaining:,} unresolved item(s), "
           f"most-listed first...")
 
     # One request per item, so these are run concurrently. Sequentially at a
@@ -856,24 +894,28 @@ def cmd_names(args):
     # the worker count is the throttle.
     from concurrent.futures import ThreadPoolExecutor
 
+    now = int(time.time())
+
     def lookup(item_id):
         try:
             payload, _ = api_get(f"/data/wow/item/{item_id}", token, args.region, ns)
             name = payload.get("name")
             if isinstance(name, dict):
                 name = name.get("en_GB") or next(iter(name.values()), None)
-            return item_id, name, True
+            return (item_id, name, payload.get("purchase_price"),
+                    payload.get("sell_price"), payload.get("max_count"), True)
         except ApiError:
             # Forever's item data does not cover everything on the auction
-            # house. A miss is stored as NULL so it is not retried every run.
-            return item_id, None, False
+            # house. A miss is stored with a checked_at and a NULL name so it
+            # is not retried every run.
+            return item_id, None, None, None, None, False
 
     ok = gaps = 0
     results = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for n, (item_id, name, found) in enumerate(
+        for n, (item_id, name, buy, sell, stack, found) in enumerate(
                 pool.map(lookup, missing), 1):
-            results.append((item_id, name))
+            results.append((item_id, name, buy, sell, stack, now))
             if found:
                 ok += 1
             else:
@@ -881,9 +923,18 @@ def cmd_names(args):
             if n % 250 == 0:
                 print(f"  {n:,}/{len(missing):,}")
 
-    conn.executemany("INSERT INTO items(item_id, name) VALUES(?, ?) "
-                     "ON CONFLICT(item_id) DO UPDATE SET name = excluded.name",
-                     results)
+    # A miss must not wipe a name an earlier run already found, so the name is
+    # only overwritten when this lookup actually returned one.
+    conn.executemany(
+        "INSERT INTO items(item_id, name, purchase_price, sell_price, stack, "
+        "checked_at) VALUES(?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(item_id) DO UPDATE SET "
+        "  name = COALESCE(excluded.name, items.name), "
+        "  purchase_price = COALESCE(excluded.purchase_price, items.purchase_price), "
+        "  sell_price = COALESCE(excluded.sell_price, items.sell_price), "
+        "  stack = COALESCE(excluded.stack, items.stack), "
+        "  checked_at = excluded.checked_at",
+        results)
     conn.commit()
     print(f"resolved {ok:,}, not in Forever's item data {gaps:,}")
 
@@ -923,9 +974,23 @@ def price_at(conn, item_id, before_ts, house_id=None):
                         params).fetchone()
 
 
+def vendor_floor(row):
+    """Is this listed below what a vendor pays for it?
+
+    Selling to a vendor costs nothing and takes no buyer, so a buyout under
+    sell_price is riskless profit of the difference. It happens when someone
+    mis-stacks a price or dumps a grey, and it is gone within minutes, so this
+    is a flag to glance at rather than a strategy.
+    """
+    sell = row.get("vendor_sell")
+    buyout = row.get("min")
+    return bool(sell and buyout and buyout < sell)
+
+
 def item_rows(conn, snap, item_ids=None):
     """Current line per item, with 24h and 7d change against lowest buyout."""
-    sql = ("SELECT p.*, i.name FROM prices p "
+    sql = ("SELECT p.*, i.name, i.purchase_price, i.sell_price, i.stack "
+           "FROM prices p "
            "LEFT JOIN items i ON i.item_id = p.item_id "
            "WHERE p.snapshot_id = ?")
     params = [snap["id"]]
@@ -950,6 +1015,9 @@ def item_rows(conn, snap, item_ids=None):
             "quantity": r["quantity"],
             "listings": r["listings"],
             "bid_only": r["bid_only"],
+            "vendor_buy": r["purchase_price"],
+            "vendor_sell": r["sell_price"],
+            "stack": r["stack"],
             "time_left": {
                 "short": r["tl_short"], "medium": r["tl_medium"],
                 "long": r["tl_long"], "very_long": r["tl_very_long"],
@@ -1471,6 +1539,9 @@ def export_site(conn, out_dir, history_days=120):
             "d": r["median"], "q": r["quantity"], "l": r["listings"],
             "c1": None if r["change_24h"] is None else round(r["change_24h"], 1),
             "c7": None if r["change_7d"] is None else round(r["change_7d"], 1),
+            # Listed at or under what a vendor pays for it. Only sent when
+            # true, because it is rare and this file loads on every visit.
+            **({"vf": 1} if vendor_floor(r) else {}),
         } for r in rows],
     })
 
@@ -1498,13 +1569,22 @@ def export_site(conn, out_dir, history_days=120):
     keep |= {int(p["i"]) for p in user.get("positions", []) if p.get("i")}
     keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}  # by value listed
 
+    static = {r["item_id"]: r for r in conn.execute(
+        "SELECT item_id, purchase_price, sell_price, stack FROM items")}
+
     written = 0
     for item_id in sorted(keep):
         hist = downsample(history(conn, item_id, history_days, snap["house_id"]))
         if not hist:
             continue
+        s = static.get(item_id)
         write(os.path.join(items_dir, f"{item_id}.json"), {
             "id": item_id,
+            # Blizzard's own vendor figures. Buy is what a vendor charges if
+            # one stocks it at all; sell is what any vendor pays you.
+            "vendor_buy": s["purchase_price"] if s else None,
+            "vendor_sell": s["sell_price"] if s else None,
+            "stack": s["stack"] if s else None,
             "history": [[h["t"], h["min"], h["market"], h["quantity"]]
                         for h in hist],
             "depth": [[d["unit_price"], d["quantity"], d["cum_quantity"]]
