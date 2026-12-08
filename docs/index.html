@@ -36,7 +36,13 @@ td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-s
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel2)}
 .up{color:var(--up)} .down{color:var(--down)} .nil{color:var(--faint)}
-.g{color:var(--gold)} .s{color:#c9ccd4} .c{color:#d7a06a}
+/* Coin letters: bold and bright so the denomination is findable at a
+   glance. Brighter than --gold, which is the muted accent used elsewhere. */
+.g,.s,.c{font-weight:700;padding-left:1px}
+.g{color:#ffcf3f} .s{color:#cfd4de} .c{color:#f0914a}
+/* Figures line up column to column, which matters more than it sounds
+   when scanning a price against the one above it. */
+td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .name{color:var(--fg)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
   padding:16px 18px;margin-bottom:16px}
@@ -181,15 +187,17 @@ function money(c, compact){
   const sign = c < 0 ? "-" : "";
   c = Math.abs(c);
   const g = Math.floor(c/10000), s = Math.floor((c%10000)/100), k = c%100;
+  // The coin letter carries the colour, not the digits: the eye needs to
+  // find the denomination, and the number reads better plain.
+  const G = n => `${n.toLocaleString()}<span class="g">g</span>`;
+  const S = n => `${n}<span class="s">s</span>`;
+  const C = n => `${n}<span class="c">c</span>`;
+  const pad = n => String(n).padStart(2, "0");
   // Two units at most, largest first: copper never shows beside gold.
   // compact also drops a zero sub-unit, so axis ticks read 45s, not 45s 00c.
-  if (g) return (compact && !s)
-    ? `${sign}<span class="g">${g.toLocaleString()}</span>g`
-    : `${sign}<span class="g">${g.toLocaleString()}</span>g <span class="s">${String(s).padStart(2,"0")}</span>s`;
-  if (s) return (compact && !k)
-    ? `${sign}<span class="s">${s}</span>s`
-    : `${sign}<span class="s">${s}</span>s <span class="c">${String(k).padStart(2,"0")}</span>c`;
-  return `${sign}<span class="c">${k}</span>c`;
+  if (g) return sign + (compact && !s ? G(g) : `${G(g)} ${S(pad(s))}`);
+  if (s) return sign + (compact && !k ? S(s) : `${S(s)} ${C(pad(k))}`);
+  return sign + C(k);
 }
 
 function pct(p){
