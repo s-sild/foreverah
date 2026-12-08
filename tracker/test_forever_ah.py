@@ -896,6 +896,69 @@ with tempfile.TemporaryDirectory() as tmp:
     conn.close()
 
 
+# ------------------------------------------------------------------------------
+# a broken connection is not a verdict
+# ------------------------------------------------------------------------------
+
+import http.client as _hc
+import urllib.error as _ue
+import urllib.request as _ur
+
+check("transient errors are still ApiErrors",
+      issubclass(fa.TransientError, fa.ApiError), True)
+
+
+class _Resp:
+    """Context-manager stand-in whose read() fails the way a cut-off
+    chunked body does: after the status line has already been accepted."""
+    status = 200
+    headers = {}
+
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def read(self): raise _hc.IncompleteRead(b"")
+
+
+_real_urlopen = _ur.urlopen
+try:
+    calls = []
+
+    def _broken(req, timeout=None):
+        calls.append(1)
+        return _Resp()
+
+    _ur.urlopen = _broken
+    raised = None
+    try:
+        fa._request("https://example.invalid/x")
+    except Exception as exc:
+        raised = exc
+    check("a truncated body raises TransientError",
+          isinstance(raised, fa.TransientError), True)
+    check("and is retried once before giving up", len(calls), 2)
+
+    # a real 404 is a verdict and must stay a plain ApiError
+    calls.clear()
+
+    def _missing(req, timeout=None):
+        calls.append(1)
+        raise _ue.HTTPError("https://example.invalid/x", 404, "Not Found",
+                            {}, None)
+
+    _ur.urlopen = _missing
+    raised = None
+    try:
+        fa._request("https://example.invalid/x")
+    except Exception as exc:
+        raised = exc
+    check("a 404 is an ApiError", isinstance(raised, fa.ApiError), True)
+    check("a 404 is not transient",
+          isinstance(raised, fa.TransientError), False)
+    check("a 404 is not retried", len(calls), 1)
+finally:
+    _ur.urlopen = _real_urlopen
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

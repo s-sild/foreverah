@@ -31,6 +31,7 @@ Stdlib only. No pip install.
 import argparse
 import base64
 import gzip
+import http.client
 import io
 import json
 import os
@@ -64,7 +65,25 @@ class ApiError(RuntimeError):
     pass
 
 
-def _request(url, headers=None, data=None, timeout=120):
+class TransientError(ApiError):
+    """The server never gave a verdict: the connection failed mid-flight.
+
+    A subclass of ApiError so existing handlers are unaffected, but worth
+    telling apart where a failure gets recorded. A 404 means an item is
+    genuinely absent and should never be asked for again; a dropped
+    connection means nothing at all, and recording it as a miss would lose
+    the item permanently.
+    """
+
+
+# One retry, because a truncated body is usually the connection and not the
+# server. Beyond that the caller decides, since the right answer differs
+# between a snapshot pull and a name lookup.
+_RETRYABLE = (http.client.IncompleteRead, http.client.HTTPException,
+              ConnectionError, TimeoutError, ValueError)
+
+
+def _request(url, headers=None, data=None, timeout=120, _retry=True):
     req = urllib.request.Request(url, data=data, method="POST" if data else "GET")
     req.add_header("User-Agent", USER_AGENT)
     req.add_header("Accept-Encoding", "gzip")
@@ -78,12 +97,25 @@ def _request(url, headers=None, data=None, timeout=120):
                 raw = gzip.decompress(raw)
             return resp.status, resp.headers, raw
     except urllib.error.HTTPError as exc:
-        body = exc.read()[:400]
         if exc.code == 304:
             return 304, exc.headers, b""
+        try:
+            body = exc.read()[:400]
+        except Exception:
+            body = b"<unreadable>"
         raise ApiError(f"HTTP {exc.code} for {url}: {body!r}") from exc
     except urllib.error.URLError as exc:
-        raise ApiError(f"cannot reach {url}: {exc.reason}") from exc
+        if _retry:
+            time.sleep(1)
+            return _request(url, headers, data, timeout, _retry=False)
+        raise TransientError(f"cannot reach {url}: {exc.reason}") from exc
+    except _RETRYABLE as exc:
+        # Raised out of resp.read() or gzip, after the status line was already
+        # accepted, so none of the handlers above see it.
+        if _retry:
+            time.sleep(1)
+            return _request(url, headers, data, timeout, _retry=False)
+        raise TransientError(f"broken response from {url}: {exc!r}") from exc
 
 
 def get_token(client_id, client_secret):
@@ -903,23 +935,37 @@ def cmd_names(args):
             if isinstance(name, dict):
                 name = name.get("en_GB") or next(iter(name.values()), None)
             return (item_id, name, payload.get("purchase_price"),
-                    payload.get("sell_price"), payload.get("max_count"), True)
+                    payload.get("sell_price"), payload.get("max_count"), "ok")
+        except TransientError:
+            # The connection failed, so the server said nothing about this
+            # item. Writing a checked_at here would retire it permanently on
+            # the strength of a dropped socket, so it is left for next run.
+            return item_id, None, None, None, None, "transient"
         except ApiError:
             # Forever's item data does not cover everything on the auction
             # house. A miss is stored with a checked_at and a NULL name so it
             # is not retried every run.
-            return item_id, None, None, None, None, False
+            return item_id, None, None, None, None, "absent"
+        except Exception as exc:                            # noqa: BLE001
+            # One malformed payload must not abandon the whole batch: before
+            # this, a single broken response aborted the run and wrote none
+            # of the 1,500 lookups that had already succeeded.
+            print(f"  item {item_id}: {exc!r}")
+            return item_id, None, None, None, None, "transient"
 
-    ok = gaps = 0
+    ok = gaps = dropped = 0
     results = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for n, (item_id, name, buy, sell, stack, found) in enumerate(
+        for n, (item_id, name, buy, sell, stack, outcome) in enumerate(
                 pool.map(lookup, missing), 1):
-            results.append((item_id, name, buy, sell, stack, now))
-            if found:
-                ok += 1
+            if outcome == "transient":
+                dropped += 1
             else:
-                gaps += 1
+                results.append((item_id, name, buy, sell, stack, now))
+                if outcome == "ok":
+                    ok += 1
+                else:
+                    gaps += 1
             if n % 250 == 0:
                 print(f"  {n:,}/{len(missing):,}")
 
@@ -936,7 +982,8 @@ def cmd_names(args):
         "  checked_at = excluded.checked_at",
         results)
     conn.commit()
-    print(f"resolved {ok:,}, not in Forever's item data {gaps:,}")
+    print(f"resolved {ok:,}, not in Forever's item data {gaps:,}"
+          + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
 #-------------------------------------------------------------------------------
