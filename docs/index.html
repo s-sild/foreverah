@@ -10,18 +10,50 @@
   --bg:#0f1115; --panel:#161920; --panel2:#1c2029; --line:#262b36;
   --fg:#e6e8ee; --dim:#8b92a3; --faint:#5a6172;
   --up:#4ec97a; --down:#e0575b; --gold:#e8c37a; --accent:#6aa9ff;
+  /* Coin letters. Bright enough to find on a near-black panel. */
+  --coin-g:#ffcf3f; --coin-s:#a3adbf; --coin-c:#f0914a;
+  --grid:#1c2029; --tick:#5a6172; --cross:rgba(160,200,255,.6);
+  --vol:rgba(93,202,165,.55);
+  /* One radius scale, so rounding the UI is one number per size. */
+  --r-sm:8px; --r-md:14px; --r-lg:18px; --r-pill:999px;
+}
+[data-theme="light"]{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#eef0f4; --line:#dfe3ea;
+  --fg:#1b1f27; --dim:#5f6878; --faint:#949cab;
+  --up:#1a8f4c; --down:#c23438; --gold:#9a6b12; --accent:#2563eb;
+  /* Gold at #ffcf3f vanishes on white. These are the same hues taken
+     down to roughly the contrast the dark values have on dark. */
+  --coin-g:#a9780a; --coin-s:#69727f; --coin-c:#b4541a;
+  --grid:#e4e7ee; --tick:#8b93a2; --cross:rgba(37,99,235,.55);
+  /* The dark teal at 55% washes out to nothing on white. */
+  --vol:rgba(16,145,115,.55);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
   font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-header{display:flex;align-items:center;gap:16px;padding:14px 20px;
-  border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10}
-h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.3px}
-.meta{color:var(--dim);font-size:12px}
+/* Three tracks with equal outer columns, so the middle group sits on the
+   page centre rather than the centre of whatever space is left over. */
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);
+  background:var(--panel);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+.centre{display:flex;align-items:center;gap:12px;justify-content:center}
+.trail{display:flex;justify-content:flex-end;min-width:0}
+button.theme{padding:6px 14px;font-size:12px;color:var(--dim)}
+@media(max-width:900px){
+  /* Stacked, with the nav and the search still centred on their own rows. */
+  header{grid-template-columns:1fr auto;row-gap:10px}
+  .centre{grid-column:1 / -1;flex-wrap:wrap}
+  .centre nav{flex:1 1 100%;justify-content:center}
+  .centre input[type=search]{width:min(320px,80vw)}
+}
+h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.3px;white-space:nowrap}
+.meta{color:var(--dim);font-size:12px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
 .spacer{flex:1}
-nav{display:flex;gap:4px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:none;border:1px solid transparent;color:var(--dim);
-  padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+  padding:6px 15px;border-radius:var(--r-pill);cursor:pointer;font-size:13px}
 nav button:hover{color:var(--fg);background:var(--panel2)}
 nav button.on{color:var(--fg);background:var(--panel2);border-color:var(--line)}
 main{padding:20px;max-width:1500px;margin:0 auto}
@@ -36,15 +68,15 @@ td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-s
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel2)}
 .up{color:var(--up)} .down{color:var(--down)} .nil{color:var(--faint)}
-/* Coin letters carry the denomination in colour alone. Silver has to sit
-   clearly below --fg (#e6e8ee) or it just reads as white text. */
+/* Coin letters carry the denomination in colour alone; silver has to sit
+   clearly below --fg or it just reads as body text. */
 .g,.s,.c{padding-left:1px}
-.g{color:#ffcf3f} .s{color:#a3adbf} .c{color:#f0914a}
+.g{color:var(--coin-g)} .s{color:var(--coin-s)} .c{color:var(--coin-c)}
 /* Figures line up column to column, which matters more than it sounds
    when scanning a price against the one above it. */
 td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .name{color:var(--fg)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);
   padding:16px 18px;margin-bottom:16px}
 .panel h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 12px;
   text-transform:uppercase;letter-spacing:.6px}
@@ -56,19 +88,19 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .stat div > span{display:block;font-size:11px;color:var(--dim);text-transform:uppercase;
   letter-spacing:.5px;margin-bottom:2px}
 .stat div b{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
-.bar{height:11px;background:var(--accent);border-radius:2px;opacity:.75;display:inline-block;
+.bar{height:11px;background:var(--accent);border-radius:var(--r-pill);opacity:.75;display:inline-block;
   vertical-align:middle}
 .empty{color:var(--dim);padding:40px 0;text-align:center}
-.empty code{background:var(--panel2);padding:3px 7px;border-radius:4px;color:var(--gold)}
+.empty code{background:var(--panel2);padding:3px 7px;border-radius:var(--r-sm);color:var(--gold)}
 input[type=search]{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:7px 11px;border-radius:6px;width:230px;font-size:13px}
+  padding:7px 14px;border-radius:var(--r-pill);width:230px;font-size:13px}
 input[type=search]:focus{outline:none;border-color:var(--accent)}
 .results{position:absolute;background:var(--panel2);border:1px solid var(--line);
-  border-radius:6px;margin-top:4px;max-height:320px;overflow:auto;min-width:260px;z-index:20}
+  border-radius:var(--r-sm);margin-top:4px;max-height:320px;overflow:auto;min-width:260px;z-index:20}
 .results div{padding:7px 11px;cursor:pointer;font-size:13px}
 .results div:hover{background:var(--panel)}
 .results .no{color:var(--faint)}
-.pill{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--panel2);
+.pill{font-size:11px;padding:2px 7px;border-radius:var(--r-md);background:var(--panel2);
   color:var(--dim);margin-left:6px}
 .warn{color:var(--gold);font-size:12px;margin-top:10px}
 .sub{color:var(--dim);font-size:12px}
@@ -76,7 +108,7 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
 .back{background:none;border:none;color:var(--accent);cursor:pointer;
   font-size:13px;padding:0;margin-bottom:12px}
 button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+  padding:8px 16px;border-radius:var(--r-pill);cursor:pointer;font-size:13px}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
 tr.tail td{border-top:1px solid var(--line)}
 .upto{color:var(--dim);font-size:11px}
@@ -95,7 +127,7 @@ tr.tail td{border-top:1px solid var(--line)}
 .tot td{border-bottom:none;padding-top:10px}
 .posform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .posform input{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:7px 10px;border-radius:6px;font-size:13px}
+  padding:7px 10px;border-radius:var(--r-sm);font-size:13px}
 .posform input.qty{width:70px} .posform input.cost{width:110px}
 .posform input.item{width:190px}
 .err{color:var(--down);font-size:12px;margin-top:8px}
@@ -107,11 +139,11 @@ tr.tail td{border-top:1px solid var(--line)}
 .edit:hover{color:var(--accent);border-bottom-color:var(--accent)}
 .edit input{background:var(--panel2);border:1px solid var(--accent);color:var(--fg);
   font:inherit;font-variant-numeric:tabular-nums;text-align:right;width:92px;
-  padding:2px 5px;border-radius:4px}
+  padding:2px 5px;border-radius:var(--r-sm)}
 .x-btn{color:var(--faint);cursor:pointer;padding:0 4px}
 .x-btn:hover{color:var(--down)}
 .sync{font-size:12px;color:var(--dim);word-break:break-all;background:var(--panel2);
-  border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}
+  border:1px solid var(--line);border-radius:var(--r-sm);padding:10px;margin-top:10px}
 
 /* Phones. The table keeps the columns that drive a decision — what it costs,
    which way it moved, how much is on the board — and drops the rest; the
@@ -139,17 +171,17 @@ tr.tail td{border-top:1px solid var(--line)}
   tbody tr{min-height:44px}
 }
 button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+  padding:6px 14px;border-radius:var(--r-sm);cursor:pointer;font-size:13px}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
 a.act.link{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:6px 14px;border-radius:6px;font-size:13px;text-decoration:none;
+  padding:6px 16px;border-radius:var(--r-pill);font-size:13px;text-decoration:none;
   display:inline-block;margin-left:8px}
 a.act.link:hover{border-color:var(--accent);color:var(--accent)}
-.note{margin:14px 0 0;padding:9px 12px;border-radius:6px;font-size:12px;
+.note{margin:14px 0 0;padding:9px 12px;border-radius:var(--r-sm);font-size:12px;
   line-height:1.5;color:var(--fg);background:var(--panel2);
   border-left:2px solid var(--accent)}
 textarea.tsm{width:100%;box-sizing:border-box;background:var(--panel2);
-  border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:8px;
+  border:1px solid var(--line);color:var(--fg);border-radius:var(--r-sm);padding:8px;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
   resize:vertical;margin-bottom:8px}
 tr.tail td{border-top:1px solid var(--line)}
@@ -160,19 +192,25 @@ tr.tail td{border-top:1px solid var(--line)}
 <body>
 
 <header>
-  <h1>Forever AH</h1>
-  <span class="meta" id="meta">loading…</span>
-  <span class="spacer"></span>
-  <div style="position:relative">
-    <input type="search" id="find" placeholder="Find an item…" autocomplete="off">
-    <div class="results" id="results" hidden></div>
+  <div class="brand">
+    <h1>Forever AH</h1>
+    <span class="meta" id="meta">loading…</span>
   </div>
-  <nav>
-    <button data-v="watch" class="on">Watchlist</button>
-    <button data-v="movers">Movers</button>
-    <button data-v="margins">Margins</button>
-    <button data-v="pos">Positions</button>
-  </nav>
+  <div class="centre">
+    <nav>
+      <button data-v="watch" class="on">Watchlist</button>
+      <button data-v="movers">Movers</button>
+      <button data-v="margins">Margins</button>
+      <button data-v="pos">Positions</button>
+    </nav>
+    <div style="position:relative">
+      <input type="search" id="find" placeholder="Find an item…" autocomplete="off">
+      <div class="results" id="results" hidden></div>
+    </div>
+  </div>
+  <div class="trail">
+    <button class="act theme" id="theme" title="Switch theme">Light</button>
+  </div>
 </header>
 
 <main>
@@ -354,10 +392,12 @@ async function load(){
   const raw = await getJSON("data/latest.json");
   LATEST = raw.items.map(expand);
   BY_ID = new Map(LATEST.map(r => [r.item_id, r]));
+  // Freshness first: this line is truncated from the right when the header
+  // is tight, and how old the data is matters more than the house number.
   $("#meta").textContent =
-    `house ${META.house_id} \u00b7 ${META.region.toUpperCase()} \u00b7 ` +
-    `${fmtNum(META.item_count)} items \u00b7 ${META.snapshots} snapshots \u00b7 ` +
-    ago(META.taken_at);
+    `${ago(META.taken_at)} \u00b7 ${fmtNum(META.item_count)} items \u00b7 ` +
+    `${META.snapshots} snapshots \u00b7 house ${META.house_id} ` +
+    `\u00b7 ${META.region.toUpperCase()}`;
 }
 
 function table(rows, cols){
@@ -831,6 +871,36 @@ function moneyExact(copper){
   return sign + parts.join(" ");
 }
 
+// Chart.js needs literal colour strings, so the theme's values are read off
+// the document rather than frozen into the chart config.
+function css(name){
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(name).trim();
+}
+
+// Dark stays the default: it is what this has always been, and a light
+// flash on load would be worse than no choice at all.
+function storedTheme(){
+  try { return localStorage.getItem("theme"); } catch (e) { return null; }
+}
+function applyTheme(name){
+  if (name === "light") document.documentElement.dataset.theme = "light";
+  else delete document.documentElement.dataset.theme;
+  const btn = document.getElementById("theme");
+  if (btn) btn.textContent = name === "light" ? "Dark" : "Light";
+  // Chart colours were baked in at construction, so the open charts have
+  // to be rebuilt to follow the switch.
+  if (typeof CURRENT_ITEM !== "undefined" && CURRENT_ITEM !== null) {
+    showItem(CURRENT_ITEM);
+  }
+}
+function toggleTheme(){
+  const next = document.documentElement.dataset.theme === "light"
+    ? "dark" : "light";
+  try { localStorage.setItem("theme", next); } catch (e) { /* private mode */ }
+  applyTheme(next);
+}
+
 function stripTags(html){
   const d = document.createElement("div");
   d.innerHTML = html;
@@ -857,7 +927,7 @@ const crosshairPlugin = {
     ctx.moveTo(pt.x, chartArea.top);
     ctx.lineTo(pt.x, chartArea.bottom);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = "rgba(160,200,255,0.6)";
+    ctx.strokeStyle = css("--cross");
     ctx.stroke();
     ctx.restore();
   }
@@ -894,7 +964,10 @@ function hoverHandler(evt, actives){
   syncCrosshair(actives.length ? actives[0].index : null);
 }
 
+let CURRENT_ITEM = null;
+
 async function showItem(itemId){
+  CURRENT_ITEM = itemId;
   const it = BY_ID.get(itemId);
   show("item");
   if (!it){
@@ -1018,8 +1091,8 @@ async function showItem(itemId){
   const AXIS_W = 62;
   const yAxis = extra => ({
     afterFit: sc => { sc.width = AXIS_W; },
-    ticks: {color:"#5a6172", font:{size:10}, count:5, ...extra},
-    grid: {color:"#1c2029"},
+    ticks: {color:css("--tick"), font:{size:10}, count:5, ...extra},
+    grid: {color:css("--grid")},
   });
 
   const common = {
@@ -1035,7 +1108,7 @@ async function showItem(itemId){
     // 11px right of the price one, and by a different amount at each zoom.
     // Zeroing it on both keeps the two x axes identical; barPercentage below
     // keeps the end bars inside the area anyway.
-    scales:{x:{grid:{color:"#1c2029"}, offset:true,
+    scales:{x:{grid:{color:css("--grid")}, offset:true,
       afterFit: sc => { sc.paddingLeft = 0; sc.paddingRight = 0; }}}
   };
 
@@ -1043,9 +1116,9 @@ async function showItem(itemId){
     type:"line",
     plugins:[crosshairPlugin],
     data:{labels, datasets:[
-      {label:"Min", data:hist.map(h=>h[1]/10000), borderColor:"#6aa9ff",
+      {label:"Min", data:hist.map(h=>h[1]/10000), borderColor:css("--accent"),
        borderWidth:1.6, pointRadius:0, tension:.2},
-      {label:"Market", data:hist.map(h=>h[2]/10000), borderColor:"#e8c37a",
+      {label:"Market", data:hist.map(h=>h[2]/10000), borderColor:css("--gold"),
        borderWidth:1.6, pointRadius:0, tension:.2}]},
     options:{...common,
       plugins:{legend:{labels:{color:"#8b92a3",boxWidth:10,font:{size:11}}},
@@ -1060,7 +1133,7 @@ async function showItem(itemId){
     plugins:[crosshairPlugin],
     data:{labels, datasets:[
       {label:"Listed", data:hist.map(h=>h[3]),
-       backgroundColor:"rgba(93,202,165,0.55)",
+       backgroundColor:css("--vol"),
        borderColor:"#5dcaa5", borderWidth:0,
        barPercentage:0.8, categoryPercentage:0.9}]},
     options:{...common,
@@ -1068,7 +1141,7 @@ async function showItem(itemId){
         tooltip:{enabled:false}},
       scales:{
         x:{...common.scales.x,
-           ticks:{color:"#5a6172",maxTicksLimit:7,font:{size:10}}},
+           ticks:{color:css("--tick"),maxTicksLimit:7,font:{size:10}}},
         y: {...yAxis({callback: v => fmtNum(Math.round(v))}), beginAtZero: true}}}
   });
 
@@ -1131,6 +1204,11 @@ document.addEventListener("click", e => {
   if (!e.target.closest("#find") && !e.target.closest("#results"))
     $("#results").hidden = true;
 });
+
+// Before first paint of the data, so a light-theme visitor does not get a
+// dark flash on every load.
+applyTheme(storedTheme() || "dark");
+$("#theme").onclick = toggleTheme;
 
 const merged = absorbLinkedWatchlist();
 const mergedPos = absorbLinkedPositions();
