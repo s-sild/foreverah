@@ -1793,6 +1793,14 @@ def health_report(conn, site_dir):
                 thin.append(f"{iid} ({pts} point)")
         lines.append(f"watched and held   {len(set(watched) | set(held))} items, "
                      f"{len(set(watched) | set(held)) - len(thin)} charted")
+        # Named here so a wrong id in user.json shows up as an unresolved
+        # number rather than quietly tracking something nobody meant.
+        named_rows = {r["item_id"]: r["name"] for r in conn.execute(
+            "SELECT item_id, name FROM items")}
+        for iid in sorted(set(watched) | set(held)):
+            tag = "held" if iid in held else "    "
+            lines.append(f"  {tag} {iid:<8} "
+                         f"{named_rows.get(iid) or '(unresolved)'}")
         if thin:
             problems.append("no usable history for " + ", ".join(thin))
         gone = [i for i in watched if i not in ids]
