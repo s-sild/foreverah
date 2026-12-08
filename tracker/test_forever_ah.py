@@ -708,6 +708,7 @@ def parses(argv):
          unittest.mock.patch.object(fa, "cmd_serve", sink), \
          unittest.mock.patch.object(fa, "cmd_recipes", sink), \
          unittest.mock.patch.object(fa, "cmd_margins", sink), \
+         unittest.mock.patch.object(fa, "cmd_check", sink), \
          unittest.mock.patch.object(fa, "cmd_status", sink):
         fa.main(argv)
     return captured.get("args")
@@ -957,6 +958,68 @@ try:
     check("a 404 is not retried", len(calls), 1)
 finally:
     _ur.urlopen = _real_urlopen
+
+
+# ------------------------------------------------------------------------------
+# health check
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "hc.sqlite3"))
+    now = int(time.time())
+    watched = [13463, 13467]
+    for k in range(4):
+        rows = [{"item_id": i, "min_unit_price": 100 + k, "market_price": 100,
+                 "median_price": 100, "quantity": 50, "listings": 3,
+                 "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                 "tl_very_long": 0, "depth": [(100, 50, 50)], "auction_ids": []}
+                for i in list(range(1, 1200)) + watched]
+        fa.store_snapshot(conn, 110, "eu", rows, None)
+        conn.execute("UPDATE snapshots SET taken_at = ? "
+                     "WHERE id = (SELECT MAX(id) FROM snapshots)",
+                     (now - (4 - k) * 3600,))
+    conn.executemany("INSERT INTO watch(item_id) VALUES(?)",
+                     [(i,) for i in watched])
+    conn.commit()
+
+    site = os.path.join(tmp, "site")
+    fa.export_site(conn, site, history_days=30)
+    # export copies the real user.json through; the check reads the exported
+    # copy, so the fixture replaces it rather than depending on the repo file
+    import json as _json
+    with open(os.path.join(site, "user.json"), "w", encoding="utf-8") as fh:
+        _json.dump({"watch": watched, "positions": [], "rev": 0}, fh)
+
+    lines, problems = fa.health_report(conn, site)
+    check("a healthy database reports no problems", problems, [])
+    check("integrity is checked", any("integrity          ok" in l
+                                      for l in lines), True)
+    check("gaps are reported", any(l.startswith("longest gap")
+                                   for l in lines), True)
+
+    # a watched item with no history file must be caught, because that is
+    # exactly the failure that left Large Venom Sac without a chart
+    os.remove(os.path.join(site, "items", "13467.json"))
+    _, problems = fa.health_report(conn, site)
+    check("a watched item with no chart is a problem",
+          any("13467" in p for p in problems), True)
+
+    # a stalled pull must be caught too
+    conn.execute("UPDATE snapshots SET taken_at = taken_at - 86400")
+    conn.commit()
+    _, problems = fa.health_report(conn, site)
+    check("a stale newest snapshot is a problem",
+          any("minutes old" in p for p in problems), True)
+
+    conn.close()
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "empty.sqlite3"))
+    _, problems = fa.health_report(conn, os.path.join(tmp, "nothing"))
+    check("an empty database is a problem", problems, ["no snapshots stored"])
+    conn.close()
+
+check("check parses", parses(["check"]).site, "../docs/data")
 
 
 print(f"{checks} checks run")

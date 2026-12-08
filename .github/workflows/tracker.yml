@@ -103,6 +103,16 @@ jobs:
         working-directory: tracker
         run: python forever_ah.py --db forever_ah.sqlite3 export --out ../docs/data
 
+      # Nothing outside this runner can reach the cache or the published
+      # files, so the only place the database and the site can be checked
+      # together is here. Never fails the job: a warning must not stop the
+      # snapshot being saved or the site being published.
+      - name: Health check
+        working-directory: tracker
+        run: |
+          python forever_ah.py --db forever_ah.sqlite3 check \
+            --site ../docs/data || true
+
       - name: Save database
         uses: actions/cache/save@v4
         if: always()

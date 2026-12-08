@@ -1702,6 +1702,123 @@ def cmd_export(args):
         print(f"  vendor reagent  {name}  {money(unit)}  [{source}]")
 
 
+def health_report(conn, site_dir):
+    """Check the database and the exported site. Returns (lines, problems).
+
+    Run inside the workflow because nothing outside it can reach either the
+    cache or the published files. Everything a silent failure would show up
+    in first: corruption, a stalled pull, a watched item with no chart.
+    """
+    lines, problems = [], []
+
+    bad = conn.execute("PRAGMA quick_check").fetchone()[0]
+    lines.append(f"integrity          {bad}")
+    if bad != "ok":
+        problems.append(f"database integrity: {bad}")
+
+    snaps = conn.execute(
+        "SELECT COUNT(*) n, MIN(taken_at) lo, MAX(taken_at) hi FROM snapshots"
+    ).fetchone()
+    if not snaps["n"]:
+        problems.append("no snapshots stored")
+        return lines, problems
+
+    span_h = (snaps["hi"] - snaps["lo"]) / 3600
+    age_m = (time.time() - snaps["hi"]) / 60
+    lines.append(f"snapshots          {snaps['n']:,} over {span_h:.1f}h, "
+                 f"newest {age_m:.0f} min old")
+    if age_m > 150:
+        problems.append(f"newest snapshot is {age_m:.0f} minutes old")
+
+    # The biggest gap tells you whether the hourly promise is being kept,
+    # which a count alone hides.
+    times = [r["taken_at"] for r in conn.execute(
+        "SELECT taken_at FROM snapshots ORDER BY taken_at")]
+    gaps = [(b - a) / 3600 for a, b in zip(times, times[1:])]
+    if gaps:
+        lines.append(f"longest gap        {max(gaps):.1f}h "
+                     f"(median {sorted(gaps)[len(gaps) // 2]:.2f}h)")
+
+    for table in ("prices", "depth", "items"):
+        n = conn.execute(f"SELECT COUNT(*) n FROM {table}").fetchone()["n"]
+        lines.append(f"{table:<18} {n:,} rows")
+
+    named = conn.execute(
+        "SELECT COUNT(*) n FROM items WHERE name IS NOT NULL").fetchone()["n"]
+    vendor = conn.execute("SELECT COUNT(*) n FROM items "
+                          "WHERE sell_price IS NOT NULL").fetchone()["n"]
+    todo = conn.execute("SELECT COUNT(*) n FROM items "
+                        "WHERE checked_at IS NULL").fetchone()["n"]
+    lines.append(f"names              {named:,} resolved, {vendor:,} with "
+                 f"vendor prices, {todo:,} awaiting lookup")
+
+    # The exported site is what he actually reads, so check the files rather
+    # than trusting that export returned without raising.
+    if not os.path.isdir(site_dir):
+        problems.append(f"no site directory at {site_dir}")
+        return lines, problems
+
+    def load(name):
+        path = os.path.join(site_dir, name)
+        if not os.path.exists(path):
+            problems.append(f"missing {name}")
+            return None
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError) as exc:
+            problems.append(f"{name} is unreadable: {exc}")
+            return None
+
+    meta, latest, user = load("meta.json"), load("latest.json"), load("user.json")
+    if latest is not None:
+        n = len(latest.get("items", []))
+        lines.append(f"latest.json        {n:,} items")
+        if n < 1000:
+            problems.append(f"latest.json holds only {n} items")
+    if meta is not None and latest is not None:
+        ids = {i["i"] for i in latest["items"]}
+        watched = [int(i) for i in (user or {}).get("watch", [])]
+        held = [int(p["i"]) for p in (user or {}).get("positions", [])
+                if p.get("i")]
+        thin = []
+        for iid in sorted(set(watched) | set(held)):
+            path = os.path.join(site_dir, "items", f"{iid}.json")
+            if not os.path.exists(path):
+                thin.append(f"{iid} (no file)")
+                continue
+            with open(path, encoding="utf-8") as fh:
+                pts = len(json.load(fh).get("history", []))
+            if pts < 2:
+                thin.append(f"{iid} ({pts} point)")
+        lines.append(f"watched and held   {len(set(watched) | set(held))} items, "
+                     f"{len(set(watched) | set(held)) - len(thin)} charted")
+        if thin:
+            problems.append("no usable history for " + ", ".join(thin))
+        gone = [i for i in watched if i not in ids]
+        if gone:
+            problems.append("watched but not listed right now: "
+                            + ", ".join(map(str, gone)))
+
+    n_items = len(os.listdir(os.path.join(site_dir, "items"))) \
+        if os.path.isdir(os.path.join(site_dir, "items")) else 0
+    lines.append(f"item files         {n_items:,}")
+    return lines, problems
+
+
+def cmd_check(args):
+    conn = open_db(args.db)
+    lines, problems = health_report(conn, args.site)
+    for line in lines:
+        print(line)
+    if problems:
+        print(f"\n{len(problems)} PROBLEM(S):")
+        for p in problems:
+            print("  -", p)
+    else:
+        print("\nno problems found")
+
+
 def cmd_status(args):
     conn = open_db(args.db)
     snaps = conn.execute(
@@ -1803,6 +1920,11 @@ def main(argv=None):
                    help="output directory (default ../docs/data)")
     p.add_argument("--history-days", type=int, default=120)
     p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("check", help="health of the database and the site")
+    p.add_argument("--site", default="../docs/data",
+                   help="exported site data (default ../docs/data)")
+    p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("status", help="database summary")
     p.set_defaults(func=cmd_status)
