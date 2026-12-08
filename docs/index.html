@@ -36,10 +36,10 @@ td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-s
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel2)}
 .up{color:var(--up)} .down{color:var(--down)} .nil{color:var(--faint)}
-/* Coin letters: bold and bright so the denomination is findable at a
-   glance. Brighter than --gold, which is the muted accent used elsewhere. */
-.g,.s,.c{font-weight:700;padding-left:1px}
-.g{color:#ffcf3f} .s{color:#cfd4de} .c{color:#f0914a}
+/* Coin letters carry the denomination in colour alone. Silver has to sit
+   clearly below --fg (#e6e8ee) or it just reads as white text. */
+.g,.s,.c{padding-left:1px}
+.g{color:#ffcf3f} .s{color:#a3adbf} .c{color:#f0914a}
 /* Figures line up column to column, which matters more than it sounds
    when scanning a price against the one above it. */
 td,.stat b,.pos input{font-variant-numeric:tabular-nums}
@@ -70,6 +70,15 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
   color:var(--dim);margin-left:6px}
 .warn{color:var(--gold);font-size:12px;margin-top:10px}
 .sub{color:var(--dim);font-size:12px}
+/* Definition pairs rather than a paragraph: two terms being explained
+   should look like two terms, not a wall that runs the width of the page. */
+.note-dl{margin:14px 0 0;max-width:620px;font-size:12px;line-height:1.55}
+.note-dl dt{color:var(--fg);font-weight:600;margin-top:6px}
+.note-dl dd{color:var(--dim);margin:1px 0 0}
+@media (min-width:620px){
+  .note-dl dt{float:left;clear:left;width:104px;margin-top:4px}
+  .note-dl dd{margin-left:116px;margin-top:4px}
+}
 .rg{font-size:12px;color:var(--dim);padding:2px 0}
 .back{background:none;border:none;color:var(--accent);cursor:pointer;
   font-size:13px;padding:0;margin-bottom:12px}
@@ -917,11 +926,13 @@ async function showItem(itemId){
         <div><span>Lots</span><b>${fmtNum(it.listings)}</b></div>
         ${vendorStats}
       </div>
-      ${vBuy ? `<div class="sub" style="margin-top:10px">Vendor asks is
-        Blizzard's catalogue price, charged only where a vendor actually
-        stocks the item — most items carry a figure and are sold by
-        nobody. Vendor pays is what any vendor gives you, and is always
-        real.</div>` : ""}
+      ${vBuy ? `<dl class="note-dl">
+        <dt>Vendor pays</dt><dd>what any vendor gives you for it — a real
+          floor under the auction house.</dd>
+        <dt>Vendor asks</dt><dd>Blizzard's catalogue price, charged only where
+          a vendor stocks the item. Most items carry a figure and are sold by
+          nobody.</dd>
+      </dl>` : ""}
       ${it.vendor_floor ? `<div class="note">Listed below what a vendor pays
         (${stripTags(money(vSell))}). Buying the cheap lots and vendoring them
         is riskless, but it is usually one mispriced stack and gone in
