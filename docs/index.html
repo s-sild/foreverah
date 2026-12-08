@@ -453,7 +453,8 @@ async function renderMargins(){
   const card = r => {
     const reagents = r.reagents.map(g =>
       `<div class="rg">${g.quantity}\u00d7 ${g.name} @ ${g.unit == null ? "\u2013" :
-        stripTags(money(g.unit))}${g.source === "vendor" ? " (vendor)" : ""}</div>`
+        stripTags(money(g.unit))}${g.source && g.source.startsWith("vendor")
+          ? ` (${g.source})` : ""}</div>`
     ).join("");
     const good = r.margin >= 0;
     return `<div class="mg">

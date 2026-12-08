@@ -2,12 +2,17 @@ name: Pull auction house
 
 on:
   schedule:
-    # Deliberately the plainest expression there is. A comma list at :07/:27/:47
-    # never fired on this repository, and while that is almost certainly a
-    # registration problem rather than a parsing one, debugging is easier with
-    # one variable removed. */20 lands on :00, :20 and :40 — the top of the
-    # hour is GitHub's busiest moment, so expect drift there.
-    - cron: "*/20 * * * *"
+    # Hourly. Not on the hour: the top of the hour is when most of GitHub's
+    # cron fires, and the hosted scheduler is best-effort — it queues behind
+    # paid jobs and drops runs under load, so :38 is a quieter slot.
+    #
+    # History: a comma list at :07/:27/:47 never fired on this repository and
+    # */20 fired once in several hours, which is why the dispatch endpoint
+    # driven by an external cron service is still the plan. Changing this
+    # expression re-registers the schedule, and re-registration is what the
+    # silence looked like before — if nothing fires for two hours, "*/20"
+    # is the known-working fallback.
+    - cron: "38 * * * *"
   workflow_dispatch:
     inputs:
       house:

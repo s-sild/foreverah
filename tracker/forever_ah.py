@@ -1042,6 +1042,12 @@ def craft_margins(conn, snap):
                   (snap["id"],))}
     names = {r["item_id"]: r["name"]
              for r in conn.execute("SELECT item_id, name FROM items")}
+    # Blizzard's own catalogue price, which supersedes the figures seeded into
+    # SEED_RECIPES from memory. It is the base price: reputation discounts
+    # make the real cost lower, so a margin built on it is conservative.
+    vendor_asks = {r["item_id"]: r["purchase_price"] for r in conn.execute(
+        "SELECT item_id, purchase_price FROM items "
+        "WHERE purchase_price IS NOT NULL AND purchase_price > 0")}
 
     out = []
     for rec in conn.execute("SELECT * FROM recipes ORDER BY name"):
@@ -1050,7 +1056,12 @@ def craft_margins(conn, snap):
         for rg in conn.execute(
                 "SELECT * FROM recipe_reagents WHERE recipe_id = ?", (rec["id"],)):
             if rg["vendor_price"] is not None:
-                unit, source = rg["vendor_price"], "vendor"
+                # A vendor reagent has no auction price. Prefer Blizzard's
+                # figure; the seeded one is only a stand-in until the item's
+                # static record has been fetched.
+                ask = vendor_asks.get(rg["item_id"])
+                unit = ask if ask is not None else rg["vendor_price"]
+                source = "vendor" if ask is not None else "vendor (unverified)"
             else:
                 unit, source = prices.get(rg["item_id"]), "auction"
 
@@ -1164,9 +1175,10 @@ def depth_rows(conn, snap, item_id):
 # reagents carry their copper cost, because they have no auction price and
 # never go on sale — they are a hard floor under the craft.
 #
-# Prices marked vendor here are the published vendor costs; verify them in
-# game before trusting a margin, since a wrong vial price moves every number
-# that depends on it.
+# The copper figures below are stand-ins written from memory, which for a
+# Forever-only item like 248823 was a guess. They are superseded by Blizzard's
+# own purchase_price as soon as the item's static record is fetched, and a
+# margin still resting on one of them is labelled "vendor (unverified)".
 SEED_RECIPES = [
     ("Major Mana Potion", 13444, 1, "Alchemy", 295,
      [(13463, 3, None), (13467, 2, None), (8766, 1, 300)]),
@@ -1233,7 +1245,8 @@ def cmd_recipes(args):
             list(SEED_NAMES.items()))
         conn.commit()
         print(f"seeded {len(SEED_RECIPES)} recipes")
-        print("verify the vendor prices in game before trusting any margin")
+        print("seeded vendor costs are stand-ins until each item's static "
+              "record is fetched; Blizzard's figure wins once it arrives")
         return
 
     if args.vendor:

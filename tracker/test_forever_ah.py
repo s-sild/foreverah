@@ -410,8 +410,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("margin is revenue minus cost", m["margin"], 50000 - 40000)
     check("margin pct", round(m["margin_pct"]), 25)
     check("nothing missing", m["missing"], [])
+    # No static record for 102 yet, so the seeded cost stands and says so.
     check("vendor source flagged", [g["source"] for g in m["reagents"]
-                                    if g["item_id"] == 102], ["vendor"])
+                                    if g["item_id"] == 102],
+          ["vendor (unverified)"])
 
     # an unpriced reagent makes the margin unknowable rather than wrong
     fa.add_recipe(conn, "Test Brew", 999, 1, "Alchemy", 280,
@@ -835,6 +837,61 @@ with tempfile.TemporaryDirectory() as tmp:
     check("detail carries the vendor buy price", detail["vendor_buy"], 20)
     check("detail carries the vendor sell price", detail["vendor_sell"], 5)
     check("detail carries the stack size", detail["stack"], 20)
+
+    conn.close()
+
+
+# ------------------------------------------------------------------------------
+# Blizzard's vendor price supersedes the seeded one in craft margins
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "margin.sqlite3"))
+
+    # Product 900 made from one auctioned reagent and one vendor vial seeded
+    # at 3g. Blizzard says the vial is 1g, so the craft is 2g cheaper.
+    rows = []
+    for iid, price in ((900, 100000), (901, 5000)):
+        rows.append({"item_id": iid, "min_unit_price": price,
+                     "market_price": price, "median_price": price,
+                     "quantity": 10, "listings": 2, "bid_only": 0,
+                     "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                     "tl_very_long": 0, "depth": [(price, 10, 10)],
+                     "auction_ids": []})
+    fa.store_snapshot(conn, 110, "eu", rows, None)
+    cur = conn.execute(
+        "INSERT INTO recipes(name, product_id, product_qty, profession, skill) "
+        "VALUES('Test Brew', 900, 1, 'Alchemy', 300)")
+    rid = cur.lastrowid
+    conn.executemany(
+        "INSERT INTO recipe_reagents(recipe_id, item_id, quantity, vendor_price) "
+        "VALUES(?, ?, ?, ?)",
+        [(rid, 901, 1, None), (rid, 902, 1, 30000)])
+    conn.commit()
+
+    snap = fa.latest_snapshot(conn)
+    m = fa.craft_margins(conn, snap)[0]
+    vial = [g for g in m["reagents"] if g["item_id"] == 902][0]
+    check("seeded vendor cost used while unresolved", vial["unit"], 30000)
+    check("and labelled as unverified", vial["source"], "vendor (unverified)")
+    check("cost is reagent plus seeded vial", m["cost"], 35000)
+
+    conn.execute("INSERT INTO items(item_id, name, purchase_price, sell_price, "
+                 "checked_at) VALUES(902, 'Test Vial', 10000, 2500, 1)")
+    conn.commit()
+    m = fa.craft_margins(conn, snap)[0]
+    vial = [g for g in m["reagents"] if g["item_id"] == 902][0]
+    check("Blizzard's figure supersedes the seeded one", vial["unit"], 10000)
+    check("and is no longer flagged", vial["source"], "vendor")
+    check("cost follows the real vial price", m["cost"], 15000)
+
+    # A zero purchase_price means no vendor sells it, so it must not be
+    # mistaken for a free reagent.
+    conn.execute("UPDATE items SET purchase_price = 0 WHERE item_id = 902")
+    conn.commit()
+    vial = [g for g in fa.craft_margins(conn, snap)[0]["reagents"]
+            if g["item_id"] == 902][0]
+    check("a zero catalogue price falls back to the seed", vial["unit"], 30000)
 
     conn.close()
 
