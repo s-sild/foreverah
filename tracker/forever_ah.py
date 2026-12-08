@@ -1679,8 +1679,12 @@ def export_site(conn, out_dir, history_days=120):
     # Blizzard's. Printed because the site is the only other place it shows.
     unverified = sorted({g["name"] for m in margins for g in m["reagents"]
                          if g["source"] == "vendor, unverified"})
+    vendor_lines = sorted({(g["name"], g["unit"], g["source"])
+                           for m in margins for g in m["reagents"]
+                           if g["source"].startswith("vendor")})
     return {"items": len(rows), "tracked": written, "recipes": len(margins),
             "vendor_priced": priced, "unverified": unverified,
+            "vendor_reagents": vendor_lines,
             "vendor_floor": sum(1 for r in rows if vendor_floor(r))}
 
 
@@ -1694,11 +1698,8 @@ def cmd_export(args):
           f"history, {summary['recipes']} recipes -> {args.out}")
     print(f"vendor prices on {summary['vendor_priced']:,} items, "
           f"{summary['vendor_floor']:,} listed under the vendor floor")
-    if summary["unverified"]:
-        print("still on a seeded vendor cost: "
-              + ", ".join(summary["unverified"]))
-    else:
-        print("every vendor reagent priced by Blizzard")
+    for name, unit, source in summary["vendor_reagents"]:
+        print(f"  vendor reagent  {name}  {money(unit)}  [{source}]")
 
 
 def cmd_status(args):
