@@ -413,7 +413,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # No static record for 102 yet, so the seeded cost stands and says so.
     check("vendor source flagged", [g["source"] for g in m["reagents"]
                                     if g["item_id"] == 102],
-          ["vendor (unverified)"])
+          ["vendor, unverified"])
 
     # an unpriced reagent makes the margin unknowable rather than wrong
     fa.add_recipe(conn, "Test Brew", 999, 1, "Alchemy", 280,
@@ -873,7 +873,7 @@ with tempfile.TemporaryDirectory() as tmp:
     m = fa.craft_margins(conn, snap)[0]
     vial = [g for g in m["reagents"] if g["item_id"] == 902][0]
     check("seeded vendor cost used while unresolved", vial["unit"], 30000)
-    check("and labelled as unverified", vial["source"], "vendor (unverified)")
+    check("and labelled as unverified", vial["source"], "vendor, unverified")
     check("cost is reagent plus seeded vial", m["cost"], 35000)
 
     conn.execute("INSERT INTO items(item_id, name, purchase_price, sell_price, "

@@ -1108,7 +1108,7 @@ def craft_margins(conn, snap):
                 # static record has been fetched.
                 ask = vendor_asks.get(rg["item_id"])
                 unit = ask if ask is not None else rg["vendor_price"]
-                source = "vendor" if ask is not None else "vendor (unverified)"
+                source = "vendor" if ask is not None else "vendor, unverified"
             else:
                 unit, source = prices.get(rg["item_id"]), "auction"
 
@@ -1675,8 +1675,12 @@ def export_site(conn, out_dir, history_days=120):
     })
 
     priced = sum(1 for r in rows if r["vendor_sell"] is not None)
+    # Which crafts still rest on a figure written from memory rather than on
+    # Blizzard's. Printed because the site is the only other place it shows.
+    unverified = sorted({g["name"] for m in margins for g in m["reagents"]
+                         if g["source"] == "vendor, unverified"})
     return {"items": len(rows), "tracked": written, "recipes": len(margins),
-            "vendor_priced": priced,
+            "vendor_priced": priced, "unverified": unverified,
             "vendor_floor": sum(1 for r in rows if vendor_floor(r))}
 
 
@@ -1690,6 +1694,11 @@ def cmd_export(args):
           f"history, {summary['recipes']} recipes -> {args.out}")
     print(f"vendor prices on {summary['vendor_priced']:,} items, "
           f"{summary['vendor_floor']:,} listed under the vendor floor")
+    if summary["unverified"]:
+        print("still on a seeded vendor cost: "
+              + ", ".join(summary["unverified"]))
+    else:
+        print("every vendor reagent priced by Blizzard")
 
 
 def cmd_status(args):
