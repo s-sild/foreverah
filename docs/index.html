@@ -138,6 +138,10 @@ a.act.link:hover{border-color:var(--accent);color:var(--accent)}
 .note{margin:14px 0 0;padding:9px 12px;border-radius:6px;font-size:12px;
   line-height:1.5;color:var(--fg);background:var(--panel2);
   border-left:2px solid var(--accent)}
+textarea.tsm{width:100%;box-sizing:border-box;background:var(--panel2);
+  border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:8px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
+  resize:vertical;margin-bottom:8px}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 </style>
 </head>
@@ -390,10 +394,52 @@ function renderWatch(){
   $("#v-watch").innerHTML = `<div class="panel">${table(rows, COLS)}` +
     (missing ? `<div class="sub" style="margin-top:10px">${missing} watched
       item(s) are not listed in the latest snapshot.</div>` : "") +
-    pendingBlock() + `</div>`;
+    pendingBlock() +
+    `<button class="act" id="tsm" style="margin-top:12px">TSM export</button>
+     <div id="tsmbox"></div></div>`;
   wire($("#v-watch"), rows, renderWatch);
+  $("#tsm").onclick = () => tsmExport(ids);
 
   wirePending();
+}
+
+// TSM takes a pasted list of item ids in its in-game group import; the old
+// web group maker is retired. TSM4 wants them prefixed "i:", while the TSM3
+// forks some older clients run want bare ids, so both are offered rather
+// than guessing which build Forever's client carries.
+function tsmExport(ids){
+  const box = $("#tsmbox");
+  if (box.dataset.open === "1"){ box.innerHTML = ""; box.dataset.open = "0"; return; }
+  box.dataset.open = "1";
+  const prefixed = ids.map(i => "i:" + i).join(",");
+  const bare = ids.join(",");
+  box.innerHTML = `
+    <div class="sub" style="margin:14px 0 6px">Paste into Import in the TSM
+      addon's Groups tab, with the destination group selected. ${ids.length}
+      item(s).</div>
+    <div class="sub" style="margin:10px 0 4px">TSM4</div>
+    <textarea class="tsm" readonly rows="3">${prefixed}</textarea>
+    <button class="act" data-copy="a">Copy</button>
+    <div class="sub" style="margin:14px 0 4px">Bare ids, if your build rejects
+      the above</div>
+    <textarea class="tsm" readonly rows="3">${bare}</textarea>
+    <button class="act" data-copy="b">Copy</button>`;
+  const areas = box.querySelectorAll("textarea");
+  box.querySelectorAll("button[data-copy]").forEach((btn, n) => {
+    btn.onclick = async () => {
+      const text = areas[n].value;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        // No clipboard permission, or an insecure context: select it so the
+        // copy is one keystroke away rather than silently doing nothing.
+        areas[n].focus();
+        areas[n].select();
+      }
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1500);
+    };
+  });
 }
 
 function wire(root, rows, rerender){
