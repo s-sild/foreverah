@@ -78,6 +78,8 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
 button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
   padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px}
 button.act:hover{border-color:var(--accent);color:var(--accent)}
+tr.tail td{border-top:1px solid var(--line)}
+.upto{color:var(--dim);font-size:11px}
 .nochart{color:var(--faint);font-size:12px;padding:48px 12px;text-align:center}
 .mg{border-top:1px solid var(--line);padding:12px 0}
 .mg:first-of-type{border-top:none;padding-top:0}
@@ -150,6 +152,8 @@ textarea.tsm{width:100%;box-sizing:border-box;background:var(--panel2);
   border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:8px;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;
   resize:vertical;margin-bottom:8px}
+tr.tail td{border-top:1px solid var(--line)}
+.upto{color:var(--dim);font-size:11px}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 </style>
 </head>
@@ -811,6 +815,22 @@ function absorbLinkedPositions(){
   return added;
 }
 
+// Every denomination that is non-zero, copper included. money() caps at two
+// units for readability, which is right in a table of prices and wrong in an
+// order book, where a few copper is the whole difference between two rows.
+function moneyExact(copper){
+  if (copper === null || copper === undefined) return "\u2013";
+  const sign = copper < 0 ? "\u2212" : "";
+  let n = Math.abs(Math.round(copper));
+  const g = Math.floor(n / 10000); n -= g * 10000;
+  const s = Math.floor(n / 100), c = n - s * 100;
+  const parts = [];
+  if (g) parts.push(`${g.toLocaleString()}<span class="g">g</span>`);
+  if (s || (g && c)) parts.push(`${g ? String(s).padStart(2,"0") : s}<span class="s">s</span>`);
+  if (c || !parts.length) parts.push(`${parts.length ? String(c).padStart(2,"0") : c}<span class="c">c</span>`);
+  return sign + parts.join(" ");
+}
+
 function stripTags(html){
   const d = document.createElement("div");
   d.innerHTML = html;
@@ -888,10 +908,17 @@ async function showItem(itemId){
 
   const depth = (detail && detail.depth) || [];
   const peak = Math.max(1, ...depth.map(d => d[1]));
+  // d[3] marks the fold: every unit at that price and above, not a block
+  // resting at one price. Exact prices here, copper included — two levels a
+  // few copper apart are what you actually undercut against, and the
+  // two-unit display renders them identically.
   const ladder = depth.map(d => `
-    <tr><td>${money(d[0])}</td><td>${fmtNum(d[1])}</td><td>${fmtNum(d[2])}</td>
+    <tr${d[3] ? ' class="tail"' : ""}><td>${moneyExact(d[0])}${
+      d[3] ? ' <span class="upto">and up</span>' : ""}</td>
+    <td>${fmtNum(d[1])}</td><td>${fmtNum(d[2])}</td>
     <td style="width:45%"><i class="bar" style="width:${Math.max(2, d[1]*100/peak)}%"></i></td></tr>`
   ).join("");
+  const hasTail = depth.some(d => d[3]);
 
   const watched = isWatched(itemId);
   // Blizzard's own static figures. vendor_sell is what any vendor pays you,
@@ -941,7 +968,12 @@ async function showItem(itemId){
       </div>
       <div class="panel"><h2>Order book</h2>
         ${ladder ? `<table><thead><tr><th>Price</th><th>Units</th>
-          <th>Cumulative</th><th></th></tr></thead><tbody>${ladder}</tbody></table>`
+          <th>Cumulative</th><th></th></tr></thead><tbody>${ladder}</tbody></table>
+          ${hasTail ? `<div class="sub" style="margin-top:10px">The last row
+            is everything above the twelve cheapest price points, folded
+            together — those units are spread across higher prices, not
+            stacked at one. Cumulative reconciles to the full quantity
+            listed.</div>` : ""}`
           : `<div class="nochart">No depth kept for this item.<br>
              Depth and history are stored for the recipe book and the biggest
              markets by value listed; everything else gets current prices only.</div>`}

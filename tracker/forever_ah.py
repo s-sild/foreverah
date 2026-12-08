@@ -291,6 +291,12 @@ def merge(*maps):
     return out
 
 
+# The ladder keeps this many distinct price points; anything above them is
+# folded into one final row. Export marks that row so the site can say so
+# rather than showing it as a wall of stock at a single price.
+DEPTH_LEVELS = 12
+
+
 def ladder(units, levels):
     """Collapse units into the cheapest `levels` distinct price points.
 
@@ -339,7 +345,7 @@ def median_price(units):
     return rows[-1][0]
 
 
-def finalise(per_item, levels=12):
+def finalise(per_item, levels=DEPTH_LEVELS):
     """Turn raw per-item rows into the values we store."""
     rows = []
     for item_id, row in per_item.items():
@@ -1021,6 +1027,19 @@ def price_at(conn, item_id, before_ts, house_id=None):
                         params).fetchone()
 
 
+def depth_payload(rows):
+    """Depth for the site: [price, qty, cumulative, is_tail].
+
+    More rows than there are levels means the last one is the fold — every
+    unit at that price and above, not a block sitting at one price. Without
+    the flag it reads as a wall, which is the opposite of what it means.
+    """
+    tail = len(rows) > DEPTH_LEVELS
+    return [[r["unit_price"], r["quantity"], r["cum_quantity"],
+             1 if (tail and n == len(rows) - 1) else 0]
+            for n, r in enumerate(rows)]
+
+
 def vendor_floor(row):
     """Is this listed below what a vendor pays for it?
 
@@ -1647,8 +1666,7 @@ def export_site(conn, out_dir, history_days=120):
             "stack": s["stack"] if s else None,
             "history": [[h["t"], h["min"], h["market"], h["quantity"]]
                         for h in hist],
-            "depth": [[d["unit_price"], d["quantity"], d["cum_quantity"]]
-                      for d in depth_rows(conn, snap, item_id)],
+            "depth": depth_payload(depth_rows(conn, snap, item_id)),
         })
         written += 1
 

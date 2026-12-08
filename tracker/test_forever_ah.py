@@ -1022,6 +1022,34 @@ with tempfile.TemporaryDirectory() as tmp:
 check("check parses", parses(["check"]).site, "../docs/data")
 
 
+# ------------------------------------------------------------------------------
+# the folded tail row is marked as such
+# ------------------------------------------------------------------------------
+
+def _payload(units):
+    rows = fa.ladder(units, fa.DEPTH_LEVELS)
+    return fa.depth_payload([{"unit_price": p, "quantity": q,
+                              "cum_quantity": c} for p, q, c in rows])
+
+over = _payload([(100 + i, 10) for i in range(fa.DEPTH_LEVELS + 5)])
+check("a folded book marks only its last row",
+      [r[3] for r in over],
+      [0] * fa.DEPTH_LEVELS + [1])
+check("the fold carries every unit above the kept levels",
+      over[-1][1], 50)
+check("cumulative still reconciles to the whole book",
+      over[-1][2], 10 * (fa.DEPTH_LEVELS + 5))
+check("the fold is priced at the cheapest level inside it",
+      over[-1][0], 100 + fa.DEPTH_LEVELS)
+
+exact = _payload([(100 + i, 10) for i in range(fa.DEPTH_LEVELS)])
+check("a book that fits marks nothing as folded",
+      [r[3] for r in exact], [0] * fa.DEPTH_LEVELS)
+
+short = _payload([(100, 10), (101, 10)])
+check("a short book is unmarked too", [r[3] for r in short], [0, 0])
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")
