@@ -481,8 +481,13 @@ async function renderMargins(){
         what the product sells for, at current lowest buyout. A negative margin
         means the product trades below the cost of making the next one.</div>
       ${priced.map(card).join("")}
-      <div class="warn">Vendor reagent prices are seeded from published values.
-        Verify them in game \u2014 a wrong vial price moves every number here.</div>
+      <div class="warn">The recipe book was seeded from memory, and at least
+        two reagents are the wrong item: Morning Glory Dew (8766) stands where
+        Crystal Vial (8925) belongs, and Marefoil (248823) is a herb seeded at
+        a vial's price. Treat every margin here as indicative until the book
+        is rebuilt from Blizzard's own profession data. Vendor costs
+        themselves are now Blizzard's figures, before reputation
+        discount.</div>
     </div>
     ${unpriced.length ? `<div class="panel"><h2>Not priceable yet</h2>` +
       unpriced.map(r => `<div class="rg">${r.name} \u2014 ${
