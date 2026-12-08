@@ -1823,10 +1823,30 @@ def health_report(conn, site_dir):
         # number rather than quietly tracking something nobody meant.
         named_rows = {r["item_id"]: r["name"] for r in conn.execute(
             "SELECT item_id, name FROM items")}
-        for iid in sorted(set(watched) | set(held)):
+        snap = latest_snapshot(conn)
+        tracked = sorted(set(watched) | set(held))
+        now_rows = {r["item_id"]: r for r in item_rows(conn, snap, tracked)}
+        for iid in tracked:
             tag = "held" if iid in held else "    "
-            lines.append(f"  {tag} {iid:<8} "
-                         f"{named_rows.get(iid) or '(unresolved)'}")
+            name = named_rows.get(iid) or "(unresolved)"
+            r = now_rows.get(iid)
+            if not r:
+                lines.append(f"  {tag} {iid:<8} {name}")
+                continue
+            d1 = "" if r["change_24h"] is None else f"{r['change_24h']:+.0f}%"
+            lines.append(
+                f"  {tag} {iid:<8} {name:<30} min {money(r['min']):>11}"
+                f"  mkt {money(r['market']):>11}  qty {r['quantity']:>6,}"
+                f"  24h {d1:>7}")
+
+        # For anything held, the ladder decides whether a quoted price is a
+        # market or one optimistic listing nobody is going to take.
+        for iid in sorted(held):
+            rung = depth_rows(conn, snap, iid)[:5]
+            if rung:
+                lines.append(f"  depth {iid:<8} " + "  ".join(
+                    f"{money(d['unit_price'])} x{d['quantity']}"
+                    for d in rung))
         if thin:
             problems.append("no usable history for " + ", ".join(thin))
         gone = [i for i in watched if i not in ids]
