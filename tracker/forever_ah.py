@@ -1678,7 +1678,10 @@ def export_site(conn, out_dir, history_days=120):
             "watch": user.get("watch", []),
             "positions": [{k: v for k, v in p.items() if k in ("i", "q", "c")}
                           for p in user.get("positions", [])],
-            "rev": int(os.path.getmtime(user_path)),
+            # No revision stamp: it was the file's mtime, which on a fresh
+            # checkout is the checkout time, so it advanced on every pull and
+            # the site read that as "Claude folded your edits in". The site
+            # compares content now.
         })
 
     write(os.path.join(out_dir, "meta.json"), {

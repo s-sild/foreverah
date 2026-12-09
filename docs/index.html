@@ -267,6 +267,37 @@ let LATEST = null, META = null, BY_ID = new Map();
 // now.
 const WATCH_KEY = "foreverah.watch";
 
+// A local edit is pending until the same change shows up in the shared
+// file. Deciding that by revision number was wrong: the published rev came
+// from the file's mtime on a fresh checkout, so it advanced on every pull
+// whether or not the file had changed, and a locally added item was wiped
+// within fifteen minutes of being added. Compare the content instead — it
+// cannot be fooled by a clock.
+function reconcileLocalEdits(){
+  try {
+    const shared = SHARED.watch || [];
+    const stillPending = localWatch().filter(id => !shared.includes(id));
+    if (stillPending.length) {
+      localStorage.setItem(WATCH_KEY, JSON.stringify(stillPending));
+    } else {
+      localStorage.removeItem(WATCH_KEY);
+    }
+
+    const local = localPositions();
+    if (local !== null && samePositions(local, SHARED.positions || [])) {
+      localStorage.removeItem(POS_KEY);
+    }
+  } catch (e) { /* storage unavailable; the overlay just stays as it is */ }
+}
+
+// Order is not meaningful, and only these three fields are published.
+function samePositions(a, b){
+  if (a.length !== b.length) return false;
+  const key = p => `${p.i}:${p.q}:${p.c}`;
+  const left = a.map(key).sort(), right = b.map(key).sort();
+  return left.every((v, n) => v === right[n]);
+}
+
 function localWatch(){
   try { return JSON.parse(localStorage.getItem(WATCH_KEY)) || []; }
   catch (e) { return []; }
@@ -278,7 +309,6 @@ function watchlist(){
 function setWatchlist(ids){
   try {
     localStorage.setItem(WATCH_KEY, JSON.stringify(ids));
-    localStorage.setItem("foreverah.rev", String(SHARED.rev || 0));
   } catch (e) {}
 }
 function isWatched(id){ return watchlist().includes(id); }
@@ -328,7 +358,6 @@ function pendingEdits(){
 function setPositions(ps){
   try {
     localStorage.setItem(POS_KEY, JSON.stringify(ps));
-    localStorage.setItem("foreverah.rev", String(SHARED.rev || 0));
   } catch (e) {}
 }
 
@@ -374,21 +403,13 @@ function expand(o){
 // The repo file is the shared truth across devices. Browser storage holds
 // only edits made here since that file was last published, so a device never
 // silently diverges — it shows the shared list plus whatever is pending.
-let SHARED = {watch: [], positions: [], rev: 0};
+let SHARED = {watch: [], positions: []};
 
 async function load(){
   META = await getJSON("data/meta.json");
   try { SHARED = await getJSON("data/user.json"); } catch (e) {}
 
-  // A published revision newer than the one these local edits were made
-  // against means Claude has folded them in: drop the local copy rather
-  // than show them twice.
-  const against = +(localStorage.getItem("foreverah.rev") || 0);
-  if (SHARED.rev && against && SHARED.rev > against){
-    localStorage.removeItem(WATCH_KEY);
-    localStorage.removeItem(POS_KEY);
-    localStorage.removeItem("foreverah.rev");
-  }
+  reconcileLocalEdits();
   const raw = await getJSON("data/latest.json");
   LATEST = raw.items.map(expand);
   BY_ID = new Map(LATEST.map(r => [r.item_id, r]));
@@ -827,7 +848,6 @@ function wirePending(){
   $("#pend-reset").onclick = () => {
     localStorage.removeItem(WATCH_KEY);
     localStorage.removeItem(POS_KEY);
-    localStorage.removeItem("foreverah.rev");
     renderWatch(); renderPositions();
   };
 }
