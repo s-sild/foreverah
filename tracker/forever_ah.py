@@ -1040,6 +1040,37 @@ def depth_payload(rows):
             for n, r in enumerate(rows)]
 
 
+def user_lists(user):
+    """The watchlists, as a list of {name, items}.
+
+    The file used to hold a single flat "watch" array. That shape is still
+    accepted and becomes one list called Main, so an older user.json keeps
+    working and nothing has to be migrated by hand.
+    """
+    lists = user.get("lists")
+    if isinstance(lists, list) and lists:
+        out = []
+        for n, entry in enumerate(lists):
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("name") or f"List {n + 1}")
+            items = [int(i) for i in entry.get("items", [])]
+            out.append({"name": name, "items": items})
+        if out:
+            return out
+    return [{"name": "Main", "items": [int(i) for i in user.get("watch", [])]}]
+
+
+def watched_ids(user):
+    """Every id on any list. What history has to be kept for."""
+    seen = []
+    for entry in user_lists(user):
+        for i in entry["items"]:
+            if i not in seen:
+                seen.append(i)
+    return seen
+
+
 def vendor_floor(row):
     """Is this listed below what a vendor pays for it?
 
@@ -1644,7 +1675,7 @@ def export_site(conn, out_dir, history_days=120):
     keep |= {r["item_id"] for r in
              conn.execute("SELECT item_id FROM recipe_reagents")}
     keep |= {r["item_id"] for r in conn.execute("SELECT item_id FROM watch")}
-    keep |= {int(i) for i in user.get("watch", [])}
+    keep |= set(watched_ids(user))
     keep |= {int(p["i"]) for p in user.get("positions", []) if p.get("i")}
     keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}  # by value listed
 
@@ -1675,7 +1706,10 @@ def export_site(conn, out_dir, history_days=120):
     # device kept its own, which is useless across four of them.
     if user:
         write(os.path.join(out_dir, "user.json"), {
-            "watch": user.get("watch", []),
+            "lists": user_lists(user),
+            # The flat list stays in the payload: it is what the health
+            # check and any older cached page read.
+            "watch": watched_ids(user),
             "positions": [{k: v for k, v in p.items() if k in ("i", "q", "c")}
                           for p in user.get("positions", [])],
             # No revision stamp: it was the file's mtime, which on a fresh

@@ -1050,6 +1050,56 @@ short = _payload([(100, 10), (101, 10)])
 check("a short book is unmarked too", [r[3] for r in short], [0, 0])
 
 
+# ------------------------------------------------------------------------------
+# named watchlists, with the old flat shape still accepted
+# ------------------------------------------------------------------------------
+
+check("a flat watch array becomes one list called Main",
+      fa.user_lists({"watch": [1, 2, 3]}),
+      [{"name": "Main", "items": [1, 2, 3]}])
+check("an absent watchlist is an empty Main",
+      fa.user_lists({}), [{"name": "Main", "items": []}])
+check("named lists are kept as given",
+      fa.user_lists({"lists": [{"name": "Main", "items": [1]},
+                               {"name": "Shortlist", "items": [2, 3]}]}),
+      [{"name": "Main", "items": [1]},
+       {"name": "Shortlist", "items": [2, 3]}])
+check("lists win over a stale flat array",
+      fa.user_lists({"watch": [9], "lists": [{"name": "A", "items": [1]}]}),
+      [{"name": "A", "items": [1]}])
+check("an unnamed list still gets a name",
+      fa.user_lists({"lists": [{"items": [1]}]})[0]["name"], "List 1")
+check("ids from the file are coerced to int",
+      fa.user_lists({"lists": [{"name": "A", "items": ["7"]}]})[0]["items"], [7])
+
+check("every list contributes to the ids to keep",
+      fa.watched_ids({"lists": [{"name": "A", "items": [1, 2]},
+                                {"name": "B", "items": [3]}]}),
+      [1, 2, 3])
+check("an id on two lists is kept once",
+      fa.watched_ids({"lists": [{"name": "A", "items": [1, 2]},
+                                {"name": "B", "items": [2, 3]}]}),
+      [1, 2, 3])
+check("the old shape still yields its ids",
+      fa.watched_ids({"watch": [5, 6]}), [5, 6])
+
+# History must follow an item onto any list, not just the first one.
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "lists.sqlite3"))
+    for k in range(3):
+        fa.store_snapshot(conn, 110, "eu", [
+            {"item_id": i, "min_unit_price": 100 + k, "market_price": 100,
+             "median_price": 100, "quantity": 5, "listings": 1, "bid_only": 0,
+             "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
+             "depth": [(100, 5, 5)], "auction_ids": []}
+            for i in (4444, 5555)], None)
+    conn.commit()
+    ids = fa.watched_ids({"lists": [{"name": "Main", "items": [4444]},
+                                    {"name": "Shortlist", "items": [5555]}]})
+    check("an item on a second list is still watched", 5555 in ids, True)
+    conn.close()
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

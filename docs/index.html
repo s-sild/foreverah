@@ -112,6 +112,17 @@ button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg)
 button.act:hover{border-color:var(--accent);color:var(--accent)}
 tr.tail td{border-top:1px solid var(--line)}
 .upto{color:var(--dim);font-size:11px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+  padding:5px 13px;border-radius:var(--r-pill);font-size:12px;cursor:pointer;
+  font-family:inherit}
+.chip:hover{color:var(--fg)}
+.chip.on{color:var(--fg);border-color:var(--accent)}
+.chip .n{color:var(--faint);margin-left:4px;font-size:11px}
+.chip.add{font-size:15px;line-height:1;padding:4px 12px}
+select.movesel{background:var(--panel2);border:1px solid var(--line);
+  color:var(--dim);border-radius:var(--r-sm);font-size:11px;padding:3px 6px;
+  font-family:inherit;max-width:130px}
 .nochart{color:var(--faint);font-size:12px;padding:48px 12px;text-align:center}
 .mg{border-top:1px solid var(--line);padding:12px 0}
 .mg:first-of-type{border-top:none;padding-top:0}
@@ -186,6 +197,17 @@ textarea.tsm{width:100%;box-sizing:border-box;background:var(--panel2);
   resize:vertical;margin-bottom:8px}
 tr.tail td{border-top:1px solid var(--line)}
 .upto{color:var(--dim);font-size:11px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+  padding:5px 13px;border-radius:var(--r-pill);font-size:12px;cursor:pointer;
+  font-family:inherit}
+.chip:hover{color:var(--fg)}
+.chip.on{color:var(--fg);border-color:var(--accent)}
+.chip .n{color:var(--faint);margin-left:4px;font-size:11px}
+.chip.add{font-size:15px;line-height:1;padding:4px 12px}
+select.movesel{background:var(--panel2);border:1px solid var(--line);
+  color:var(--dim);border-radius:var(--r-sm);font-size:11px;padding:3px 6px;
+  font-family:inherit;max-width:130px}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 </style>
 </head>
@@ -275,11 +297,8 @@ const WATCH_KEY = "foreverah.watch";
 // cannot be fooled by a clock.
 function reconcileLocalEdits(){
   try {
-    const shared = SHARED.watch || [];
-    const stillPending = localWatch().filter(id => !shared.includes(id));
-    if (stillPending.length) {
-      localStorage.setItem(WATCH_KEY, JSON.stringify(stillPending));
-    } else {
+    const ls = localLists();
+    if (ls !== null && sameLists(ls, sharedLists())) {
       localStorage.removeItem(WATCH_KEY);
     }
 
@@ -298,20 +317,82 @@ function samePositions(a, b){
   return left.every((v, n) => v === right[n]);
 }
 
-function localWatch(){
-  try { return JSON.parse(localStorage.getItem(WATCH_KEY)) || []; }
-  catch (e) { return []; }
+const ACTIVE_KEY = "foreverah.activeList";
+
+// Shared lists, or one called Main built from the old flat array. The local
+// overlay, when present, replaces the whole structure rather than patching
+// it: moving an item between lists is not expressible as a set of additions.
+function sharedLists(){
+  if (Array.isArray(SHARED.lists) && SHARED.lists.length){
+    return SHARED.lists.map(l => ({name: l.name,
+                                   items: (l.items || []).slice()}));
+  }
+  return [{name: "Main", items: (SHARED.watch || []).slice()}];
 }
+function localLists(){
+  try { return JSON.parse(localStorage.getItem(WATCH_KEY)); }
+  catch (e) { return null; }
+}
+function lists(){
+  const local = localLists();
+  return (local && local.length) ? local : sharedLists();
+}
+function setLists(ls){
+  try { localStorage.setItem(WATCH_KEY, JSON.stringify(ls)); } catch (e) {}
+}
+function sameLists(a, b){
+  if (a.length !== b.length) return false;
+  return a.every((l, n) => l.name === b[n].name &&
+    l.items.length === b[n].items.length &&
+    l.items.every((v, m) => v === b[n].items[m]));
+}
+
+function activeIndex(){
+  let n = 0;
+  try { n = +(localStorage.getItem(ACTIVE_KEY) || 0); } catch (e) {}
+  const ls = lists();
+  return (n >= 0 && n < ls.length) ? n : 0;
+}
+function setActiveIndex(n){
+  try { localStorage.setItem(ACTIVE_KEY, String(n)); } catch (e) {}
+}
+function activeList(){ return lists()[activeIndex()]; }
+
+function localWatch(){ return watchlist(); }
+// Every id on any list: what "is this watched" means, and what gets exported
+// when something wants the whole universe rather than one list.
 function watchlist(){
-  const extra = localWatch().filter(id => !SHARED.watch.includes(id));
-  return [...SHARED.watch, ...extra];
+  const seen = [];
+  for (const l of lists()) for (const id of l.items){
+    if (!seen.includes(id)) seen.push(id);
+  }
+  return seen;
 }
 function setWatchlist(ids){
-  try {
-    localStorage.setItem(WATCH_KEY, JSON.stringify(ids));
-  } catch (e) {}
+  // Used by the ?w= merge, which has no notion of which list: anything new
+  // lands on the active one.
+  const ls = lists();
+  const known = watchlist();
+  const extra = ids.filter(id => !known.includes(id));
+  if (!extra.length) return;
+  ls[activeIndex()].items.push(...extra);
+  setLists(ls);
 }
 function isWatched(id){ return watchlist().includes(id); }
+function listOf(id){
+  const ls = lists();
+  for (let n = 0; n < ls.length; n++) if (ls[n].items.includes(id)) return n;
+  return -1;
+}
+function moveItem(id, to){
+  const ls = lists();
+  for (const l of ls){
+    const i = l.items.indexOf(id);
+    if (i >= 0) l.items.splice(i, 1);
+  }
+  if (to >= 0 && to < ls.length) ls[to].items.push(id);
+  setLists(ls);
+}
 
 // There is no server, so the list cannot sync itself. Carrying it in the URL
 // costs nothing and moves it between devices in one paste. Arriving with
@@ -336,10 +417,8 @@ function absorbLinkedWatchlist(){
   return added;
 }
 function toggleWatch(id){
-  const list = watchlist();
-  const i = list.indexOf(id);
-  if (i >= 0) list.splice(i, 1); else list.push(id);
-  setWatchlist(list);
+  const at = listOf(id);
+  if (at >= 0) moveItem(id, -1); else moveItem(id, activeIndex());
 }
 
 const POS_KEY = "foreverah.positions";
@@ -353,7 +432,9 @@ function positions(){
   return local === null ? (SHARED.positions || []).map(p => ({...p})) : local;
 }
 function pendingEdits(){
-  return localPositions() !== null || localWatch().length > 0;
+  const local = localLists();
+  return localPositions() !== null ||
+         (local !== null && !sameLists(local, sharedLists()));
 }
 function setPositions(ps){
   try {
@@ -455,27 +536,98 @@ function sortRows(rows){
   });
 }
 
+// A list column, only in the watchlist view: a native select so it works
+// the same under a thumb as under a mouse.
+function listCell(r){
+  const ls = lists(), at = listOf(r.item_id);
+  const opts = ls.map((l, n) =>
+    `<option value="${n}"${n === at ? " selected" : ""}>${esc(l.name)}</option>`
+  ).join("");
+  return `<select class="movesel" data-id="${r.item_id}">${opts}</select>`;
+}
+
+function listTabs(){
+  const ls = lists(), at = activeIndex();
+  const chips = ls.map((l, n) => `<button class="chip${n === at ? " on" : ""}"
+    data-list="${n}">${esc(l.name)} <span class="n">${l.items.length}</span>
+    </button>`).join("");
+  return `<div class="tabs">${chips}
+    <button class="chip add" id="list-add" title="New list">+</button>
+    ${ls.length > 1 ? `<button class="chip" id="list-del"
+      title="Delete this list">Delete</button>` : ""}
+    <button class="chip" id="list-ren" title="Rename this list">Rename</button>
+  </div>`;
+}
+
 function renderWatch(){
-  const ids = watchlist();
-  if (!ids.length){
-    $("#v-watch").innerHTML =
-      '<div class="empty">Your watchlist is empty.<br><br>' +
-      'Search for an item above and add it.<br>' +
-      'The list lives in this browser, so each device keeps its own.</div>';
-    return;
-  }
+  const ls = lists(), at = activeIndex();
+  const ids = ls[at].items;
   const rows = sortRows(ids.map(id => BY_ID.get(id)).filter(Boolean));
   const missing = ids.length - rows.length;
-  $("#v-watch").innerHTML = `<div class="panel">${table(rows, COLS)}` +
-    (missing ? `<div class="sub" style="margin-top:10px">${missing} watched
-      item(s) are not listed in the latest snapshot.</div>` : "") +
+  const cols = ls.length > 1 ? [...COLS, {k:"list", label:"List",
+                                          cell:listCell, sm:false}] : COLS;
+  const body = ids.length
+    ? table(rows, cols) +
+      (missing ? `<div class="sub" style="margin-top:10px">${missing} item(s)
+        on this list are not in the latest snapshot.</div>` : "")
+    : `<div class="empty">${esc(ls[at].name)} is empty.<br><br>
+       Search for an item above and add it, or move one here from another
+       list.</div>`;
+
+  $("#v-watch").innerHTML = `<div class="panel">${listTabs()}${body}` +
     pendingBlock() +
     `<button class="act" id="tsm" style="margin-top:12px">TSM export</button>
      <div id="tsmbox"></div></div>`;
+
   wire($("#v-watch"), rows, renderWatch);
   $("#tsm").onclick = () => tsmExport(ids);
-
+  wireLists();
   wirePending();
+}
+
+function wireLists(){
+  $("#v-watch").querySelectorAll("button[data-list]").forEach(b => {
+    b.onclick = () => { setActiveIndex(+b.dataset.list); renderWatch(); };
+  });
+  // The row underneath opens the item, which is not what a move means.
+  $("#v-watch").querySelectorAll("select.movesel").forEach(sel => {
+    sel.onclick = e => e.stopPropagation();
+    sel.onchange = e => {
+      e.stopPropagation();
+      moveItem(+sel.dataset.id, +sel.value);
+      renderWatch();
+    };
+  });
+  const add = $("#list-add");
+  if (add) add.onclick = () => {
+    const name = (prompt("Name for the new list") || "").trim();
+    if (!name) return;
+    const ls = lists();
+    ls.push({name, items: []});
+    setLists(ls);
+    setActiveIndex(ls.length - 1);
+    renderWatch();
+  };
+  const ren = $("#list-ren");
+  if (ren) ren.onclick = () => {
+    const ls = lists(), at = activeIndex();
+    const name = (prompt("Rename list", ls[at].name) || "").trim();
+    if (!name) return;
+    ls[at].name = name;
+    setLists(ls);
+    renderWatch();
+  };
+  const del = $("#list-del");
+  if (del) del.onclick = () => {
+    const ls = lists(), at = activeIndex();
+    if (ls[at].items.length &&
+        !confirm(`Delete "${ls[at].name}" and stop watching its `
+                 + `${ls[at].items.length} item(s)?`)) return;
+    ls.splice(at, 1);
+    setLists(ls);
+    setActiveIndex(Math.max(0, at - 1));
+    renderWatch();
+  };
 }
 
 // TSM takes a pasted list of item ids in its in-game group import; the old
@@ -831,7 +983,7 @@ function pendingBlock(){
 }
 
 function pendingPayload(){
-  return JSON.stringify({watch: watchlist(), positions: positions()});
+  return JSON.stringify({lists: lists(), positions: positions()});
 }
 
 function wirePending(){
@@ -919,6 +1071,13 @@ function toggleTheme(){
     ? "dark" : "light";
   try { localStorage.setItem("theme", next); } catch (e) { /* private mode */ }
   applyTheme(next);
+}
+
+// List names are typed by hand and go straight into innerHTML.
+function esc(t){
+  return String(t).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
 }
 
 function stripTags(html){
