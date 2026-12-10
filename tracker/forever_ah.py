@@ -31,6 +31,7 @@ Stdlib only. No pip install.
 import argparse
 import base64
 import gzip
+from email.utils import parsedate_to_datetime
 import http.client
 import io
 import json
@@ -1005,12 +1006,16 @@ def latest_snapshot(conn, house_id=None):
     otherwise compare today's price in one market against yesterday's in
     another and report the difference as a price move.
     """
+    # id breaks the tie: taken_at has one-second resolution, so two
+    # snapshots stored in the same second are otherwise ordered arbitrarily
+    # and "latest" can return the older one.
     if house_id is None:
         return conn.execute(
-            "SELECT * FROM snapshots ORDER BY taken_at DESC LIMIT 1").fetchone()
+            "SELECT * FROM snapshots ORDER BY taken_at DESC, id DESC "
+            "LIMIT 1").fetchone()
     return conn.execute(
-        "SELECT * FROM snapshots WHERE house_id = ? ORDER BY taken_at DESC "
-        "LIMIT 1", (house_id,)).fetchone()
+        "SELECT * FROM snapshots WHERE house_id = ? "
+        "ORDER BY taken_at DESC, id DESC LIMIT 1", (house_id,)).fetchone()
 
 
 def price_at(conn, item_id, before_ts, house_id=None):
@@ -1025,6 +1030,21 @@ def price_at(conn, item_id, before_ts, house_id=None):
         params.append(house_id)
     return conn.execute(sql + " ORDER BY s.taken_at DESC LIMIT 1",
                         params).fetchone()
+
+
+def published_at(last_modified):
+    """When Blizzard published the house, as an epoch.
+
+    The pull time only says when we asked. For "how stale is this price",
+    the Last-Modified header is the honest number: our polling adds up to a
+    quarter of an hour on top of it.
+    """
+    if not last_modified:
+        return None
+    try:
+        return int(parsedate_to_datetime(last_modified).timestamp())
+    except (TypeError, ValueError):
+        return None
 
 
 def depth_payload(rows):
@@ -1720,6 +1740,7 @@ def export_site(conn, out_dir, history_days=120):
 
     write(os.path.join(out_dir, "meta.json"), {
         "taken_at": snap["taken_at"],
+        "published_at": published_at(snap["last_modified"]),
         "house_id": snap["house_id"],
         "region": snap["region"],
         "item_count": snap["item_count"],

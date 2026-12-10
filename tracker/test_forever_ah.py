@@ -1100,6 +1100,49 @@ with tempfile.TemporaryDirectory() as tmp:
     conn.close()
 
 
+# ------------------------------------------------------------------------------
+# when Blizzard published the house, as opposed to when we asked
+# ------------------------------------------------------------------------------
+
+check("an HTTP date parses to an epoch",
+      fa.published_at("Thu, 10 Dec 2026 14:17:51 GMT"), 1796912271)
+check("no header means no publish time", fa.published_at(None), None)
+check("an empty header too", fa.published_at(""), None)
+check("an unparseable header is not fatal",
+      fa.published_at("sometime last Tuesday"), None)
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "pub.sqlite3"))
+
+    def _rows(price):
+        return [{"item_id": i, "min_unit_price": price, "market_price": price,
+                 "median_price": price, "quantity": 5, "listings": 1,
+                 "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                 "tl_very_long": 0, "depth": [(price, 5, 5)],
+                 "auction_ids": []} for i in (1, 2)]
+
+    fa.store_snapshot(conn, 110, "eu", _rows(100),
+                      "Thu, 10 Dec 2026 14:17:51 GMT")
+    conn.commit()
+    site = os.path.join(tmp, "site")
+    fa.export_site(conn, site, history_days=7)
+    import json as _json
+    meta = _json.load(open(os.path.join(site, "meta.json")))
+    check("meta carries the publish time", meta["published_at"], 1796912271)
+    check("and still carries the pull time",
+          isinstance(meta["taken_at"], int), True)
+
+    # Two snapshots in the same second: latest must be the newer one, or the
+    # header would show a publish time the current prices never had.
+    fa.store_snapshot(conn, 110, "eu", _rows(222), None)
+    conn.commit()
+    fa.export_site(conn, site, history_days=7)
+    meta = _json.load(open(os.path.join(site, "meta.json")))
+    check("the newest snapshot wins a same-second tie",
+          meta["published_at"], None)
+    conn.close()
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

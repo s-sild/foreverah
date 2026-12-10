@@ -511,12 +511,21 @@ async function load(){
   const raw = await getJSON("data/latest.json");
   LATEST = raw.items.map(expand);
   BY_ID = new Map(LATEST.map(r => [r.item_id, r]));
-  // Freshness first: this line is truncated from the right when the header
-  // is tight, and how old the data is matters more than the house number.
-  $("#meta").textContent =
-    `${ago(META.taken_at)} \u00b7 ${fmtNum(META.item_count)} items \u00b7 ` +
+  // Age of the prices, not of our pull. Blizzard republishes the house
+  // roughly hourly and we poll every fifteen minutes, so the two differ by
+  // up to a quarter of an hour and only the first one answers "how stale is
+  // this number". Freshness leads because this line truncates from the
+  // right when the header is tight.
+  const fresh = META.published_at || META.taken_at;
+  const m = $("#meta");
+  m.textContent =
+    `${ago(fresh)} \u00b7 ${fmtNum(META.item_count)} items \u00b7 ` +
     `${META.snapshots} snapshots \u00b7 house ${META.house_id} ` +
     `\u00b7 ${META.region.toUpperCase()}`;
+  m.title = META.published_at
+    ? `AH published ${stamp(META.published_at)}\n`
+      + `pulled ${stamp(META.taken_at)}`
+    : `pulled ${stamp(META.taken_at)} (no publish time in this snapshot)`;
 }
 
 function table(rows, cols){
@@ -1095,6 +1104,11 @@ function esc(t){
   return String(t).replace(/[&<>"']/g, c => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
   }[c]));
+}
+
+function stamp(epoch){
+  return new Date(epoch * 1000).toLocaleString([], {
+    dateStyle: "medium", timeStyle: "short"});
 }
 
 function stripTags(html){
