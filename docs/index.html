@@ -330,8 +330,17 @@ function sharedLists(){
   return [{name: "Main", items: (SHARED.watch || []).slice()}];
 }
 function localLists(){
-  try { return JSON.parse(localStorage.getItem(WATCH_KEY)); }
+  let v;
+  try { v = JSON.parse(localStorage.getItem(WATCH_KEY)); }
   catch (e) { return null; }
+  if (!Array.isArray(v) || !v.length) return null;
+  // Browsers that used this before named lists existed hold a flat array of
+  // ids. Reading that as {name, items} threw inside load(), and the page
+  // reported "no data published yet" on perfectly good data.
+  if (typeof v[0] === "number") return [{name: "Main", items: v}];
+  if (typeof v[0] !== "object" || v[0] === null ||
+      !Array.isArray(v[0].items)) return null;
+  return v;
 }
 function lists(){
   const local = localLists();
@@ -1403,12 +1412,29 @@ load().then(() => {
     $("#v-watch").prepend(n);
   }
 }).catch(err => {
-  $("#meta").textContent = "no data";
-  $("#v-watch").innerHTML =
-    '<div class="empty">No data published yet.<br><br>' +
-    'The workflow builds it on each pull. ' +
-    'Check the Actions tab for the latest run.</div>';
   console.error(err);
+  // Tell the two apart. A failed fetch means nothing is published; anything
+  // else is this page being broken, and saying "no data" sent exactly the
+  // wrong person looking in exactly the wrong place.
+  const noData = err instanceof TypeError ||
+                 /fetch|network|404|HTTP/i.test(String(err && err.message));
+  $("#meta").textContent = noData ? "no data" : "page error";
+  $("#v-watch").innerHTML = noData
+    ? '<div class="empty">No data published yet.<br><br>' +
+      'The workflow builds it on each pull. ' +
+      'Check the Actions tab for the latest run.</div>'
+    : '<div class="empty">This page hit an error, but your data is fine.' +
+      '<br><br>' + esc(String(err && err.message || err)) +
+      '<br><br><button class="act" id="hard-reset">Clear local edits and ' +
+      'reload</button></div>';
+  const btn = document.getElementById("hard-reset");
+  if (btn) btn.onclick = () => {
+    try {
+      localStorage.removeItem(WATCH_KEY);
+      localStorage.removeItem(POS_KEY);
+    } catch (e) {}
+    location.reload();
+  };
 });
 (() => { if ($("#v-watch").classList.contains("on")) renderWatch(); }, 60000);
 </script>
