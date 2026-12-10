@@ -335,9 +335,17 @@ function localLists(){
   catch (e) { return null; }
   if (!Array.isArray(v) || !v.length) return null;
   // Browsers that used this before named lists existed hold a flat array of
-  // ids. Reading that as {name, items} threw inside load(), and the page
-  // reported "no data published yet" on perfectly good data.
-  if (typeof v[0] === "number") return [{name: "Main", items: v}];
+  // ids. That array was an overlay of local ADDITIONS on top of the shared
+  // list, not a replacement for it, so it has to be merged into the shared
+  // lists. Returning it as a list of its own hid everything published.
+  if (typeof v[0] === "number"){
+    const ls = sharedLists();
+    const known = [];
+    for (const l of ls) for (const id of l.items) known.push(id);
+    const extra = v.filter(id => !known.includes(id));
+    ls[0].items.push(...extra);
+    return ls;
+  }
   if (typeof v[0] !== "object" || v[0] === null ||
       !Array.isArray(v[0].items)) return null;
   return v;
