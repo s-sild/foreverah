@@ -130,6 +130,7 @@ td.nowrap{white-space:nowrap}
 #prof-pick{background:var(--panel2);border:1px solid var(--line);
   color:var(--fg);border-radius:var(--r-pill);padding:6px 13px;
   font-size:13px;font-family:inherit}
+tr.click{cursor:pointer}
 .nochart{color:var(--faint);font-size:12px;padding:48px 12px;text-align:center}
 .mg{border-top:1px solid var(--line);padding:12px 0}
 .mg:first-of-type{border-top:none;padding-top:0}
@@ -222,6 +223,7 @@ td.nowrap{white-space:nowrap}
 #prof-pick{background:var(--panel2);border:1px solid var(--line);
   color:var(--fg);border-radius:var(--r-pill);padding:6px 13px;
   font-size:13px;font-family:inherit}
+tr.click{cursor:pointer}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 </style>
 </head>
@@ -238,6 +240,7 @@ td.nowrap{white-space:nowrap}
       <button data-v="movers">Movers</button>
       <button data-v="margins">Margins</button>
       <button data-v="pos">Positions</button>
+      <button data-v="recipes">Recipes</button>
       <button data-v="prof">Professions</button>
     </nav>
     <div style="position:relative">
@@ -255,6 +258,7 @@ td.nowrap{white-space:nowrap}
   <div class="view" id="v-movers"></div>
   <div class="view" id="v-margins"></div>
   <div class="view" id="v-pos"></div>
+  <div class="view" id="v-recipes"></div>
   <div class="view" id="v-prof"></div>
   <div class="view" id="v-item"></div>
 </main>
@@ -1382,6 +1386,71 @@ async function showItem(itemId){
   }
 }
 
+// -------------------------------------------------------------------- recipes
+let BOOKS = null;
+
+async function renderRecipes(){
+  const box = $("#v-recipes");
+  if (BOOKS === null){
+    box.innerHTML = '<div class="empty">Loading\u2026</div>';
+    try { BOOKS = await getJSON("data/recipebook.json"); }
+    catch (e) { BOOKS = []; }
+  }
+  if (!BOOKS.length){
+    box.innerHTML = '<div class="empty">No recipes published yet.</div>';
+    return;
+  }
+  box.innerHTML = BOOKS.map(bookCard).join("");
+  for (const b of BOOKS) for (const r of b.recipes){
+    const el = document.getElementById(`rec-${r.name.replace(/\W/g, "")}`);
+    if (el && r.id) el.onclick = () => showItem(r.id);
+  }
+}
+
+function bookCard(b){
+  const rows = b.recipes.map(r => {
+    const mats = r.reagents.map(g =>
+      `${fmtNum(g.qty)}\u00d7 ${esc(g.name)}` +
+      (g.via === "vendor" ? ' <span class="viatag">vendor</span>' : "") +
+      (g.cost === null ? ' <span class="down">unpriced</span>' : "")
+    ).join("<br>");
+    const cls = r.profit === null ? "" : (r.profit > 0 ? "up" : "down");
+    return `<tr id="rec-${r.name.replace(/\W/g, "")}" class="click">
+      <td>${esc(r.name)}${r.confidence !== "sourced"
+        ? ` <span class="pill" title="${esc(r.note || "")}">check</span>` : ""}
+        <div class="sub">skill ${r.skill}${r.note && r.confidence === "sourced"
+          ? " \u00b7 " + esc(r.note) : ""}</div></td>
+      <td class="mats">${mats}</td>
+      <td class="num">${money(r.cost)}</td>
+      <td class="num">${money(r.sells)}</td>
+      <td class="num">${money(r.net)}</td>
+      <td class="num ${cls}">${money(r.profit)}</td>
+      <td class="num ${cls}">${r.margin === null ? "\u2013" : r.margin + "%"}</td>
+      <td class="num">${fmtNum(r.listed)}</td>
+    </tr>`;
+  }).join("");
+  const src = b.source || {};
+  return `<div class="panel">
+    <h2>${esc(b.profession)}</h2>
+    <table><thead><tr>
+      <th>Recipe</th><th>Reagents</th><th class="num">Cost</th>
+      <th class="num">Sells for</th>
+      <th class="num" title="After the auction house cut">After cut</th>
+      <th class="num">Profit</th><th class="num">Margin</th>
+      <th class="num">Listed</th>
+    </tr></thead><tbody>${rows}</tbody></table>
+    <div class="sub" style="margin-top:12px">Priced at this house, now, and
+      sorted by profit. Sale price is the cheapest buyout, so it is what you
+      get by undercutting rather than what the market will bear; After cut
+      takes off the ${Math.round(b.ah_cut * 100)}% the auction house keeps.
+      Listed is how many are already up \u2014 a fat margin on a crowded book
+      is a queue, not a trade. From
+      <a href="${esc(src.url || "#")}" target="_blank" rel="noopener"
+        >${esc(src.primary || "source")}</a>, read ${esc(src.read || "")}.
+      ${esc(src.note || "")}</div>
+  </div>`;
+}
+
 // ---------------------------------------------------------------- professions
 let PROFS = null;
 let PROF_AT = 0;
@@ -1527,6 +1596,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.v === "watch") renderWatch();
     if (b.dataset.v === "pos") renderPositions();
     if (b.dataset.v === "prof") renderProfessions();
+    if (b.dataset.v === "recipes") renderRecipes();
   };
 });
 

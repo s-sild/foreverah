@@ -1,0 +1,64 @@
+{
+  "_comment": "Popular Alchemy recipes, priced against the current book. Reagents are named, never given as item ids, and resolved against Blizzard's own item table at export. A third element \"vendor\" marks a reagent a vendor actually stocks; without it the reagent is priced from the auction house. Blizzard's purchase_price is NOT evidence of vendor availability.",
+  "profession": "Alchemy",
+  "source": {
+    "primary": "Forever recipe listings, cross-checked against the 11 December hotfix notes",
+    "url": "https://www.zockify.com/forever/professions/alchemy/recipes/",
+    "read": "2026-12-13",
+    "note": "Quantities are POST the 11 December hotfix, which cut reagent counts on the flasks, Greater Arcane Elixir, Major Mana Potion, Superior Mana Potion and Mighty Rage Potion. Many sites still list the old numbers; where two sources disagreed the post-hotfix figure was taken and the row marked."
+  },
+  "ah_cut": 0.05,
+  "recipes": [
+    { "name": "Major Mana Potion", "skill": 295,
+      "reagents": [["Dreamfoil", 2], ["Icecap", 1], ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop: Darkmaster Gandling (Scholomance) / Vendor: Magnus Frostwake",
+      "confidence": "sourced",
+      "note": "Was 3 Dreamfoil and 2 Icecap before the 11 December hotfix." },
+
+    { "name": "Greater Fire Protection Potion", "skill": 290,
+      "reagents": [["Elemental Fire", 1], ["Dreamfoil", 1], ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop: Blackrock Spire",
+      "confidence": "sourced" },
+
+    { "name": "Greater Nature Protection Potion", "skill": 290,
+      "reagents": [["Elemental Earth", 1], ["Dreamfoil", 1], ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop: Rotting Behemoth / Decaying Horror (Western Plaguelands)",
+      "confidence": "sourced" },
+
+    { "name": "Greater Shadow Protection Potion", "skill": 290,
+      "reagents": [["Shadow Oil", 1], ["Dreamfoil", 1], ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop",
+      "confidence": "sourced" },
+
+    { "name": "Greater Arcane Protection Potion", "skill": 290,
+      "reagents": [["Dream Dust", 1], ["Dreamfoil", 1], ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop",
+      "confidence": "sourced" },
+
+    { "name": "Greater Arcane Elixir", "skill": 285,
+      "reagents": [["Dreamfoil", 2], ["Mountain Silversage", 1], ["Crystal Vial", 1, "vendor"]],
+      "learned": "World drop (level 51-61)",
+      "confidence": "sourced",
+      "note": "Was 3 Dreamfoil before the 11 December hotfix." },
+
+    { "name": "Elixir of the Mongoose", "skill": 280,
+      "reagents": [["Mountain Silversage", 2], ["Plaguebloom", 2], ["Crystal Vial", 1, "vendor"]],
+      "learned": "World drop",
+      "confidence": "partial",
+      "note": "Reagents from a single Forever listing; not in the hotfix notes, so assumed unchanged. Worth confirming in game." },
+
+    { "name": "Flask of Distilled Wisdom", "skill": 300,
+      "reagents": [["Dreamfoil", 20], ["Icecap", 6], ["Black Lotus", 1],
+                   ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop: Balnazzar (Stratholme)",
+      "confidence": "sourced",
+      "note": "Was 30 Dreamfoil and 10 Icecap before the 11 December hotfix." },
+
+    { "name": "Flask of Supreme Power", "skill": 300,
+      "reagents": [["Dreamfoil", 20], ["Mountain Silversage", 6], ["Black Lotus", 1],
+                   ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop: Ras Frostwhisper (Scholomance)",
+      "confidence": "sourced",
+      "note": "Was 30 Dreamfoil and 10 Mountain Silversage before the 11 December hotfix." }
+  ]
+}

@@ -290,11 +290,11 @@
       "reagents": [
         [
           "Sungrass",
-          2
+          1
         ],
         [
           "Blindweed",
-          2
+          1
         ],
         [
           "Crystal Vial",
@@ -303,7 +303,7 @@
         ]
       ],
       "confidence": "partial",
-      "note": "Wowhead's craft count was not readable; 12 is inferred from the ten-point band. Two Forever sources give 2 Sungrass and 2 Blindweed, one gives 1 and 1."
+      "note": "Craft count inferred from the ten-point band. Reagents are the post-11-December figures: the hotfix cut this from 2 Sungrass and 2 Blindweed to 1 and 1, and many guides still list the old numbers."
     },
     {
       "from": 270,

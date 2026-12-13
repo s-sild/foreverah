@@ -1221,6 +1221,59 @@ out = fa.price_profession(kept, by_name, static)
 check("a kept craft returns nothing", out["steps"][0]["back"], 0)
 check("so its net is the full cost", out["steps"][0]["net"], 100)
 
+# ------------------------------------------------------------------------------
+# the recipe book
+# ------------------------------------------------------------------------------
+
+books = fa.load_recipe_books()
+check("the alchemy book loads", [b["profession"] for b in books], ["Alchemy"])
+book = books[0]
+wanted = {"Major Mana Potion", "Greater Fire Protection Potion",
+          "Greater Nature Protection Potion",
+          "Greater Shadow Protection Potion",
+          "Greater Arcane Protection Potion", "Greater Arcane Elixir",
+          "Elixir of the Mongoose", "Flask of Distilled Wisdom",
+          "Flask of Supreme Power"}
+check("it holds the nine asked for",
+      {r["name"] for r in book["recipes"]}, wanted)
+check("only vials are vendor-stocked here",
+      {g[0] for r in book["recipes"] for g in r["reagents"] if len(g) > 2},
+      {"Crystal Vial"})
+check("every recipe names its skill",
+      all(isinstance(r.get("skill"), int) for r in book["recipes"]), True)
+
+by_name = {
+  "dreamfoil": {"item_id": 1, "name": "Dreamfoil", "min": 5000,
+                "quantity": 100, "listings": 5},
+  "icecap": {"item_id": 2, "name": "Icecap", "min": 2000, "quantity": 50,
+             "listings": 3},
+  "crystal vial": {"item_id": 3, "name": "Crystal Vial", "min": 5000,
+                   "quantity": 9, "listings": 1},
+  "major mana potion": {"item_id": 4, "name": "Major Mana Potion",
+                        "min": 20000, "quantity": 70, "listings": 7},
+}
+static = {1: {"purchase_price": 100}, 2: {"purchase_price": 0},
+          3: {"purchase_price": 300}, 4: {"purchase_price": 0}}
+one = {"profession": "T", "ah_cut": 0.05, "recipes": [
+    {"name": "Major Mana Potion", "skill": 295,
+     "reagents": [["Dreamfoil", 2], ["Icecap", 1],
+                  ["Crystal Vial", 1, "vendor"]]}]}
+got = fa.price_recipe_book(one, by_name, static)["recipes"][0]
+check("reagents cost market, vials cost vendor",
+      got["cost"], 2 * 5000 + 2000 + 300)
+check("the herb ignores its cheaper catalogue price",
+      [g["via"] for g in got["reagents"]], ["ah", "ah", "vendor"])
+check("revenue is net of the auction house cut", got["net"], 19000)
+check("profit is that less cost", got["profit"], 19000 - 12300)
+check("margin is profit over cost", got["margin"], 54.5)
+
+# A reagent nobody is selling must not read as a cheap craft.
+del by_name["icecap"]
+got = fa.price_recipe_book(one, by_name, static)["recipes"][0]
+check("an unpriced reagent voids the cost", got["cost"], None)
+check("and the profit", got["profit"], None)
+check("and is named", got["unpriced"], ["Icecap"])
+
 
 print(f"{checks} checks run")
 if failures:

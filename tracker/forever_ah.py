@@ -1191,6 +1191,78 @@ def price_profession(plan, by_name, static_by_id):
     }
 
 
+RECIPE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          "recipes")
+
+
+def load_recipe_books(directory=RECIPE_DIR):
+    books = []
+    if not os.path.isdir(directory):
+        return books
+    for name in sorted(os.listdir(directory)):
+        if name.endswith(".json"):
+            with open(os.path.join(directory, name), encoding="utf-8") as fh:
+                books.append(json.load(fh))
+    return books
+
+
+def price_recipe_book(book, by_name, static_by_id):
+    """Cost and sale price for each recipe, at this house, right now.
+
+    Revenue is net of the auction house's cut, because the gross figure
+    flatters every craft by the same 5% and nobody ever receives it.
+    """
+    cut = book.get("ah_cut", 0.05)
+    out = []
+    for r in book.get("recipes", []):
+        reagents, missing, cost = [], [], 0
+        for entry in r["reagents"]:
+            name, qty = entry[0], entry[1]
+            stocked = len(entry) > 2 and entry[2] == "vendor"
+            row = by_name.get(name.lower())
+            ah = row["min"] if row else None
+            static = static_by_id.get(row["item_id"]) if row else None
+            vendor = ((static["purchase_price"] or 0) if static else 0) if stocked else 0
+            if vendor and ah:
+                unit, via = (vendor, "vendor") if vendor < ah else (ah, "ah")
+            elif vendor:
+                unit, via = vendor, "vendor"
+            elif ah:
+                unit, via = ah, "ah"
+            else:
+                unit, via = None, None
+                missing.append(name)
+            reagents.append({"name": name, "qty": qty, "unit": unit,
+                             "cost": None if unit is None else unit * qty,
+                             "via": via,
+                             "id": row["item_id"] if row else None})
+            if unit is not None:
+                cost += unit * qty
+
+        made = by_name.get(r["name"].lower())
+        gross = made["min"] if made else None
+        net = None if gross is None else int(round(gross * (1 - cut)))
+        profit = None if (net is None or missing) else net - cost
+        out.append({
+            "name": r["name"], "skill": r.get("skill"),
+            "learned": r.get("learned"), "note": r.get("note"),
+            "confidence": r.get("confidence", "sourced"),
+            "reagents": reagents,
+            "cost": None if missing else cost,
+            "unpriced": sorted(set(missing)),
+            "id": made["item_id"] if made else None,
+            "sells": gross, "net": net, "profit": profit,
+            "margin": None if not profit or not cost else
+                      round(100 * profit / cost, 1),
+            "listed": made["quantity"] if made else None,
+            "listings": made["listings"] if made else None,
+        })
+    # Most profitable first; anything unpriced sinks to the bottom.
+    out.sort(key=lambda r: (r["profit"] is None, -(r["profit"] or 0)))
+    return {"profession": book.get("profession", "Unknown"),
+            "source": book.get("source"), "ah_cut": cut, "recipes": out}
+
+
 def vendor_floor(row):
     """Is this listed below what a vendor pays for it?
 
@@ -1815,6 +1887,8 @@ def export_site(conn, out_dir, history_days=120):
     professions = [price_profession(p, by_name, static)
                    for p in load_professions()]
     write(os.path.join(out_dir, "professions.json"), professions)
+    write(os.path.join(out_dir, "recipebook.json"),
+          [price_recipe_book(b, by_name, static) for b in load_recipe_books()])
 
     written = 0
     for item_id in sorted(keep):
