@@ -123,6 +123,13 @@ tr.tail td{border-top:1px solid var(--line)}
 select.movesel{background:var(--panel2);border:1px solid var(--line);
   color:var(--dim);border-radius:var(--r-sm);font-size:11px;padding:3px 6px;
   font-family:inherit;max-width:130px}
+.viatag{font-size:10px;color:var(--faint);border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:0 6px;margin-left:3px}
+td.mats{font-size:11px;color:var(--dim);line-height:1.7}
+td.nowrap{white-space:nowrap}
+#prof-pick{background:var(--panel2);border:1px solid var(--line);
+  color:var(--fg);border-radius:var(--r-pill);padding:6px 13px;
+  font-size:13px;font-family:inherit}
 .nochart{color:var(--faint);font-size:12px;padding:48px 12px;text-align:center}
 .mg{border-top:1px solid var(--line);padding:12px 0}
 .mg:first-of-type{border-top:none;padding-top:0}
@@ -208,6 +215,13 @@ tr.tail td{border-top:1px solid var(--line)}
 select.movesel{background:var(--panel2);border:1px solid var(--line);
   color:var(--dim);border-radius:var(--r-sm);font-size:11px;padding:3px 6px;
   font-family:inherit;max-width:130px}
+.viatag{font-size:10px;color:var(--faint);border:1px solid var(--line);
+  border-radius:var(--r-pill);padding:0 6px;margin-left:3px}
+td.mats{font-size:11px;color:var(--dim);line-height:1.7}
+td.nowrap{white-space:nowrap}
+#prof-pick{background:var(--panel2);border:1px solid var(--line);
+  color:var(--fg);border-radius:var(--r-pill);padding:6px 13px;
+  font-size:13px;font-family:inherit}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 </style>
 </head>
@@ -224,6 +238,7 @@ select.movesel{background:var(--panel2);border:1px solid var(--line);
       <button data-v="movers">Movers</button>
       <button data-v="margins">Margins</button>
       <button data-v="pos">Positions</button>
+      <button data-v="prof">Professions</button>
     </nav>
     <div style="position:relative">
       <input type="search" id="find" placeholder="Find an item…" autocomplete="off">
@@ -240,6 +255,7 @@ select.movesel{background:var(--panel2);border:1px solid var(--line);
   <div class="view" id="v-movers"></div>
   <div class="view" id="v-margins"></div>
   <div class="view" id="v-pos"></div>
+  <div class="view" id="v-prof"></div>
   <div class="view" id="v-item"></div>
 </main>
 
@@ -1366,6 +1382,136 @@ async function showItem(itemId){
   }
 }
 
+// ---------------------------------------------------------------- professions
+let PROFS = null;
+let PROF_AT = 0;
+let profChart = null;
+
+async function renderProfessions(){
+  const box = $("#v-prof");
+  if (PROFS === null){
+    box.innerHTML = '<div class="empty">Loading…</div>';
+    try { PROFS = await getJSON("data/professions.json"); }
+    catch (e) { PROFS = []; }
+  }
+  if (!PROFS.length){
+    box.innerHTML = '<div class="empty">No profession plans published yet.' +
+      '<br><br>They are built on each pull from the files in ' +
+      'tracker/professions.</div>';
+    return;
+  }
+  const p = PROFS[Math.min(PROF_AT, PROFS.length - 1)];
+  const src = p.source || {};
+
+  // Cost is what you spend on reagents; back is what the crafts sell for.
+  // Net is the one that matters: levelling a profession is not a purchase,
+  // it is a purchase minus a sale, and the sale is usually most of it.
+  const rows = p.steps.map(st => {
+    const mats = st.reagents.map(r =>
+      `${fmtNum(r.qty)}\u00d7 ${esc(r.name)}` +
+      (r.via === "vendor" ? ' <span class="viatag">vendor</span>' : "") +
+      (r.cost === null ? ' <span class="down">unpriced</span>' : "")
+    ).join("<br>");
+    const netCls = st.net === null ? "" : (st.net <= 0 ? "up" : "down");
+    return `<tr>
+      <td class="nowrap">${st.from}\u2013${st.to}</td>
+      <td>${esc(st.recipe)}${st.confidence !== "sourced"
+        ? ` <span class="pill" title="${esc(st.note || "")}">check</span>` : ""}
+        ${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</td>
+      <td class="num">${fmtNum(st.crafts)}</td>
+      <td class="mats">${mats}</td>
+      <td class="num">${money(st.cost)}</td>
+      <td class="num">${st.keep ? '<span class="sub">kept</span>'
+                                : money(st.back)}</td>
+      <td class="num ${netCls}">${money(st.net)}</td>
+    </tr>`;
+  }).join("");
+
+  const pick = PROFS.length > 1
+    ? `<select id="prof-pick">${PROFS.map((x, n) =>
+        `<option value="${n}"${n === PROF_AT ? " selected" : ""}>${
+          esc(x.profession)}</option>`).join("")}</select>`
+    : `<select id="prof-pick"><option>${esc(p.profession)}</option></select>`;
+
+  box.innerHTML = `<div class="panel">
+    <div class="tabs">${pick}</div>
+    <div class="stat">
+      <div><span>Reagents</span><b>${money(p.total_cost)}</b></div>
+      <div><span>Crafts sell for</span><b>${money(p.total_back)}</b></div>
+      <div><span>Net to 300</span><b class="${
+        p.total_net <= 0 ? "up" : "down"}">${money(p.total_net)}</b></div>
+      <div><span>Steps</span><b>${p.steps.length}</b></div>
+      <div><span>Crafts</span><b>${fmtNum(
+        p.steps.reduce((a, s) => a + s.crafts, 0))}</b></div>
+    </div>
+    ${p.unpriced.length ? `<div class="warn">Not currently listed, so left
+      out of the totals: ${p.unpriced.map(esc).join(", ")}. Those steps show
+      no cost rather than a cheap one.</div>` : ""}
+    <div class="chartwrap" style="height:220px;margin-top:16px">
+      <canvas id="profchart"></canvas></div>
+    <div class="sub" style="margin-top:6px">Cumulative net cost as skill
+      climbs. Above the line you are out of pocket; below it the crafts have
+      paid for themselves.</div>
+    <table style="margin-top:16px"><thead><tr>
+      <th>Skill</th><th>Craft</th><th class="num">\u00d7</th><th>Reagents</th>
+      <th class="num">Reagents cost</th><th class="num">Sells for</th>
+      <th class="num">Net</th>
+    </tr></thead><tbody>${rows}</tbody></table>
+    <div class="sub" style="margin-top:12px">
+      Priced at this house, now. Reagents are matched by name against
+      Blizzard's item data, and a vial is costed at the vendor price where
+      that beats the auction house. Path from
+      <a href="${esc(src.url || "#")}" target="_blank" rel="noopener"
+        >${esc(src.primary || "source")}</a>, read ${esc(src.read || "")}.
+      Rows marked <span class="pill">check</span> were not fully readable
+      there \u2014 hover for what is uncertain.
+    </div>
+  </div>`;
+
+  const sel = $("#prof-pick");
+  if (sel) sel.onchange = () => { PROF_AT = +sel.value; renderProfessions(); };
+  drawProfChart(p);
+}
+
+function drawProfChart(p){
+  if (typeof Chart === "undefined") return;
+  if (profChart){ profChart.destroy(); profChart = null; }
+  let run = 0;
+  const pts = [{x: p.steps[0].from, y: 0}];
+  for (const st of p.steps){
+    run += (st.net === null ? 0 : st.net);
+    pts.push({x: st.to, y: run / 10000});
+  }
+  profChart = new Chart($("#profchart"), {
+    type: "line",
+    data: {datasets: [{
+      data: pts, borderColor: css("--accent"), borderWidth: 2,
+      pointRadius: 0, tension: 0.1, fill: false,
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend: {display: false}, tooltip: {callbacks: {
+        label: c => `skill ${c.parsed.x}: ` +
+                    stripTags(money(Math.round(c.parsed.y * 10000))),
+      }}},
+      scales: {
+        // Skill is an integer. Letting Chart.js choose gave ticks at 50.8
+        // and 100.7, which are not levels anything can be at.
+        x: {type: "linear", min: 0, max: 300,
+            grid: {color: css("--grid")},
+            afterBuildTicks: sc => {
+              sc.ticks = [0, 50, 100, 150, 200, 250, 300].map(v => ({value: v}));
+            },
+            ticks: {color: css("--tick"), font: {size: 10},
+                    autoSkip: false, callback: v => v}},
+        y: {grid: {color: css("--grid")},
+            ticks: {color: css("--tick"), font: {size: 10},
+                    callback: v => stripTags(money(Math.round(v * 10000), true))}},
+      },
+    },
+  });
+}
+
 function show(v){
   document.querySelectorAll(".view").forEach(e => e.classList.remove("on"));
   $("#v-" + v).classList.add("on");
@@ -1380,6 +1526,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.v === "margins") renderMargins();
     if (b.dataset.v === "watch") renderWatch();
     if (b.dataset.v === "pos") renderPositions();
+    if (b.dataset.v === "prof") renderProfessions();
   };
 });
 

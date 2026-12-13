@@ -1142,6 +1142,57 @@ with tempfile.TemporaryDirectory() as tmp:
           meta["published_at"], None)
     conn.close()
 
+# ------------------------------------------------------------------------------
+# profession levelling plans
+# ------------------------------------------------------------------------------
+
+plans = fa.load_professions()
+check("the alchemy plan loads", [p["profession"] for p in plans], ["Alchemy"])
+alch = plans[0]
+check("it names its source", bool(alch["source"]["url"]), True)
+check("every step has a band, a count and reagents",
+      all(st["to"] > st["from"] and st["crafts"] > 0 and st["reagents"]
+          for st in alch["steps"]), True)
+check("the bands are contiguous from 1 to 300",
+      [alch["steps"][0]["from"], alch["steps"][-1]["to"]], [1, 300])
+check("no band skips or overlaps",
+      all(a["to"] == b["from"]
+          for a, b in zip(alch["steps"], alch["steps"][1:])), True)
+
+# Pricing: one reagent listed, one absent. The absent one must make the step
+# unpriced rather than silently cheap.
+rowA = {"item_id": 1, "name": "Silverleaf", "min": 100, "quantity": 50}
+rowB = {"item_id": 2, "name": "Elixir of Minor Force", "min": 400,
+        "quantity": 10}
+by_name = {"silverleaf": rowA, "elixir of minor force": rowB}
+static = {1: {"purchase_price": 0}, 2: {"purchase_price": 0}}
+plan = {"profession": "T", "steps": [
+    {"from": 1, "to": 12, "recipe": "Elixir of Minor Force", "crafts": 10,
+     "reagents": [["Silverleaf", 1], ["Empty Vial", 1]]}]}
+out = fa.price_profession(plan, by_name, static)
+check("a missing reagent leaves the step unpriced",
+      out["steps"][0]["cost"], None)
+check("and is named", out["unpriced"], ["Empty Vial"])
+check("the output is still valued", out["steps"][0]["back"], 4000)
+
+by_name["empty vial"] = {"item_id": 3, "name": "Empty Vial", "min": 500,
+                         "quantity": 99}
+static[3] = {"purchase_price": 200}
+out = fa.price_profession(plan, by_name, static)
+check("the vendor price wins when it is cheaper",
+      [r["via"] for r in out["steps"][0]["reagents"]], ["ah", "vendor"])
+check("cost uses the cheaper source", out["steps"][0]["cost"], 10 * 100 + 10 * 200)
+check("net is cost less what the crafts fetch",
+      out["steps"][0]["net"], 3000 - 4000)
+check("nothing is unpriced now", out["unpriced"], [])
+
+kept = {"profession": "T", "steps": [
+    {"from": 1, "to": 2, "recipe": "Elixir of Minor Force", "crafts": 1,
+     "keep": "transmutes need it", "reagents": [["Silverleaf", 1]]}]}
+out = fa.price_profession(kept, by_name, static)
+check("a kept craft returns nothing", out["steps"][0]["back"], 0)
+check("so its net is the full cost", out["steps"][0]["net"], 100)
+
 
 print(f"{checks} checks run")
 if failures:

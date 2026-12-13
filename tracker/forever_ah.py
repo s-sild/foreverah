@@ -1091,6 +1091,96 @@ def watched_ids(user):
     return seen
 
 
+PROFESSION_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "professions")
+
+
+def load_professions(directory=PROFESSION_DIR):
+    """Every profession plan on disk, newest-named first."""
+    out = []
+    if not os.path.isdir(directory):
+        return out
+    for name in sorted(os.listdir(directory)):
+        if not name.endswith(".json"):
+            continue
+        with open(os.path.join(directory, name), encoding="utf-8") as fh:
+            out.append(json.load(fh))
+    return out
+
+
+def price_profession(plan, by_name, static_by_id):
+    """Cost each step of a levelling plan against the current market.
+
+    Reagents are named rather than numbered in the plan file, so a wrong item
+    id cannot get in that way; a name that does not resolve is reported as
+    unpriced instead of being quietly treated as free. A vial is cheaper from
+    a vendor than from the auction house, so where Blizzard lists a catalogue
+    price the cheaper of the two is used and the step says which.
+    """
+    def price(name, qty):
+        row = by_name.get(name.lower())
+        ah = row["min"] if row else None
+        static = static_by_id.get(row["item_id"]) if row else None
+        vendor = (static["purchase_price"] or 0) if static else 0
+        if ah and vendor:
+            unit, via = (vendor, "vendor") if vendor < ah else (ah, "ah")
+        elif ah:
+            unit, via = ah, "ah"
+        elif vendor:
+            unit, via = vendor, "vendor"
+        else:
+            return {"name": name, "qty": qty, "unit": None,
+                    "cost": None, "via": None,
+                    "id": row["item_id"] if row else None}
+        return {"name": name, "qty": qty, "unit": unit, "cost": unit * qty,
+                "via": via, "id": row["item_id"] if row else None}
+
+    steps, total_cost, total_back, unpriced = [], 0, 0, []
+    for step in plan.get("steps", []):
+        crafts = step["crafts"]
+        reagents = [price(n, q * crafts) for n, q in step["reagents"]]
+        missing = [r["name"] for r in reagents if r["cost"] is None]
+        unpriced.extend(missing)
+        cost = None if missing else sum(r["cost"] for r in reagents)
+
+        # What the crafts are worth if sold. The plan can mark a step's output
+        # as something to keep, in which case it returns nothing.
+        out_row = by_name.get(step["recipe"].lower())
+        keep = bool(step.get("keep"))
+        back = None
+        if keep:
+            back = 0
+        elif out_row and out_row["min"]:
+            back = out_row["min"] * crafts
+        if cost is not None:
+            total_cost += cost
+        if back:
+            total_back += back
+
+        steps.append({
+            "from": step["from"], "to": step["to"], "recipe": step["recipe"],
+            "crafts": crafts, "learned": step.get("learned"),
+            "keep": step.get("keep"), "note": step.get("note"),
+            "confidence": step.get("confidence", "sourced"),
+            "reagents": reagents, "cost": cost,
+            "output_id": out_row["item_id"] if out_row else None,
+            "output_unit": out_row["min"] if out_row else None,
+            "output_listed": out_row["quantity"] if out_row else None,
+            "back": back,
+            "net": None if cost is None else cost - (back or 0),
+        })
+
+    return {
+        "profession": plan.get("profession", "Unknown"),
+        "source": plan.get("source"),
+        "steps": steps,
+        "total_cost": total_cost,
+        "total_back": total_back,
+        "total_net": total_cost - total_back,
+        "unpriced": sorted(set(unpriced)),
+    }
+
+
 def vendor_floor(row):
     """Is this listed below what a vendor pays for it?
 
@@ -1701,6 +1791,20 @@ def export_site(conn, out_dir, history_days=120):
 
     static = {r["item_id"]: r for r in conn.execute(
         "SELECT item_id, purchase_price, sell_price, stack FROM items")}
+
+    # Profession plans price against the current book. Names are matched
+    # case-insensitively; a duplicate name keeps the most-listed row, since
+    # that is the one a shopper would actually be buying.
+    by_name = {}
+    for r in rows:
+        if not r["name"]:
+            continue
+        key = r["name"].lower()
+        if key not in by_name or r["quantity"] > by_name[key]["quantity"]:
+            by_name[key] = r
+    professions = [price_profession(p, by_name, static)
+                   for p in load_professions()]
+    write(os.path.join(out_dir, "professions.json"), professions)
 
     written = 0
     for item_id in sorted(keep):
