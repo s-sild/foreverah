@@ -1117,17 +1117,25 @@ def price_profession(plan, by_name, static_by_id):
     a vendor than from the auction house, so where Blizzard lists a catalogue
     price the cheaper of the two is used and the step says which.
     """
-    def price(name, qty):
+    def price(name, qty, stocked):
+        """Cost one reagent.
+
+        purchase_price is Blizzard's catalogue figure and says nothing about
+        whether anyone sells the item: nearly every item has one. So it is
+        only consulted for reagents the plan declares a vendor stocks, which
+        here is the vials. Everything else is bought from the auction house
+        like the herb it is.
+        """
         row = by_name.get(name.lower())
         ah = row["min"] if row else None
         static = static_by_id.get(row["item_id"]) if row else None
-        vendor = (static["purchase_price"] or 0) if static else 0
-        if ah and vendor:
+        vendor = ((static["purchase_price"] or 0) if static else 0) if stocked else 0
+        if vendor and ah:
             unit, via = (vendor, "vendor") if vendor < ah else (ah, "ah")
-        elif ah:
-            unit, via = ah, "ah"
         elif vendor:
             unit, via = vendor, "vendor"
+        elif ah:
+            unit, via = ah, "ah"
         else:
             return {"name": name, "qty": qty, "unit": None,
                     "cost": None, "via": None,
@@ -1138,7 +1146,9 @@ def price_profession(plan, by_name, static_by_id):
     steps, total_cost, total_back, unpriced = [], 0, 0, []
     for step in plan.get("steps", []):
         crafts = step["crafts"]
-        reagents = [price(n, q * crafts) for n, q in step["reagents"]]
+        reagents = [price(r[0], r[1] * crafts,
+                          len(r) > 2 and r[2] == "vendor")
+                    for r in step["reagents"]]
         missing = [r["name"] for r in reagents if r["cost"] is None]
         unpriced.extend(missing)
         cost = None if missing else sum(r["cost"] for r in reagents)

@@ -1168,7 +1168,7 @@ by_name = {"silverleaf": rowA, "elixir of minor force": rowB}
 static = {1: {"purchase_price": 0}, 2: {"purchase_price": 0}}
 plan = {"profession": "T", "steps": [
     {"from": 1, "to": 12, "recipe": "Elixir of Minor Force", "crafts": 10,
-     "reagents": [["Silverleaf", 1], ["Empty Vial", 1]]}]}
+     "reagents": [["Silverleaf", 1], ["Empty Vial", 1, "vendor"]]}]}
 out = fa.price_profession(plan, by_name, static)
 check("a missing reagent leaves the step unpriced",
       out["steps"][0]["cost"], None)
@@ -1181,6 +1181,34 @@ static[3] = {"purchase_price": 200}
 out = fa.price_profession(plan, by_name, static)
 check("the vendor price wins when it is cheaper",
       [r["via"] for r in out["steps"][0]["reagents"]], ["ah", "vendor"])
+
+# purchase_price is not evidence that anyone sells the item: nearly every
+# item carries one. A reagent the plan does not mark as stocked must price
+# from the auction house even when its catalogue figure is lower.
+herb = {"silverleaf": {"item_id": 1, "name": "Silverleaf", "min": 900,
+                       "quantity": 7}}
+cheap_catalogue = {1: {"purchase_price": 40}}
+unmarked = {"profession": "T", "steps": [
+    {"from": 1, "to": 2, "recipe": "X", "crafts": 10,
+     "reagents": [["Silverleaf", 1]]}]}
+got = fa.price_profession(unmarked, herb, cheap_catalogue)
+check("an unmarked reagent ignores the catalogue price",
+      got["steps"][0]["reagents"][0]["via"], "ah")
+check("and costs what the market charges",
+      got["steps"][0]["cost"], 9000)
+
+marked = {"profession": "T", "steps": [
+    {"from": 1, "to": 2, "recipe": "X", "crafts": 10,
+     "reagents": [["Silverleaf", 1, "vendor"]]}]}
+got = fa.price_profession(marked, herb, cheap_catalogue)
+check("a marked reagent may use it", got["steps"][0]["cost"], 400)
+
+# Every vendor-marked reagent in the shipped plan must be a vial: nothing
+# else in Alchemy is actually stocked.
+marked_names = {r[0] for st in fa.load_professions()[0]["steps"]
+                for r in st["reagents"] if len(r) > 2}
+check("only vials are marked vendor-stocked",
+      marked_names, {"Empty Vial", "Leaded Vial", "Crystal Vial"})
 check("cost uses the cheaper source", out["steps"][0]["cost"], 10 * 100 + 10 * 200)
 check("net is cost less what the crafts fetch",
       out["steps"][0]["net"], 3000 - 4000)

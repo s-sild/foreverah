@@ -1,86 +1,331 @@
 {
-  "_comment": "Alchemy 1-300 for WoW Forever. Reagents and outputs are named, never given as item ids: the exporter resolves names against Blizzard's own item table, so a wrong id is not something this file can introduce. Anything that fails to resolve is reported unpriced rather than guessed at.",
+  "_comment": "Alchemy 1-300 for WoW Forever. Reagents and outputs are named, never given as item ids: the exporter resolves names against Blizzard's own item table, so a wrong id is not something this file can introduce. A third element \"vendor\" marks a reagent a vendor actually stocks; without it the reagent is priced from the auction house only. Blizzard's purchase_price is NOT evidence of vendor availability - nearly every item carries one and is sold by nobody - so it is used only where this file says a vendor stocks it. Anything that fails to resolve is reported unpriced rather than guessed at.",
   "profession": "Alchemy",
   "source": {
     "primary": "Wowhead, WoW Forever Alchemy Leveling Guide 1-300",
     "url": "https://www.wowhead.com/forever/profession-leveling-guides/alchemy",
     "read": "2026-12-13",
-    "note": "Band structure and most reagent lists are Wowhead's. Where its table was not readable, the row is marked with its own source and confidence."
+    "note": "Band structure and most reagent lists are Wowhead's. Where its table was not readable, the row is marked with its own source and confidence.",
+    "vendor_note": "Only the three vials are marked vendor-stocked. Herbs, bars, Black Vitriol and Murloc Eye are gathered or traded, so they price from the auction house."
   },
   "steps": [
-    { "from": 1, "to": 12, "recipe": "Elixir of Minor Force", "crafts": 11,
+    {
+      "from": 1,
+      "to": 12,
+      "recipe": "Elixir of Minor Force",
+      "crafts": 11,
       "learned": "Known",
-      "reagents": [["Silverleaf", 1], ["Empty Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 12, "to": 55, "recipe": "Elixir of Minor Defense", "crafts": 43,
+      "reagents": [
+        [
+          "Silverleaf",
+          1
+        ],
+        [
+          "Empty Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 12,
+      "to": 55,
+      "recipe": "Elixir of Minor Defense",
+      "crafts": 43,
       "learned": "Known",
-      "reagents": [["Silverleaf", 1], ["Peacebloom", 1], ["Empty Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 55, "to": 65, "recipe": "Minor Mana Potion", "crafts": 10,
+      "reagents": [
+        [
+          "Silverleaf",
+          1
+        ],
+        [
+          "Peacebloom",
+          1
+        ],
+        [
+          "Empty Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 55,
+      "to": 65,
+      "recipe": "Minor Mana Potion",
+      "crafts": 10,
       "learned": "Trainer",
-      "reagents": [["Mageroyal", 1], ["Peacebloom", 1], ["Empty Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 65, "to": 90, "recipe": "Elixir of Minor Fortitude", "crafts": 26,
+      "reagents": [
+        [
+          "Mageroyal",
+          1
+        ],
+        [
+          "Peacebloom",
+          1
+        ],
+        [
+          "Empty Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 65,
+      "to": 90,
+      "recipe": "Elixir of Minor Fortitude",
+      "crafts": 26,
       "learned": "Trainer",
-      "reagents": [["Earthroot", 2], ["Peacebloom", 1], ["Empty Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 90, "to": 120, "recipe": "Elixir of Wisdom", "crafts": 30,
+      "reagents": [
+        [
+          "Earthroot",
+          2
+        ],
+        [
+          "Peacebloom",
+          1
+        ],
+        [
+          "Empty Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 90,
+      "to": 120,
+      "recipe": "Elixir of Wisdom",
+      "crafts": 30,
       "learned": "Trainer",
-      "reagents": [["Mageroyal", 1], ["Briarthorn", 2], ["Empty Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 120, "to": 160, "recipe": "Lesser Mana Potion", "crafts": 43,
+      "reagents": [
+        [
+          "Mageroyal",
+          1
+        ],
+        [
+          "Briarthorn",
+          2
+        ],
+        [
+          "Empty Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 120,
+      "to": 160,
+      "recipe": "Lesser Mana Potion",
+      "crafts": 43,
       "learned": "Trainer",
-      "reagents": [["Mageroyal", 1], ["Stranglekelp", 1], ["Empty Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 160, "to": 195, "recipe": "Mana Potion", "crafts": 38,
+      "reagents": [
+        [
+          "Mageroyal",
+          1
+        ],
+        [
+          "Stranglekelp",
+          1
+        ],
+        [
+          "Empty Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 160,
+      "to": 195,
+      "recipe": "Mana Potion",
+      "crafts": 38,
       "learned": "Trainer",
-      "reagents": [["Stranglekelp", 1], ["Kingsblood", 1], ["Leaded Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 195, "to": 205, "recipe": "Elixir of Agility", "crafts": 10,
+      "reagents": [
+        [
+          "Stranglekelp",
+          1
+        ],
+        [
+          "Kingsblood",
+          1
+        ],
+        [
+          "Leaded Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 195,
+      "to": 205,
+      "recipe": "Elixir of Agility",
+      "crafts": 10,
       "learned": "Trainer",
-      "reagents": [["Stranglekelp", 1], ["Goldthorn", 1], ["Leaded Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 205, "to": 225, "recipe": "Greater Mana Potion", "crafts": 20,
+      "reagents": [
+        [
+          "Stranglekelp",
+          1
+        ],
+        [
+          "Goldthorn",
+          1
+        ],
+        [
+          "Leaded Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 205,
+      "to": 225,
+      "recipe": "Greater Mana Potion",
+      "crafts": 20,
       "learned": "Trainer",
-      "reagents": [["Khadgar's Whisker", 1], ["Goldthorn", 1], ["Leaded Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 225, "to": 226, "recipe": "Philosopher's Stone", "crafts": 1,
+      "reagents": [
+        [
+          "Khadgar's Whisker",
+          1
+        ],
+        [
+          "Goldthorn",
+          1
+        ],
+        [
+          "Leaded Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 225,
+      "to": 226,
+      "recipe": "Philosopher's Stone",
+      "crafts": 1,
       "learned": "Vendor: Alchemist Pestlezugg, Gadgetzan",
-      "keep": "Keep it — transmutes need it, so this one is not for sale.",
-      "reagents": [["Iron Bar", 4], ["Black Vitriol", 1], ["Purple Lotus", 4],
-                   ["Firebloom", 4]],
-      "confidence": "sourced" },
-
-    { "from": 226, "to": 240, "recipe": "Greater Mana Potion", "crafts": 20,
+      "keep": "Keep it \u2014 transmutes need it, so this one is not for sale.",
+      "reagents": [
+        [
+          "Iron Bar",
+          4
+        ],
+        [
+          "Black Vitriol",
+          1
+        ],
+        [
+          "Purple Lotus",
+          4
+        ],
+        [
+          "Firebloom",
+          4
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 226,
+      "to": 240,
+      "recipe": "Greater Mana Potion",
+      "crafts": 20,
       "learned": "Trainer",
-      "reagents": [["Khadgar's Whisker", 1], ["Goldthorn", 1], ["Leaded Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 240, "to": 260, "recipe": "Draught of Detect Undead", "crafts": 23,
+      "reagents": [
+        [
+          "Khadgar's Whisker",
+          1
+        ],
+        [
+          "Goldthorn",
+          1
+        ],
+        [
+          "Leaded Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 240,
+      "to": 260,
+      "recipe": "Draught of Detect Undead",
+      "crafts": 23,
       "learned": "Trainer",
-      "reagents": [["Arthas' Tears", 1], ["Crystal Vial", 1]],
-      "confidence": "sourced" },
-
-    { "from": 260, "to": 270, "recipe": "Superior Mana Potion", "crafts": 12,
+      "reagents": [
+        [
+          "Arthas' Tears",
+          1
+        ],
+        [
+          "Crystal Vial",
+          1,
+          "vendor"
+        ]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 260,
+      "to": 270,
+      "recipe": "Superior Mana Potion",
+      "crafts": 12,
       "learned": "Vendor: Ulthir (Darnassus) / Algernon (Undercity)",
-      "reagents": [["Sungrass", 2], ["Blindweed", 2], ["Crystal Vial", 1]],
+      "reagents": [
+        [
+          "Sungrass",
+          2
+        ],
+        [
+          "Blindweed",
+          2
+        ],
+        [
+          "Crystal Vial",
+          1,
+          "vendor"
+        ]
+      ],
       "confidence": "partial",
       "note": "Wowhead's craft count was not readable; 12 is inferred from the ten-point band. Two Forever sources give 2 Sungrass and 2 Blindweed, one gives 1 and 1."
     },
-
-    { "from": 270, "to": 300, "recipe": "Major Discolored Healing Potion",
+    {
+      "from": 270,
+      "to": 300,
+      "recipe": "Major Discolored Healing Potion",
       "crafts": 33,
       "learned": "Trainer",
-      "reagents": [["Plaguebloom", 1], ["Murloc Eye", 1], ["Crystal Vial", 1]],
+      "reagents": [
+        [
+          "Plaguebloom",
+          1
+        ],
+        [
+          "Murloc Eye",
+          1
+        ],
+        [
+          "Crystal Vial",
+          1,
+          "vendor"
+        ]
+      ],
       "confidence": "partial",
       "note": "Craft count from a second Forever source for the 275-300 stretch. Forever moved the standard Healing Potions to First Aid and replaced them with Discolored ones, which is why this needs a Murloc Eye."
     }
