@@ -241,8 +241,6 @@ th.sortable:hover{color:var(--fg)}
   <div class="centre">
     <nav>
       <button data-v="watch" class="on">Watchlist</button>
-      <button data-v="movers">Movers</button>
-      <button data-v="margins">Margins</button>
       <button data-v="pos">Positions</button>
       <button data-v="recipes">Recipes</button>
       <button data-v="prof">Professions</button>
@@ -259,8 +257,6 @@ th.sortable:hover{color:var(--fg)}
 
 <main>
   <div class="view on" id="v-watch"></div>
-  <div class="view" id="v-movers"></div>
-  <div class="view" id="v-margins"></div>
   <div class="view" id="v-pos"></div>
   <div class="view" id="v-recipes"></div>
   <div class="view" id="v-prof"></div>
@@ -730,92 +726,6 @@ function wire(root, rows, rerender){
   root.querySelectorAll("tbody tr").forEach(tr => {
     tr.onclick = () => showItem(rows[+tr.dataset.i].item_id);
   });
-}
-
-function renderMovers(){
-  const rows = LATEST.filter(r => r.quantity >= 50 && r.change_24h != null);
-  const asc = [...rows].sort((a,b) => a.change_24h - b.change_24h);
-  const cols = [
-    {k:"name",       label:"Item", cell:r => `<span class="name">${r.name}</span>`},
-    {k:"min",        label:"Now",  cell:r => money(r.min)},
-    {k:"change_24h", label:"24h",  cell:r => pct(r.change_24h)},
-    {k:"quantity",   label:"Qty",  cell:r => fmtNum(r.quantity)},
-  ];
-  const fallers = asc.slice(0, 20);
-  const risers = asc.slice(-20).reverse();
-  const sec = (title, rs, note) => `
-    <div class="panel"><h2>${title}</h2>
-      ${note ? `<div class="sub" style="margin:-6px 0 12px">${note}</div>` : ""}
-      ${table(rs, cols)}</div>`;
-  $("#v-movers").innerHTML =
-    sec("Biggest fallers", fallers,
-        "Only items with 50+ units listed \u2014 thin items swing on noise.") +
-    sec("Biggest risers", risers);
-  const all = [...fallers, ...risers];
-  $("#v-movers").querySelectorAll("tbody tr").forEach((tr,i) => {
-    tr.onclick = () => showItem(all[i].item_id);
-  });
-}
-
-async function renderMargins(){
-  let d;
-  try { d = await getJSON("data/margins.json"); }
-  catch (e) { $("#v-margins").innerHTML =
-    '<div class="empty">No margin data exported yet.</div>'; return; }
-
-  if (!d.rows.length){
-    $("#v-margins").innerHTML = '<div class="empty">No recipes in the book.</div>';
-    return;
-  }
-  const priced = d.rows.filter(r => r.margin != null).sort((a,b) => a.margin - b.margin);
-  const unpriced = d.rows.filter(r => r.margin == null);
-
-  // Cards, not a table: each row already carries a nested reagent list, and
-  // five numeric columns plus that list cannot fit a phone without clipping
-  // the one number that matters.
-  const card = r => {
-    const reagents = r.reagents.map(g =>
-      `<div class="rg">${g.quantity}\u00d7 ${g.name} @ ${g.unit == null ? "\u2013" :
-        money(g.unit)}${g.source && g.source.startsWith("vendor")
-          ? ` (${g.source})` : ""}</div>`
-    ).join("");
-    const good = r.margin >= 0;
-    return `<div class="mg">
-      <div class="mg-head">
-        <div class="mg-name">${r.name}</div>
-        <div class="mg-margin ${good ? "up" : "down"}">
-          ${good ? "+" : "\u2212"}${stripTags(money(Math.abs(r.margin)))}
-          <span class="mg-pct">${r.margin_pct == null ? "" :
-            (r.margin_pct >= 0 ? "+" : "") + r.margin_pct.toFixed(0) + "%"}</span>
-        </div>
-      </div>
-      <div class="mg-line">
-        <span>costs ${money(r.cost)}</span>
-        <span class="arr">\u2192</span>
-        <span>sells ${money(r.revenue)}</span>
-      </div>
-      <div class="mg-reagents">${reagents}</div>
-    </div>`;
-  };
-
-  $("#v-margins").innerHTML = `
-    <div class="panel"><h2>Replacement cost</h2>
-      <div class="sub" style="margin:-6px 0 14px">What the reagents cost against
-        what the product sells for, at current lowest buyout. A negative margin
-        means the product trades below the cost of making the next one.</div>
-      ${priced.map(card).join("")}
-      <div class="warn">The recipe book was seeded from memory, and at least
-        two reagents are the wrong item: Morning Glory Dew (8766) stands where
-        Crystal Vial (8925) belongs, and Marefoil (248823) is a herb seeded at
-        a vial's price. Treat every margin here as indicative until the book
-        is rebuilt from Blizzard's own profession data. Vendor costs
-        themselves are now Blizzard's figures, before reputation
-        discount.</div>
-    </div>
-    ${unpriced.length ? `<div class="panel"><h2>Not priceable yet</h2>` +
-      unpriced.map(r => `<div class="rg">${r.name} \u2014 ${
-        r.missing.length ? "no price for " + r.missing.join(", ")
-                         : "product not listed"}</div>`).join("") + `</div>` : ""}`;
 }
 
 let posSortKey = "value";
@@ -1656,8 +1566,6 @@ function show(v){
 document.querySelectorAll("nav button").forEach(b => {
   b.onclick = () => {
     show(b.dataset.v);
-    if (b.dataset.v === "movers") renderMovers();
-    if (b.dataset.v === "margins") renderMargins();
     if (b.dataset.v === "watch") renderWatch();
     if (b.dataset.v === "pos") renderPositions();
     if (b.dataset.v === "prof") renderProfessions();
