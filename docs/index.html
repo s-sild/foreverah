@@ -1314,6 +1314,19 @@ async function showItem(itemId){
   const labels = hist.map(h => new Date(h[0]*1000).toLocaleString([], {
     month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}));
 
+  // One vertical line a day instead of one per point. At a fifteen-minute
+  // cadence a line per sample is a grey wash you cannot read a date off, so
+  // only the first sample of each local day draws one. The boundary is the
+  // first point whose date differs from the one before it, which lands on
+  // or just after midnight rather than exactly on it.
+  const dayStart = new Set();
+  let prevDay = null;
+  hist.forEach((h, i) => {
+    const d = new Date(h[0] * 1000).toDateString();
+    if (d !== prevDay){ if (prevDay !== null) dayStart.add(i); prevDay = d; }
+  });
+  const dayGrid = ctx => dayStart.has(ctx.index) ? css("--grid") : "transparent";
+
   // Both charts share an x axis, so only the lower one draws its labels.
   // Chart.js sizes the plot area after reserving room for the y labels, so
   // "44s 88c" and "2,938" would give the two charts different widths and
@@ -1338,7 +1351,7 @@ async function showItem(itemId){
     // 11px right of the price one, and by a different amount at each zoom.
     // Zeroing it on both keeps the two x axes identical; barPercentage below
     // keeps the end bars inside the area anyway.
-    scales:{x:{grid:{color:css("--grid")}, offset:true,
+    scales:{x:{grid:{color:dayGrid}, offset:true,
       afterFit: sc => { sc.paddingLeft = 0; sc.paddingRight = 0; }}}
   };
 
@@ -1370,8 +1383,19 @@ async function showItem(itemId){
       plugins:{legend:{display:false},
         tooltip:{enabled:false}},
       scales:{
+        // Label the day lines themselves. Seven evenly spaced labels under
+        // one line a day left the two disagreeing about where a day starts.
+        // Below a day of history there are no boundaries, so it falls back
+        // to the spaced labels rather than showing none.
         x:{...common.scales.x,
-           ticks:{color:css("--tick"),maxTicksLimit:7,font:{size:10}}},
+           ticks: dayStart.size
+             ? {color:css("--tick"), font:{size:10}, autoSkip:false,
+                maxRotation:0,
+                callback: (v, i) => dayStart.has(i)
+                  ? new Date(hist[i][0]*1000).toLocaleDateString([],
+                      {month:"short", day:"numeric"})
+                  : ""}
+             : {color:css("--tick"), maxTicksLimit:7, font:{size:10}}},
         y: {...yAxis({callback: v => fmtNum(Math.round(v))}), beginAtZero: true}}}
   });
 
