@@ -788,7 +788,10 @@ function renderPositions(){
     return typeof x === "string" ? x.localeCompare(y) * dir : (x - y) * dir;
   });
 
-  const body = rows.map(r => `<tr data-i="${r.at}">
+  // data-i is the index in the stored list, for editing and deleting.
+  // data-item is the item id, so opening the chart never has to index an
+  // array that sorting has reordered.
+  const body = rows.map(r => `<tr data-i="${r.at}" data-item="${r.i}">
       <td><span class="name">${r.name}</span></td>
       <td class="edit" data-edit="q" title="Click to edit">${fmtNum(r.q)}</td>
       <td class="edit hide-sm" data-edit="c" title="Click to edit">${money(r.c)}</td>
@@ -859,7 +862,7 @@ function renderPositions(){
       }
       const cell = e.target.closest("[data-edit]");
       if (cell){ editCell(cell, +tr.dataset.i); return; }
-      showItem(rows[+tr.dataset.i].i);
+      showItem(+tr.dataset.item);
     };
   });
 
