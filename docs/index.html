@@ -229,6 +229,17 @@ tr.click{cursor:pointer}
 th.sortable{cursor:pointer;user-select:none}
 th.sortable:hover{color:var(--fg)}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
+.spark{cursor:help;border-bottom:1px dotted var(--line)}
+#sparkbox{position:fixed;z-index:60;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;
+  box-shadow:0 10px 28px rgba(0,0,0,.45);pointer-events:none;width:200px}
+#sparkbox svg{display:block;margin:2px 0}
+.sparkhead{font-size:11px;color:var(--fg);display:flex;justify-content:space-between;
+  gap:10px;margin-bottom:2px}
+.sparkhead span{color:var(--faint)}
+.sparkmsg{font-size:11px;color:var(--faint);padding:12px 0;text-align:center}
+.sparkfoot{display:flex;justify-content:space-between;font-size:10px;
+  color:var(--faint);gap:6px}
 .ranges{float:right;display:flex;gap:4px}
 .ranges button{background:var(--panel);border:1px solid var(--line);
   color:var(--dim);font:inherit;font-size:11px;padding:2px 9px;
@@ -518,6 +529,18 @@ async function getJSON(url){
   return r.json();
 }
 
+// Detail files are a fetch each, so they are cached: opening an item warms
+// the hover preview for the same item and the other way round. A miss is
+// cached as null so a missing file is not refetched on every pass.
+const DETAIL = new Map();
+async function itemDetail(id){
+  if (DETAIL.has(id)) return DETAIL.get(id);
+  let d = null;
+  try { d = await getJSON(`data/items/${id}.json`); } catch (e) {}
+  DETAIL.set(id, d);
+  return d;
+}
+
 function expand(o){
   return {item_id:o.i, name:o.n, min:o.m, market:o.k, median:o.d,
           quantity:o.q, listings:o.l, change_24h:o.c1, change_7d:o.c7,
@@ -571,11 +594,127 @@ const COLS = [
   {k:"min",        label:"Min",     cell:r => money(r.min)},
   {k:"market",     label:"Market",  cell:r => money(r.market), sm:false},
   {k:"median",     label:"Median",  cell:r => money(r.median), sm:false},
-  {k:"change_24h", label:"24h",     cell:r => pct(r.change_24h)},
-  {k:"change_7d",  label:"7d",      cell:r => pct(r.change_7d), sm:false},
+  {k:"change_24h", label:"24h",
+   cell:r => sparkCell(r, 24, pct(r.change_24h))},
+  {k:"change_7d",  label:"7d", sm:false,
+   cell:r => sparkCell(r, 168, pct(r.change_7d))},
   {k:"quantity",   label:"Qty",     cell:r => fmtNum(r.quantity)},
   {k:"listings",   label:"Lots",    cell:r => fmtNum(r.listings), sm:false},
 ];
+
+// Hovering a change cell previews the window that number was measured over.
+// The cell is wrapped rather than given a handler, because the table is
+// rebuilt on every sort and list switch; one delegated listener survives it.
+function sparkCell(r, hours, inner){
+  if (r.change_24h == null && r.change_7d == null) return inner;
+  return `<span class="spark" data-id="${r.item_id}" data-win="${hours}">`
+       + `${inner}</span>`;
+}
+
+let sparkTimer = null, sparkFor = null;
+
+function sparkBox(){
+  let el = $("#sparkbox");
+  if (!el){
+    el = document.createElement("div");
+    el.id = "sparkbox";
+    el.hidden = true;
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+function hideSpark(){
+  clearTimeout(sparkTimer);
+  sparkTimer = null; sparkFor = null;
+  const el = $("#sparkbox");
+  if (el) el.hidden = true;
+}
+
+// A plain SVG polyline. Chart.js here would mean building and destroying a
+// chart on every hover for a picture with no axes, legend or interaction.
+function sparkSvg(pts, up){
+  const W = 180, H = 46, P = 3;
+  const lo = Math.min(...pts), hi = Math.max(...pts);
+  const span = hi - lo || 1;
+  const x = i => P + i * (W - 2*P) / Math.max(1, pts.length - 1);
+  const y = v => H - P - (v - lo) / span * (H - 2*P);
+  const line = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const col = up ? "var(--up)" : "var(--down)";
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`
+       + `<polygon points="${P},${H-P} ${line} ${W-P},${H-P}" fill="${col}"
+            opacity=".12"></polygon>`
+       + `<polyline points="${line}" fill="none" stroke="${col}"
+            stroke-width="1.4" stroke-linejoin="round"></polyline></svg>`;
+}
+
+async function showSpark(cell){
+  const id = +cell.dataset.id, hours = +cell.dataset.win;
+  const key = id + ":" + hours;
+  sparkFor = key;
+  const box = sparkBox();
+  const it = BY_ID.get(id);
+  const title = `<div class="sparkhead">${it ? it.name : "Item " + id}
+    <span>${hours === 24 ? "24h" : "7d"}</span></div>`;
+
+  const place = () => {
+    const r = cell.getBoundingClientRect();
+    box.hidden = false;
+    const b = box.getBoundingClientRect();
+    let left = r.left + r.width/2 - b.width/2;
+    left = Math.max(8, Math.min(left, innerWidth - b.width - 8));
+    const above = r.top > b.height + 12;
+    box.style.left = Math.round(left) + "px";
+    box.style.top = Math.round(above ? r.top - b.height - 8 : r.bottom + 8) + "px";
+  };
+
+  box.innerHTML = title + '<div class="sparkmsg">Loading\u2026</div>';
+  place();
+
+  const d = await itemDetail(id);
+  if (sparkFor !== key) return;            // pointer moved on while fetching
+
+  const hist = (d && d.history) || [];
+  let msg = null;
+  let pts = [];
+  if (!hist.length) msg = "No history kept for this item.";
+  else {
+    const last = hist[hist.length - 1][0];
+    pts = hist.filter(h => h[0] >= last - hours * 3600).map(h => h[1]);
+    if (pts.length < 2) msg = "Not enough history in this window yet.";
+  }
+
+  if (msg){
+    box.innerHTML = title + `<div class="sparkmsg">${msg}</div>`;
+  } else {
+    const first = pts[0], now = pts[pts.length - 1];
+    const lo = Math.min(...pts), hi = Math.max(...pts);
+    box.innerHTML = title + sparkSvg(pts, now >= first)
+      + `<div class="sparkfoot"><span>low ${stripTags(money(lo, true))}</span>`
+      + `<span>high ${stripTags(money(hi, true))}</span>`
+      + `<span>${pts.length} pts</span></div>`;
+  }
+  place();
+}
+
+function wireSpark(){
+  if (wireSpark.done) return;
+  wireSpark.done = true;
+  // Delegated, so it keeps working after the table is rebuilt. A short delay
+  // means dragging the pointer across a column does not fire a fetch a row.
+  document.addEventListener("mouseover", e => {
+    const cell = e.target.closest(".spark");
+    if (!cell) return;
+    clearTimeout(sparkTimer);
+    sparkTimer = setTimeout(() => showSpark(cell), 160);
+  });
+  document.addEventListener("mouseout", e => {
+    if (e.target.closest(".spark")) hideSpark();
+  });
+  // Scrolling moves the cell out from under the box, which would otherwise
+  // sit over unrelated rows.
+  addEventListener("scroll", hideSpark, true);
+}
 
 function sortRows(rows){
   const dir = sortAsc ? 1 : -1;
@@ -1170,7 +1309,7 @@ async function showItem(itemId){
   }
 
   let detail = null;
-  try { detail = await getJSON(`data/items/${itemId}.json`); } catch (e) {}
+  try { detail = await itemDetail(itemId); } catch (e) {}
 
   const depth = (detail && detail.depth) || [];
   const peak = Math.max(1, ...depth.map(d => d[1]));
@@ -1677,6 +1816,7 @@ $("#theme").onclick = toggleTheme;
 const merged = absorbLinkedWatchlist();
 const mergedPos = absorbLinkedPositions();
 
+wireSpark();
 load().then(() => {
   history.replaceState(null, "", location.origin + location.pathname);
   renderWatch();
