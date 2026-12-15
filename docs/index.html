@@ -230,6 +230,57 @@ th.sortable{cursor:pointer;user-select:none}
 th.sortable:hover{color:var(--fg)}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 .spark{cursor:help;border-bottom:1px dotted var(--line)}
+.consbars{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.consgrp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.consgrp>span{font-size:10.5px;color:var(--faint);text-transform:uppercase;
+  letter-spacing:.07em;min-width:46px}
+.consgrp button{background:var(--panel2);border:1px solid var(--line);
+  color:var(--dim);font:inherit;font-size:12px;padding:4px 12px;
+  border-radius:var(--r-pill);cursor:pointer}
+.consgrp button:hover{color:var(--fg)}
+.consgrp button.on{color:var(--fg);border-color:var(--accent)}
+.conswrap{overflow:auto;max-height:68vh;margin-top:10px;
+  border-top:1px solid var(--line)}
+.constab{border-collapse:separate;border-spacing:0;font-size:12.5px;width:auto}
+.constab th,.constab td{border-bottom:1px solid var(--line);white-space:nowrap}
+.constab thead th{position:sticky;background:var(--panel2);z-index:3}
+.constab thead tr:first-child th{top:0}
+.constab thead tr:last-child th{top:30px}
+.constab th.ch{font-size:11px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.06em;padding:7px 4px;border-left:1px solid var(--line);
+  text-align:center;height:30px}
+.constab th.cs{padding:5px 3px;font-weight:500;font-size:11px;text-align:center;
+  min-width:52px;background:var(--panel2)}
+.constab th.cs .sn{display:block;color:var(--fg)}
+.constab th.cs .pc{display:block;font-size:10px;color:var(--faint)}
+.constab th.cs.exh .sn{color:var(--gold)}
+.constab th.cs.thin .sn{color:var(--down)}
+.constab td.cn{position:sticky;left:0;background:var(--panel);z-index:2;
+  padding:6px 12px 6px 14px;min-width:270px;text-align:left}
+.constab th.cn{left:0;z-index:4;text-align:left;padding-left:14px;min-width:270px}
+.constab td.cr{position:sticky;left:270px;background:var(--panel);z-index:2;
+  padding:6px 12px;border-right:1px solid var(--line);min-width:70px}
+.constab th.cr{left:270px;z-index:4;text-align:right;padding-right:12px;
+  border-right:1px solid var(--line);min-width:70px}
+.constab td.cr b{display:block;text-align:right;
+  font-variant-numeric:tabular-nums;color:var(--fg)}
+.constab td.cr i{display:block;height:3px;background:var(--up);opacity:.5;
+  border-radius:2px;margin-top:2px}
+.cnm{font-weight:500}
+.csub{font-size:10.5px;color:var(--faint);margin-top:1px}
+.csub b{color:var(--accent);font-weight:500}
+.kbadge{display:inline-block;margin-left:8px;font-size:10px;padding:1px 7px;
+  border-radius:var(--r-pill);border:1px solid var(--line);color:var(--dim)}
+.k-flask{color:var(--gold)} .k-elixir{color:var(--accent)}
+.k-potion{color:#e2884e}
+.constab td.yes{color:var(--up);text-align:center}
+.constab td.no{color:var(--line);text-align:center}
+.constab tbody tr:hover td{background:var(--panel2)}
+.csec td{background:var(--panel2);padding:6px 14px;font-size:11px;
+  color:var(--accent);text-transform:uppercase;letter-spacing:.07em;
+  font-weight:600;position:sticky;left:0}
+.csec td span{margin-left:10px;color:var(--faint);text-transform:none;
+  letter-spacing:0;font-weight:400}
 #sparkbox{position:fixed;z-index:60;background:var(--panel);
   border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;
   box-shadow:0 10px 28px rgba(0,0,0,.45);pointer-events:none;width:200px}
@@ -262,6 +313,7 @@ th.sortable:hover{color:var(--fg)}
       <button data-v="pos">Positions</button>
       <button data-v="recipes">Recipes</button>
       <button data-v="prof">Professions</button>
+      <button data-v="cons">Consumables</button>
     </nav>
     <div style="position:relative">
       <input type="search" id="find" placeholder="Find an item…" autocomplete="off">
@@ -278,6 +330,7 @@ th.sortable:hover{color:var(--fg)}
   <div class="view" id="v-pos"></div>
   <div class="view" id="v-recipes"></div>
   <div class="view" id="v-prof"></div>
+  <div class="view" id="v-cons"></div>
   <div class="view" id="v-item"></div>
 </main>
 
@@ -1564,6 +1617,153 @@ function drawCharts(hist){
     }
 }
 
+// ------------------------------------------------------------- consumables
+// Which specs want which alchemy craft, weighted by how much each spec
+// actually raids. Hand-curated from Wowhead's Forever class pages against
+// seemeta's raid logs, so it ships as a static file rather than coming off
+// the auction data.
+let CONS = null;
+let consRole = "all", consKind = "all", consBest = 0, consGrouped = 0;
+
+async function renderConsumables(){
+  const box = $("#v-cons");
+  if (CONS === null){
+    box.innerHTML = '<div class="empty">Loading…</div>';
+    try { CONS = await getJSON("consumables.json"); }
+    catch (e) { CONS = false; }
+  }
+  if (!CONS){
+    box.innerHTML = '<div class="empty">Consumables data unavailable.</div>';
+    return;
+  }
+  box.innerHTML = `<div class="panel">
+    <h2>Consumables</h2>
+    <div class="sub">Alchemy crafts against the 28 raiding specs. <b>Reach</b> is
+      the share of raid logs in the chosen role whose spec page lists the item,
+      each spec weighted by its logged boss kills across 532 Forever raid logs
+      (19,900 spec-logs). Pick a role and reach recomputes against that role.</div>
+    <div class="consbars">
+      <div class="consgrp" data-f="role"><span>Role</span>
+        <button data-k="all">All</button><button data-k="dps">DPS</button>
+        <button data-k="tank">Tank</button><button data-k="heal">Healer</button></div>
+      <div class="consgrp" data-f="group"><span>Group</span>
+        <button data-k="0">Flat by reach</button><button data-k="1">By bonus</button></div>
+      <div class="consgrp" data-f="best"><span>Show</span>
+        <button data-k="0">All</button><button data-k="1">Best per group</button>
+        <button data-k="2">Best 2 per group</button></div>
+      <div class="consgrp" data-f="kind"><span>Type</span>
+        <button data-k="all">All</button><button data-k="Flask">Flasks</button>
+        <button data-k="Elixir">Elixirs</button><button data-k="Potion">Potions</button></div>
+    </div>
+    <div class="sub" id="conscount" style="margin:10px 0 0"></div>
+    <div class="conswrap"><table class="constab">
+      <thead><tr id="consh1"></tr><tr id="consh2"></tr></thead>
+      <tbody id="construck"></tbody></table></div>
+    <div class="sub" style="margin-top:12px">Ranking inside a group is by the
+      published values, not by reach: an item drops a tier only when something
+      in its group is at least as good on every stat it gives and better on one.
+      Flasks give different stats, so they are only collapsed once a role is
+      chosen. Amber specs list every option rather than a recommendation; red
+      list five items or fewer. Mongoose and Grizzly are removed from the Mage
+      specs by hand. Protection potions are excluded as per-fight kit.</div>
+  </div>`;
+
+  box.querySelectorAll(".consgrp").forEach(g => {
+    const f = g.dataset.f;
+    const cur = () => ({role:consRole, kind:consKind,
+                        best:String(consBest), group:String(consGrouped)})[f];
+    g.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", b.dataset.k === cur());
+      b.onclick = () => {
+        if (f === "role") consRole = b.dataset.k;
+        if (f === "kind") consKind = b.dataset.k;
+        if (f === "best") consBest = +b.dataset.k;
+        if (f === "group") consGrouped = +b.dataset.k;
+        g.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+        drawConsumables();
+      };
+    });
+  });
+  drawConsumables();
+}
+
+function drawConsumables(){
+  const role = consRole, tot = CONS.roleTot[role];
+  let cols = CONS.specs.map((s, i) => [s, i])
+    .filter(([s]) => role === "all" || s.role === role);
+  const clsTot = {};
+  for (const [s] of cols) clsTot[s.cls] = (clsTot[s.cls] || 0) + s.logs;
+  cols.sort((a, b) => clsTot[b[0].cls] - clsTot[a[0].cls]
+                   || a[0].cls.localeCompare(b[0].cls) || b[0].logs - a[0].logs);
+
+  let rows = CONS.rows.map(r => {
+    let sc = 0;
+    for (const [s, i] of cols) if (r.specs[i]) sc += 100 * s.logs / tot;
+    return {...r, sc};
+  }).filter(r => r.sc > 0);
+
+  // Tier comes from the values, so it does not depend on the role. A flask is
+  // only ranked once a role is chosen, because which flask is best is a role
+  // decision and not an arithmetic one.
+  rows.forEach(r => {
+    const t = Object.entries(r.tier || {});
+    r.pos = (r.kind === "Flask" && role === "all") ? 1
+          : (t.length ? Math.min(...t.map(([, v]) => v)) : 1);
+  });
+  rows = rows.filter(r => (!consBest || r.pos <= consBest)
+                       && (consKind === "all" || r.kind === consKind))
+             .sort((a, b) => b.sc - a.sc);
+
+  const grp = [];
+  for (const [s] of cols){
+    if (!grp.length || grp[grp.length-1][0] !== s.cls) grp.push([s.cls, 0]);
+    grp[grp.length-1][1]++;
+  }
+  $("#consh1").innerHTML =
+    '<th class="ch cn">Craft</th><th class="ch cr">Reach</th>'
+    + grp.map(([c, n]) => `<th class="ch" colspan="${n}">${c}</th>`).join("");
+  $("#consh2").innerHTML = '<th class="ch cn"></th><th class="ch cr"></th>'
+    + cols.map(([s]) => `<th class="cs${s.exh ? " exh" : ""}${s.thin ? " thin" : ""}">`
+        + `<span class="sn">${s.spec}</span>`
+        + `<span class="pc">${(100*s.logs/tot).toFixed(1)}%</span></th>`).join("");
+
+  const mx = rows.length ? Math.max(...rows.map(r => r.sc)) : 1;
+  const cell = r => `<tr><td class="cn">`
+    + `<span class="cnm">${r.name}</span>`
+    + `<span class="kbadge k-${r.kind.toLowerCase()}">${r.kind}</span>`
+    + `<div class="csub">`
+    + (r.kind === "Elixir" ? r.grp.map(g => `<b>${g}</b>`).join(" + ") + " · " : "")
+    + `${r.val}${consBest && r.pos > 1 ? " · tier " + r.pos : ""}</div></td>`
+    + `<td class="cr"><b>${r.sc.toFixed(0)}</b>`
+    + `<i style="width:${Math.round(100*r.sc/mx)}%"></i></td>`
+    + cols.map(([, i]) => r.specs[i]
+        ? '<td class="yes">✓</td>' : '<td class="no">·</td>').join("")
+    + `</tr>`;
+
+  if (!consGrouped){
+    $("#construck").innerHTML = rows.map(cell).join("");
+  } else {
+    const sec = {};
+    for (const r of rows) for (const g of r.grp) (sec[g] = sec[g] || []).push(r);
+    const order = Object.keys(sec).sort((a, b) =>
+      Math.max(...sec[b].map(r => r.sc)) - Math.max(...sec[a].map(r => r.sc))
+      || a.localeCompare(b));
+    const span = 2 + cols.length;
+    $("#construck").innerHTML = order.map(g => {
+      const items = sec[g].sort((a, b) => a.pos - b.pos || b.sc - a.sc);
+      return `<tr class="csec"><td colspan="${span}">${g}`
+        + `<span>${items.length} item${items.length > 1 ? "s" : ""}</span></td></tr>`
+        + items.map(cell).join("");
+    }).join("");
+  }
+
+  const label = {all:"all roles", dps:"DPS", tank:"tanks", heal:"healers"}[role];
+  $("#conscount").textContent =
+    `${rows.length} crafts · ${cols.length} specs · `
+    + `${tot.toLocaleString()} logged boss kills (${label})`
+    + (consBest ? ` · top ${consBest} by value` : "");
+}
+
 // -------------------------------------------------------------------- recipes
 let BOOKS = null;
 
@@ -1772,6 +1972,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.v === "watch") renderWatch();
     if (b.dataset.v === "pos") renderPositions();
     if (b.dataset.v === "prof") renderProfessions();
+    if (b.dataset.v === "cons") renderConsumables();
     if (b.dataset.v === "recipes") renderRecipes();
   };
 });
