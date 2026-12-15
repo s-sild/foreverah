@@ -1088,6 +1088,16 @@ def cmd_icons(args):
           + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
+def item_quality(raw):
+    """An item's quality out of the stored tooltip, or None if not fetched.
+
+    Only the drawn items carry a tooltip, so most items have no quality and
+    simply keep the ordinary text colour.
+    """
+    tip = tooltip_payload(raw)
+    return tip.get("quality") if tip else None
+
+
 def tooltip_payload(raw):
     """The few tooltip lines worth drawing, out of Blizzard's preview_item.
 
@@ -1569,7 +1579,7 @@ def vendor_floor(row):
 def item_rows(conn, snap, item_ids=None):
     """Current line per item, with 24h and 7d change against lowest buyout."""
     sql = ("SELECT p.*, i.name, i.purchase_price, i.sell_price, i.stack, "
-           "i.icon "
+           "i.icon, i.preview "
            "FROM prices p "
            "LEFT JOIN items i ON i.item_id = p.item_id "
            "WHERE p.snapshot_id = ?")
@@ -1590,6 +1600,7 @@ def item_rows(conn, snap, item_ids=None):
             "item_id": r["item_id"],
             "name": r["name"] or f"Item {r['item_id']}",
             "icon": r["icon"],
+            "quality": item_quality(r["preview"]),
             "min": r["min_unit_price"],
             "market": r["market_price"],
             "median": r["median_price"],
@@ -2141,6 +2152,9 @@ def export_site(conn, out_dir, history_days=120):
             # where there is one, so the file does not carry a URL per item
             # for the several thousand nobody looks at.
             **({"ic": r["icon"]} if r["icon"] else {}),
+            # Quality, so a name can carry its rarity colour. Same story as
+            # the art: only where we have it.
+            **({"ql": r["quality"]} if r["quality"] else {}),
         } for r in rows],
     })
 

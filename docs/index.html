@@ -739,6 +739,15 @@ function ico(idOrRow, size){
        + `{className:'ico none',style:'width:${px}px;height:${px}px'}))">`;
 }
 
+// The rarity colour for a name. Takes a row or an id; an item with no
+// tooltip fetched yet has no quality, and gets no class at all rather than
+// being guessed at as common.
+function qcls(r){
+  if (typeof r === "number") r = BY_ID.get(r);
+  const q = r && r.quality;
+  return q ? " q-" + q.toLowerCase() : "";
+}
+
 // What the item reads like in game, as Blizzard publishes it: live values,
 // so a hotfix that retunes a flask shows up here without anything being
 // edited by hand. Everything in it is optional — a herb carries only its
@@ -761,6 +770,9 @@ function expand(o){
   return {item_id:o.i, name:o.n, min:o.m, market:o.k, median:o.d,
           quantity:o.q, listings:o.l, change_24h:o.c1, change_7d:o.c7,
           icon:o.ic || null,
+          // Only present for items whose tooltip has been fetched, so a name
+          // without one simply keeps the ordinary text colour.
+          quality:o.ql || null,
           // Only sent when true: listed under what a vendor pays for it.
           vendor_floor:!!o.vf};
 }
@@ -851,7 +863,7 @@ function table(rows, cols){
 
 const COLS = [
   {k:"name",       label:"Item",
-   cell:r => `${ico(r)}<span class="name">${r.name}</span>`},
+   cell:r => `${ico(r)}<span class="name${qcls(r)}">${r.name}</span>`},
   {k:"min",        label:"Min",     cell:r => money(r.min)},
   {k:"market",     label:"Market",  cell:r => money(r.market), sm:false},
   {k:"median",     label:"Median",  cell:r => money(r.median), sm:false},
@@ -1233,6 +1245,7 @@ function renderPositions(){
     // at is the row's index in the stored list. Editing and deleting go
     // through it, so sorting the display must not change what it points at.
     return {...p, at: rows_i++, name: it ? it.name : `Item ${p.i}`,
+            quality: it ? it.quality : null,
             cost, now, value, pl,
             plPct: (pl == null || !cost) ? null : pl / cost * 100,
             listed: it ? it.quantity : null};
@@ -1253,7 +1266,7 @@ function renderPositions(){
   // data-item is the item id, so opening the chart never has to index an
   // array that sorting has reordered.
   const body = rows.map(r => `<tr data-i="${r.at}" data-item="${r.i}">
-      <td>${ico(r.i)}<span class="name">${r.name}</span></td>
+      <td>${ico(r.i)}<span class="name${qcls(r)}">${r.name}</span></td>
       <td class="edit" data-edit="q" title="Click to edit">${fmtNum(r.q)}</td>
       <td class="edit hide-sm" data-edit="c" title="Click to edit">${money(r.c)}</td>
       <td class="hide-sm">${money(r.cost)}</td>
@@ -2069,8 +2082,8 @@ function bookCard(b){
     return `<tr id="rec-${r.name.replace(/\W/g, "")}" class="click">
       <td><div class="namerow"><span class="mat" data-price="${
           r.id || ""}">${ico(r.id, 26)}</span>
-        <span class="rname"${r.note ? ` title="${esc(r.note)}"` : ""}>${
-          esc(r.name)}</span>${r.confidence !== "sourced"
+        <span class="rname${qcls(r.id)}"${
+          r.note ? ` title="${esc(r.note)}"` : ""}>${esc(r.name)}</span>${r.confidence !== "sourced"
         ? `<span class="pill" title="${esc(r.note || "")}">check</span>`
         : ""}</div></td>
       <td class="num">${r.skill}</td>
@@ -2151,7 +2164,8 @@ async function renderProfessions(){
     return `<tr>
       <td class="recipe"><div class="namerow"><span class="mat" data-price="${
           st.output_id || ""}">${ico(st.output_id, 26)}</span>
-        <div class="namecol"><span class="rname">${esc(st.recipe)}</span>${
+        <div class="namecol"><span class="rname${
+          qcls(st.output_id)}">${esc(st.recipe)}</span>${
         st.confidence !== "sourced"
         ? `<span class="pill" title="${esc(st.note || "")}">check</span>`
         : ""}</div></div></td>
@@ -2323,7 +2337,8 @@ $("#find").oninput = e => {
       box.innerHTML = '<div class="no">No match in the latest snapshot.</div>';
     } else {
       box.innerHTML = hits.map(r =>
-        `<div data-id="${r.item_id}">${ico(r)}${r.name}${isWatched(r.item_id) ?
+        `<div data-id="${r.item_id}">${ico(r)}<span class="${
+          qcls(r).trim()}">${r.name}</span>${isWatched(r.item_id) ?
           ' <span class="pill">watched</span>' : ''}</div>`).join("");
       box.querySelectorAll("div[data-id]").forEach(el => {
         el.onclick = () => { box.hidden = true; $("#find").value = "";
