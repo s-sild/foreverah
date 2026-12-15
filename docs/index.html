@@ -66,6 +66,10 @@ button.theme{padding:6px 14px;font-size:12px;color:var(--dim)}
   .centre input[type=search]{width:min(320px,80vw)}
 }
 h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.3px;white-space:nowrap}
+/* Empty in the ordinary case — the detail moved to the hover on the title,
+   and this is left for the one thing worth shouting about on the page. */
+.meta:empty{display:none}
+#brandname{cursor:help}
 .meta{color:var(--dim);font-size:12px;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .spacer{flex:1}
@@ -323,11 +327,7 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 .namerow{display:flex;align-items:center;gap:5px;min-width:0}
 .namerow .mat .ico{margin-right:0}
 .namerow .rname{min-width:0}
-/* A note under the name belongs beside the icon, not beneath it: inside the
-   column the icon centres on the whole block, so the row with a note keeps
-   its icon on the same line as the numbers. */
 .namecol{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.namecol .sub{flex-basis:100%;margin:0}
 .mat b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .mat.miss{opacity:.5}
 .mat.miss b::after{content:" ?";color:var(--down)}
@@ -392,6 +392,7 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
   font-weight:600;position:sticky;left:0}
 .csec td span{margin-left:10px;color:var(--faint);text-transform:none;
   letter-spacing:0;font-weight:400}
+#sparkbox.wide{width:272px}
 #sparkbox{position:fixed;z-index:60;background:var(--panel);
   border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;
   box-shadow:0 10px 28px rgba(0,0,0,.45);pointer-events:none;width:200px}
@@ -415,8 +416,8 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 
 <header>
   <div class="brand">
-    <h1>Forever AH</h1>
-    <span class="meta" id="meta">loading…</span>
+    <h1 id="brandname">Forever AH</h1>
+    <span class="meta" id="meta"></span>
   </div>
   <div class="centre">
     <nav>
@@ -764,16 +765,50 @@ async function load(){
   // up to a quarter of an hour and only the first one answers "how stale is
   // this number". Freshness leads because this line truncates from the
   // right when the header is tight.
+  $("#meta").textContent = "";
+}
+
+// The header line used to spell all of this out and truncate on a narrow
+// window. It is reference, not a reading: it belongs under the title, on
+// the same hover the tables use.
+function brandTip(){
+  if (typeof META === "undefined" || !META) return "";
   const fresh = META.published_at || META.taken_at;
-  const m = $("#meta");
-  m.textContent =
-    `${ago(fresh)} \u00b7 ${fmtNum(META.item_count)} items \u00b7 ` +
-    `${META.snapshots} snapshots \u00b7 house ${META.house_id} ` +
-    `\u00b7 ${META.region.toUpperCase()}`;
-  m.title = META.published_at
-    ? `AH published ${stamp(META.published_at)}\n`
-      + `pulled ${stamp(META.taken_at)}`
-    : `pulled ${stamp(META.taken_at)} (no publish time in this snapshot)`;
+  const rows = [
+    ["Published", META.published_at ? stamp(META.published_at)
+                                    : "not in this snapshot"],
+    ["Pulled", stamp(META.taken_at)],
+    ["Items", fmtNum(META.item_count)],
+    ["Snapshots", fmtNum(META.snapshots)],
+    ["House", `${META.house_id} \u00b7 ${META.region.toUpperCase()}`],
+  ];
+  // Freshness is of the prices, not of our pull: Blizzard republishes the
+  // house roughly hourly and we poll every fifteen minutes.
+  return `<div class="sparkhead">Prices<span>${ago(fresh)}</span></div>`
+    + rows.map(([k, v]) =>
+        `<div class="tiprow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`)
+      .join("");
+}
+
+function wireBrand(){
+  const el = document.getElementById("brandname");
+  if (!el) return;
+  el.addEventListener("mouseenter", () => {
+    const html = brandTip();
+    if (!html) return;
+    const box = sparkBox();
+    // Timestamps are long enough to wrap a label onto two lines at the
+    // default width.
+    box.classList.add("wide");
+    box.innerHTML = html;
+    box.hidden = false;
+    const r = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    box.style.left = Math.round(
+      Math.max(8, Math.min(r.left, innerWidth - b.width - 8))) + "px";
+    box.style.top = Math.round(r.bottom + 8) + "px";
+  });
+  el.addEventListener("mouseleave", hideSpark);
 }
 
 function table(rows, cols){
@@ -820,6 +855,9 @@ function sparkBox(){
     el.hidden = true;
     document.body.appendChild(el);
   }
+  // One box serves every hover, so each caller starts from the same width
+  // rather than inheriting the last one's.
+  el.classList.remove("wide");
   return el;
 }
 
@@ -2081,7 +2119,7 @@ async function renderProfessions(){
         <div class="namecol"><span class="rname">${esc(st.recipe)}</span>${
         st.confidence !== "sourced"
         ? `<span class="pill" title="${esc(st.note || "")}">check</span>`
-        : ""}${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</div></div></td>
+        : ""}</div></div></td>
       <td class="nowrap sub">${st.from}\u2013${st.to}</td>
       <td class="num">${fmtNum(st.crafts)}\u00d7</td>
       <td class="craftcell">${mats}</td>
@@ -2269,6 +2307,7 @@ document.addEventListener("click", e => {
 // dark flash on every load.
 applyTheme(storedTheme() || "dark");
 $("#theme").onclick = toggleTheme;
+wireBrand();
 
 const merged = absorbLinkedWatchlist();
 const mergedPos = absorbLinkedPositions();
