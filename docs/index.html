@@ -313,6 +313,13 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
   border-radius:var(--r-sm)}
 .mat:hover{border-color:var(--line);background:var(--panel2)}
 .mat .ico{margin-right:3px}
+/* Icon, name and pill on one centre line. A fixed vertical-align cannot do
+   this: it is tuned for one icon size against one text size, and these cells
+   draw a 26px icon beside 14px text. Flex centring holds whatever the sizes
+   become. */
+.namerow{display:flex;align-items:center;gap:5px;min-width:0}
+.namerow .mat .ico{margin-right:0}
+.namerow .rname{min-width:0}
 .mat b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .mat.miss{opacity:.5}
 .mat.miss b::after{content:" ?";color:var(--down)}
@@ -1981,10 +1988,12 @@ function bookCard(b){
       + `</span>`).join("") + `</div>`;
     const cls = r.profit === null ? "" : (r.profit > 0 ? "up" : "down");
     return `<tr id="rec-${r.name.replace(/\W/g, "")}" class="click">
-      <td><span class="mat" data-price="${r.id || ""}">${ico(r.id, 26)}</span>
+      <td><div class="namerow"><span class="mat" data-price="${
+          r.id || ""}">${ico(r.id, 26)}</span>
         <span class="rname"${r.note ? ` title="${esc(r.note)}"` : ""}>${
           esc(r.name)}</span>${r.confidence !== "sourced"
-        ? ` <span class="pill" title="${esc(r.note || "")}">check</span>` : ""}</td>
+        ? `<span class="pill" title="${esc(r.note || "")}">check</span>`
+        : ""}</div></td>
       <td class="num">${r.skill}</td>
       <td class="mats">${mats}</td>
       <td class="num">${money(r.cost)}</td>
@@ -2059,11 +2068,11 @@ async function renderProfessions(){
     const netCls = st.net === null ? "" : (st.net <= 0 ? "up" : "down");
     const made = BY_ID.get(st.output_id);
     return `<tr>
-      <td class="recipe"><span class="mat" data-price="${st.output_id || ""}">${
-        ico(st.output_id, 26)}</span>
+      <td class="recipe"><div class="namerow"><span class="mat" data-price="${
+          st.output_id || ""}">${ico(st.output_id, 26)}</span>
         <span class="rname">${esc(st.recipe)}</span>${st.confidence !== "sourced"
-        ? ` <span class="pill" title="${esc(st.note || "")}">check</span>` : ""}
-        ${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</td>
+        ? `<span class="pill" title="${esc(st.note || "")}">check</span>`
+        : ""}</div>${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</td>
       <td class="nowrap sub">${st.from}\u2013${st.to}</td>
       <td class="num">${fmtNum(st.crafts)}\u00d7</td>
       <td class="craftcell">${mats}</td>
