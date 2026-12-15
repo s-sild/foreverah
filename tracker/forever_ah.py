@@ -485,6 +485,11 @@ MIGRATIONS = [
     ("items", "sell_price", "INTEGER"),
     ("items", "stack", "INTEGER"),
     ("items", "checked_at", "INTEGER"),
+    # Blizzard serves the icon from a second endpoint, so it is fetched
+    # separately and only for items actually shown. icon_checked_at retires a
+    # miss the same way checked_at does for names.
+    ("items", "icon", "TEXT"),
+    ("items", "icon_checked_at", "INTEGER"),
 ]
 
 
@@ -993,6 +998,86 @@ def cmd_names(args):
           + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
+def cmd_icons(args):
+    """Fetch the icon for every item a view actually draws.
+
+    Blizzard serves item art from a second endpoint, so this is one request
+    per item on top of the name lookup. It is therefore scoped to what gets
+    rendered — the user's lists, positions, and whatever the profession plans
+    and recipe books name — rather than the several thousand items on the
+    board. Icons do not change, so an item is asked about once and then never
+    again, and a miss is retired with a timestamp exactly as a missing name is.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    conn = open_db(args.db)
+    token = get_token(args)
+    ns = f"static-forever-{args.region}"
+
+    wanted = shown_item_ids(conn)
+    if not wanted:
+        print("nothing drawn yet, so no icons to fetch")
+        return
+    marks = ",".join("?" * len(wanted))
+    missing = [r["item_id"] for r in conn.execute(
+        f"SELECT item_id FROM items WHERE item_id IN ({marks}) "
+        "AND icon_checked_at IS NULL", wanted)]
+    # An id that has never had its name resolved has no items row yet, so it
+    # would be missed by the query above.
+    have = {r["item_id"] for r in conn.execute(
+        f"SELECT item_id FROM items WHERE item_id IN ({marks})", wanted)}
+    missing += [i for i in wanted if i not in have]
+
+    if not missing:
+        print(f"all {len(wanted):,} drawn items already have an icon")
+        return
+    if args.limit:
+        missing = missing[:args.limit]
+    print(f"fetching {len(missing):,} icon(s) of {len(wanted):,} drawn item(s)...")
+
+    now = int(time.time())
+
+    def lookup(item_id):
+        try:
+            payload, _ = api_get(f"/data/wow/media/item/{item_id}",
+                                 token, args.region, ns)
+            icon = None
+            for asset in payload.get("assets", []):
+                if asset.get("key") == "icon":
+                    icon = asset.get("value")
+                    break
+            return item_id, icon, "ok" if icon else "absent"
+        except TransientError:
+            # The socket dropped, so the server said nothing about this item.
+            # Leave it for the next run rather than retiring it.
+            return item_id, None, "transient"
+        except ApiError:
+            return item_id, None, "absent"
+        except Exception as exc:                            # noqa: BLE001
+            print(f"  item {item_id}: {exc!r}")
+            return item_id, None, "transient"
+
+    ok = gaps = dropped = 0
+    rows = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for item_id, icon, outcome in pool.map(lookup, missing):
+            if outcome == "transient":
+                dropped += 1
+                continue
+            rows.append((item_id, icon, now))
+            ok += outcome == "ok"
+            gaps += outcome == "absent"
+
+    conn.executemany(
+        "INSERT INTO items(item_id, icon, icon_checked_at) VALUES(?, ?, ?) "
+        "ON CONFLICT(item_id) DO UPDATE SET "
+        "  icon = COALESCE(excluded.icon, items.icon), "
+        "  icon_checked_at = excluded.icon_checked_at", rows)
+    conn.commit()
+    print(f"icons {ok:,}, none published {gaps:,}"
+          + (f", {dropped:,} left for next run (connection)" if dropped else ""))
+
+
 #-------------------------------------------------------------------------------
 # queries the tracker runs
 #-------------------------------------------------------------------------------
@@ -1089,6 +1174,56 @@ def watched_ids(user):
             if i not in seen:
                 seen.append(i)
     return seen
+
+
+USER_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "user.json")
+
+
+def load_user(path=USER_PATH):
+    """The shared watchlist and positions, which live in a repo file rather
+    than the database so they survive a cache miss and can be edited by hand.
+    """
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def shown_item_ids(conn, user=None):
+    """Items whose icon is worth fetching: anything a view actually draws.
+
+    That is every id on a user list or in positions, plus whatever the
+    profession plans and recipe books name — those are stored by name, so
+    they are resolved against the item table the same way the exporter does
+    it. Icons for the other several thousand items on the board are never
+    drawn, so they are never requested.
+    """
+    user = user if user is not None else load_user()
+    want = set(watched_ids(user))
+    for p in (user or {}).get("positions", []):
+        if isinstance(p, dict) and p.get("i"):
+            want.add(p["i"])
+
+    names = set()
+    for plan in load_professions():
+        for step in plan.get("steps", []):
+            names.add(step["recipe"].lower())
+            for r in step.get("reagents", []):
+                names.add(r[0].lower())
+    for book in load_recipe_books():
+        for rec in book.get("recipes", []):
+            names.add(rec["name"].lower())
+            for r in rec.get("reagents", []):
+                names.add(r[0].lower())
+
+    if names:
+        rows = conn.execute(
+            "SELECT item_id, name FROM items WHERE name IS NOT NULL")
+        for row in rows:
+            if row["name"].lower() in names:
+                want.add(row["item_id"])
+    return sorted(want)
 
 
 PROFESSION_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -1291,7 +1426,8 @@ def vendor_floor(row):
 
 def item_rows(conn, snap, item_ids=None):
     """Current line per item, with 24h and 7d change against lowest buyout."""
-    sql = ("SELECT p.*, i.name, i.purchase_price, i.sell_price, i.stack "
+    sql = ("SELECT p.*, i.name, i.purchase_price, i.sell_price, i.stack, "
+           "i.icon "
            "FROM prices p "
            "LEFT JOIN items i ON i.item_id = p.item_id "
            "WHERE p.snapshot_id = ?")
@@ -1311,6 +1447,7 @@ def item_rows(conn, snap, item_ids=None):
         out.append({
             "item_id": r["item_id"],
             "name": r["name"] or f"Item {r['item_id']}",
+            "icon": r["icon"],
             "min": r["min_unit_price"],
             "market": r["market_price"],
             "median": r["median_price"],
@@ -1416,7 +1553,7 @@ def movers(conn, snap, window, min_quantity, limit):
     """
     rows = []
     for r in conn.execute(
-            "SELECT p.*, i.name FROM prices p LEFT JOIN items i "
+            "SELECT p.*, i.name, i.icon FROM prices p LEFT JOIN items i "
             "ON i.item_id = p.item_id WHERE p.snapshot_id = ? AND p.quantity >= ?",
             (snap["id"], min_quantity)):
         then = price_at(conn, r["item_id"], snap["taken_at"] - window,
@@ -1429,6 +1566,7 @@ def movers(conn, snap, window, min_quantity, limit):
         rows.append({
             "item_id": r["item_id"],
             "name": r["name"] or f"Item {r['item_id']}",
+            "icon": r["icon"],
             "min": r["min_unit_price"],
             "market": r["market_price"],
             "was": then["min_unit_price"],
@@ -1857,6 +1995,10 @@ def export_site(conn, out_dir, history_days=120):
             # Listed at or under what a vendor pays for it. Only sent when
             # true, because it is rare and this file loads on every visit.
             **({"vf": 1} if vendor_floor(r) else {}),
+            # Art, for the handful of items a view actually draws. Sent only
+            # where there is one, so the file does not carry a URL per item
+            # for the several thousand nobody looks at.
+            **({"ic": r["icon"]} if r["icon"] else {}),
         } for r in rows],
     })
 
@@ -1866,12 +2008,7 @@ def export_site(conn, out_dir, history_days=120):
     # The shared watchlist and positions live in a repo file, not in the
     # database. Reading only the DB's watch table meant anything watched from
     # the site fell outside the tracked set and never got a history file.
-    user_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "user.json")
-    user = {}
-    if os.path.exists(user_path):
-        with open(user_path, encoding="utf-8") as fh:
-            user = json.load(fh)
+    user = load_user()
 
     # Everything in the recipe book stays tracked however thin it trades,
     # because a reagent with no history makes its craft unpriceable.
@@ -2214,6 +2351,11 @@ def main(argv=None):
     p.add_argument("--remove", type=int, nargs="+")
     p.add_argument("--name", nargs="+", metavar=("ITEM_ID", "NAME"))
     p.set_defaults(func=cmd_watch)
+
+    p = sub.add_parser("icons", help="fetch item art for everything drawn")
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--workers", type=int, default=8)
+    p.set_defaults(func=cmd_icons)
 
     p = sub.add_parser("history", help="every snapshot for one item")
     p.add_argument("item", type=int)

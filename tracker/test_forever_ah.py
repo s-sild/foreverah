@@ -789,8 +789,9 @@ with tempfile.TemporaryDirectory() as tmp:
     # opening twice must not try to add the columns again
     conn.close()
     conn = fa.open_db(path)
-    check("migration is idempotent", len(
-        {r["name"] for r in conn.execute("PRAGMA table_info(items)")}), 6)
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(items)")}
+    check("migration is idempotent", len(cols), 8)
+    check("and adds the icon columns", {"icon", "icon_checked_at"} <= cols, True)
     conn.close()
 
 with tempfile.TemporaryDirectory() as tmp:

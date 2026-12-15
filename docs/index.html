@@ -230,6 +230,36 @@ th.sortable{cursor:pointer;user-select:none}
 th.sortable:hover{color:var(--fg)}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 .spark{cursor:help;border-bottom:1px dotted var(--line)}
+.ico{display:inline-block;vertical-align:-4px;margin-right:7px;
+  border-radius:var(--r-sm);background:var(--panel2);flex:none}
+.ico.none{border:1px solid var(--line);opacity:.55}
+.matrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+/* The craft name carries a note under it, which would otherwise stretch that
+   column and push the reagents far across the table. Capping it keeps the
+   icons next to the name they belong to. */
+#v-recipes th:first-child{width:30%}
+#v-prof th:first-child{width:24%}
+td.mats,td.craftcell{text-align:left;vertical-align:middle}
+#v-recipes th:nth-child(2),#v-prof th:nth-child(3){text-align:left}
+.craftcell>b{display:block;margin-bottom:1px;color:var(--fg)}
+.mat{position:relative;display:inline-flex;align-items:center;cursor:help;
+  padding:2px 5px 2px 2px;border:1px solid transparent;
+  border-radius:var(--r-sm)}
+.mat:hover{border-color:var(--line);background:var(--panel2)}
+.mat .ico{margin-right:3px}
+.mat b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.mat.miss{opacity:.5}
+.mat.miss b::after{content:" ?";color:var(--down)}
+.viadot{width:5px;height:5px;border-radius:50%;background:var(--gold);
+  margin-left:3px;display:inline-block}
+.craftcell b{font-size:12px}
+.recipe .rname{font-weight:500}
+.tiprow{display:flex;justify-content:space-between;gap:14px;font-size:11.5px;
+  padding:1px 0}
+.tiprow span{color:var(--faint)}
+#sparkbox .sparkfoot{margin-top:4px;border-top:1px solid var(--line);
+  padding-top:3px}
+#results div .ico{vertical-align:-5px}
 .consbars{display:flex;flex-direction:column;gap:7px;margin-top:12px}
 .consgrp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .consgrp>span{font-size:10.5px;color:var(--faint);text-transform:uppercase;
@@ -594,9 +624,25 @@ async function itemDetail(id){
   return d;
 }
 
+// Item art, where there is any. Icons are fetched only for items a view
+// draws, so most rows have none and fall back to a plain dot rather than a
+// broken image or a gap that shifts the text. A failed load does the same,
+// since Blizzard's CDN is a third party and may be blocked or down.
+function ico(idOrRow, size){
+  const r = typeof idOrRow === "object" ? idOrRow : BY_ID.get(idOrRow);
+  const px = size || 20;
+  if (!r || !r.icon)
+    return `<span class="ico none" style="width:${px}px;height:${px}px"></span>`;
+  return `<img class="ico" width="${px}" height="${px}" loading="lazy"`
+       + ` src="${r.icon}" alt=""`
+       + ` onerror="this.replaceWith(Object.assign(document.createElement('span'),`
+       + `{className:'ico none',style:'width:${px}px;height:${px}px'}))">`;
+}
+
 function expand(o){
   return {item_id:o.i, name:o.n, min:o.m, market:o.k, median:o.d,
           quantity:o.q, listings:o.l, change_24h:o.c1, change_7d:o.c7,
+          icon:o.ic || null,
           // Only sent when true: listed under what a vendor pays for it.
           vendor_floor:!!o.vf};
 }
@@ -643,7 +689,8 @@ function table(rows, cols){
 }
 
 const COLS = [
-  {k:"name",       label:"Item",    cell:r => `<span class="name">${r.name}</span>`},
+  {k:"name",       label:"Item",
+   cell:r => `${ico(r)}<span class="name">${r.name}</span>`},
   {k:"min",        label:"Min",     cell:r => money(r.min)},
   {k:"market",     label:"Market",  cell:r => money(r.market), sm:false},
   {k:"median",     label:"Median",  cell:r => money(r.median), sm:false},
@@ -750,6 +797,40 @@ async function showSpark(cell){
   place();
 }
 
+// Hovering a reagent or craft icon gives the two prices the craft views are
+// built from, so you can see why a step costs what it does without leaving
+// the table. Delegated for the same reason the sparkline is: these tables
+// are rebuilt whenever a profession or sort changes.
+function showMatTip(el){
+  const id = +el.dataset.price;
+  const r = BY_ID.get(id);
+  const box = sparkBox();
+  const qty = el.dataset.qty;
+  if (!r){
+    box.innerHTML = '<div class="sparkmsg">Not listed in the latest '
+                  + 'snapshot.</div>';
+  } else {
+    const line = (label, v) =>
+      `<div class="tiprow"><span>${label}</span><b>${money(v)}</b></div>`;
+    box.innerHTML = `<div class="sparkhead">${r.name}`
+      + (qty ? `<span>\u00d7${fmtNum(+qty)}</span>` : "") + `</div>`
+      + line("Min buyout", r.min) + line("Market", r.market)
+      + (qty ? line(`Market \u00d7${fmtNum(+qty)}`,
+                    r.market == null ? null : r.market * +qty) : "")
+      + `<div class="sparkfoot"><span>${fmtNum(r.quantity)} listed</span>`
+      + `<span>${fmtNum(r.listings)} lots</span></div>`;
+  }
+  const rect = el.getBoundingClientRect();
+  box.hidden = false;
+  const b = box.getBoundingClientRect();
+  let left = rect.left + rect.width / 2 - b.width / 2;
+  left = Math.max(8, Math.min(left, innerWidth - b.width - 8));
+  const above = rect.top > b.height + 12;
+  box.style.left = Math.round(left) + "px";
+  box.style.top = Math.round(above ? rect.top - b.height - 8
+                                   : rect.bottom + 8) + "px";
+}
+
 function wireSpark(){
   if (wireSpark.done) return;
   wireSpark.done = true;
@@ -757,12 +838,20 @@ function wireSpark(){
   // means dragging the pointer across a column does not fire a fetch a row.
   document.addEventListener("mouseover", e => {
     const cell = e.target.closest(".spark");
-    if (!cell) return;
-    clearTimeout(sparkTimer);
-    sparkTimer = setTimeout(() => showSpark(cell), 160);
+    if (cell){
+      clearTimeout(sparkTimer);
+      sparkTimer = setTimeout(() => showSpark(cell), 160);
+      return;
+    }
+    const mat = e.target.closest(".mat[data-price]");
+    if (mat && mat.dataset.price){
+      clearTimeout(sparkTimer);
+      sparkFor = null;                       // not a sparkline; no fetch races
+      sparkTimer = setTimeout(() => showMatTip(mat), 120);
+    }
   });
   document.addEventListener("mouseout", e => {
-    if (e.target.closest(".spark")) hideSpark();
+    if (e.target.closest(".spark") || e.target.closest(".mat")) hideSpark();
   });
   // Scrolling moves the cell out from under the box, which would otherwise
   // sit over unrelated rows.
@@ -991,7 +1080,7 @@ function renderPositions(){
   // data-item is the item id, so opening the chart never has to index an
   // array that sorting has reordered.
   const body = rows.map(r => `<tr data-i="${r.at}" data-item="${r.i}">
-      <td><span class="name">${r.name}</span></td>
+      <td>${ico(r.i)}<span class="name">${r.name}</span></td>
       <td class="edit" data-edit="q" title="Click to edit">${fmtNum(r.q)}</td>
       <td class="edit hide-sm" data-edit="c" title="Click to edit">${money(r.c)}</td>
       <td class="hide-sm">${money(r.cost)}</td>
@@ -1393,7 +1482,7 @@ async function showItem(itemId){
   $("#v-item").innerHTML = `
     <button class="back" id="back">&larr; back</button>
     <div class="panel">
-      <h2>${it.name} <span class="pill">${it.item_id}</span></h2>
+      <h2>${ico(it, 26)}${it.name} <span class="pill">${it.item_id}</span></h2>
       <div class="stat">
         <div><span>Min buyout</span><b>${money(it.min)}</b></div>
         <div><span>Market</span><b>${money(it.market)}</b></div>
@@ -1787,14 +1876,17 @@ async function renderRecipes(){
 
 function bookCard(b){
   const rows = b.recipes.map(r => {
-    const mats = r.reagents.map(g =>
-      `${fmtNum(g.qty)}\u00d7 ${esc(g.name)}` +
-      (g.via === "vendor" ? ' <span class="viatag">vendor</span>' : "") +
-      (g.cost === null ? ' <span class="down">unpriced</span>' : "")
-    ).join("<br>");
+    const mats = `<div class="matrow">` + r.reagents.map(g =>
+      `<span class="mat${g.cost === null ? " miss" : ""}"`
+      + ` data-price="${g.id || ""}" data-qty="${g.qty}">`
+      + `${ico(g.id, 26)}<b>${fmtNum(g.qty)}</b>`
+      + (g.via === "vendor" ? '<i class="viadot" title="bought from a vendor">'
+                              + '</i>' : "")
+      + `</span>`).join("") + `</div>`;
     const cls = r.profit === null ? "" : (r.profit > 0 ? "up" : "down");
     return `<tr id="rec-${r.name.replace(/\W/g, "")}" class="click">
-      <td>${esc(r.name)}${r.confidence !== "sourced"
+      <td><span class="mat" data-price="${r.id || ""}">${ico(r.id, 26)}</span>
+        ${esc(r.name)}${r.confidence !== "sourced"
         ? ` <span class="pill" title="${esc(r.note || "")}">check</span>` : ""}
         <div class="sub">skill ${r.skill}${r.note && r.confidence === "sourced"
           ? " \u00b7 " + esc(r.note) : ""}</div></td>
@@ -1857,19 +1949,25 @@ async function renderProfessions(){
   // Net is the one that matters: levelling a profession is not a purchase,
   // it is a purchase minus a sale, and the sale is usually most of it.
   const rows = p.steps.map(st => {
-    const mats = st.reagents.map(r =>
-      `${fmtNum(r.qty)}\u00d7 ${esc(r.name)}` +
-      (r.via === "vendor" ? ' <span class="viatag">vendor</span>' : "") +
-      (r.cost === null ? ' <span class="down">unpriced</span>' : "")
-    ).join("<br>");
+    // The reagents sit under the craft count rather than in a column of
+    // their own: what you are reading is "make this many, out of these".
+    const mats = `<div class="matrow">` + st.reagents.map(r =>
+      `<span class="mat${r.cost === null ? " miss" : ""}"`
+      + ` data-price="${r.id || ""}" data-qty="${r.qty}">`
+      + `${ico(r.id, 24)}<b>${fmtNum(r.qty)}</b>`
+      + (r.via === "vendor" ? '<i class="viadot" title="bought from a vendor">'
+                              + '</i>' : "")
+      + `</span>`).join("") + `</div>`;
     const netCls = st.net === null ? "" : (st.net <= 0 ? "up" : "down");
+    const made = BY_ID.get(st.output_id);
     return `<tr>
-      <td class="nowrap">${st.from}\u2013${st.to}</td>
-      <td>${esc(st.recipe)}${st.confidence !== "sourced"
+      <td class="recipe"><span class="mat" data-price="${st.output_id || ""}">${
+        ico(st.output_id, 26)}</span>
+        <span class="rname">${esc(st.recipe)}</span>${st.confidence !== "sourced"
         ? ` <span class="pill" title="${esc(st.note || "")}">check</span>` : ""}
         ${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</td>
-      <td class="num">${fmtNum(st.crafts)}</td>
-      <td class="mats">${mats}</td>
+      <td class="nowrap sub">${st.from}\u2013${st.to}</td>
+      <td class="craftcell"><b>${fmtNum(st.crafts)}\u00d7</b>${mats}</td>
       <td class="num">${money(st.cost)}</td>
       <td class="num">${st.keep ? '<span class="sub">kept</span>'
                                 : money(st.back)}</td>
@@ -1908,7 +2006,7 @@ async function renderProfessions(){
       climbs. Above the line you are out of pocket; below it the crafts have
       paid for themselves.</div>
     <table style="margin-top:16px"><thead><tr>
-      <th>Skill</th><th>Craft</th><th class="num">\u00d7</th><th>Reagents</th>
+      <th>Craft</th><th>Skill</th><th>Made from</th>
       <th class="num">Reagents cost</th><th class="num">Sells for</th>
       <th class="num">Net</th>
     </tr></thead><tbody>${rows}</tbody></table>
@@ -2002,7 +2100,7 @@ $("#find").oninput = e => {
       box.innerHTML = '<div class="no">No match in the latest snapshot.</div>';
     } else {
       box.innerHTML = hits.map(r =>
-        `<div data-id="${r.item_id}">${r.name}${isWatched(r.item_id) ?
+        `<div data-id="${r.item_id}">${ico(r)}${r.name}${isWatched(r.item_id) ?
           ' <span class="pill">watched</span>' : ''}</div>`).join("");
       box.querySelectorAll("div[data-id]").forEach(el => {
         el.onclick = () => { box.hidden = true; $("#find").value = "";

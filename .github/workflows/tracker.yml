@@ -84,6 +84,20 @@ jobs:
             pull --house "$HOUSE" --keep-days 120 \
             ${{ github.event.inputs.force == 'true' && '--force' || '' }}
 
+      - name: Fetch item icons
+        env:
+          BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
+          BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
+          REGION: ${{ vars.REGION || 'eu' }}
+        working-directory: tracker
+        # Only for items a view actually draws, so this is a few dozen
+        # requests the first time and none thereafter: art does not change.
+        # An item added to a list picks its icon up on the next pull.
+        run: |
+          python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
+            icons --limit 400 \
+            || echo "icon fetch incomplete, continuing"
+
       - name: Resolve item names
         env:
           BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
