@@ -957,7 +957,16 @@ function showMatTip(el){
   const r = BY_ID.get(id);
   const box = sparkBox();
   const qty = el.dataset.qty;
-  if (!r){
+  // A vial comes off a vendor at a fixed price. Its auction listings are
+  // noise around that number, so quoting them invites a comparison that
+  // never matters: one line, one price.
+  if (el.dataset.vendor != null){
+    box.innerHTML = `<div class="sparkhead">${
+        r ? r.name : "Vendor reagent"}`
+      + (qty ? `<span>\u00d7${fmtNum(+qty)}</span>` : "") + `</div>`
+      + `<div class="tiprow"><span>Vendor price</span><b>${
+          money(+el.dataset.vendor)}</b></div>`;
+  } else if (!r){
     box.innerHTML = '<div class="sparkmsg">Not listed in the latest '
                   + 'snapshot.</div>';
   } else {
@@ -2041,7 +2050,9 @@ function bookCard(b){
   const rows = b.recipes.map(r => {
     const mats = `<div class="matrow">` + r.reagents.map(g =>
       `<span class="mat${g.cost === null ? " miss" : ""}"`
-      + ` data-price="${g.id || ""}" data-qty="${g.qty}">`
+      + ` data-price="${g.id || ""}" data-qty="${g.qty}"`
+      + (g.via === "vendor" && g.unit != null
+         ? ` data-vendor="${g.unit}"` : "") + `>`
       + `${ico(g.id, 26)}<b>${fmtNum(g.qty)}</b>`
       + (g.via === "vendor" ? '<i class="viadot" title="bought from a vendor">'
                               + '</i>' : "")
@@ -2120,7 +2131,9 @@ async function renderProfessions(){
     // and the rows stay shallow.
     const mats = `<div class="matrow">` + st.reagents.map(r =>
       `<span class="mat${r.cost === null ? " miss" : ""}"`
-      + ` data-price="${r.id || ""}" data-qty="${r.qty}">`
+      + ` data-price="${r.id || ""}" data-qty="${r.qty}"`
+      + (r.via === "vendor" && r.unit != null
+         ? ` data-vendor="${r.unit}"` : "") + `>`
       + `${ico(r.id, 26)}<b>${fmtNum(r.qty)}</b>`
       + (r.via === "vendor" ? '<i class="viadot" title="bought from a vendor">'
                               + '</i>' : "")

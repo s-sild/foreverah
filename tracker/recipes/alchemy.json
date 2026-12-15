@@ -44,8 +44,8 @@
     { "name": "Elixir of the Mongoose", "skill": 280,
       "reagents": [["Mountain Silversage", 2], ["Plaguebloom", 2], ["Crystal Vial", 1, "vendor"]],
       "learned": "World drop",
-      "confidence": "partial",
-      "note": "Reagents from a single Forever listing; not in the hotfix notes, so assumed unchanged. Worth confirming in game." },
+      "confidence": "sourced",
+      "note": "Reagents confirmed in game, 15 December 2026." },
 
     { "name": "Flask of Distilled Wisdom", "skill": 300,
       "reagents": [["Dreamfoil", 20], ["Icecap", 6], ["Black Lotus", 1],
