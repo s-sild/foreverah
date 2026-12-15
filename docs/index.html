@@ -14,6 +14,9 @@
   --coin-g:#ffcf3f; --coin-s:#a3adbf; --coin-c:#f0914a;
   --grid:#1c2029; --tick:#5a6172; --cross:rgba(160,200,255,.6);
   --vol:rgba(93,202,165,.55);
+  /* A tooltip should read as a thing laid over the page, so it sits darker
+     than the panel it covers rather than lighter. */
+  --tip-bg:#0b0d11; --tip-line:#323a49;
   /* One radius scale, so rounding the UI is one number per size. */
   --r-sm:8px; --r-md:14px; --r-lg:18px; --r-pill:999px;
 }
@@ -27,6 +30,21 @@
   --grid:#e4e7ee; --tick:#8b93a2; --cross:rgba(37,99,235,.55);
   /* The dark teal at 55% washes out to nothing on white. */
   --vol:rgba(16,145,115,.55);
+  --tip-bg:#fbfbfd; --tip-line:#ccd2dd;
+}
+
+/* A third theme: warm, candlelit, built out of parchment and old wood. The
+   palette is its own, not a copy of anyone's interface art, and every token
+   the other two define is defined here too, so nothing falls back to a dark
+   value on a warm background. */
+[data-theme="tavern"]{
+  --bg:#17110b; --panel:#231a12; --panel2:#2d2117; --line:#47351f;
+  --fg:#f1e4ca; --dim:#b29a74; --faint:#806c4f;
+  --up:#74c46a; --down:#d9583f; --gold:#e8b44a; --accent:#e0a94f;
+  --coin-g:#ffd24a; --coin-s:#cfc3a8; --coin-c:#e08a45;
+  --grid:#36271a; --tick:#8a7556; --cross:rgba(232,180,74,.65);
+  --vol:rgba(200,160,86,.5);
+  --tip-bg:#120d08; --tip-line:#6b4f2a;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
@@ -86,8 +104,8 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .panel h2.ititle{font-size:19px;color:var(--fg);text-transform:none;
   letter-spacing:0;display:flex;align-items:center;gap:4px}
 .panel h2.ititle .ico{vertical-align:0;margin-right:6px}
-.tooltip{margin:-4px 0 14px;padding:10px 12px;background:var(--panel2);
-  border:1px solid var(--line);border-radius:var(--r-md);max-width:560px}
+.tooltip{margin:-4px 0 14px;padding:11px 13px;background:var(--tip-bg);
+  border:1px solid var(--tip-line);border-radius:var(--r-md);max-width:560px}
 .tline{font-size:12px;line-height:1.5;color:var(--fg)}
 .tline.dim{color:var(--dim)}
 /* Use effects are green in game, and the colour is how the eye finds the
@@ -101,6 +119,21 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .q-epic{color:#a335ee} .q-legendary{color:#ff8000}
 [data-theme="light"] .q-uncommon{color:#1a8f00}
 [data-theme="light"] .q-legendary{color:#c25e00}
+/* The warm theme earns a little ornament the flat ones do not want: a gold
+   hairline inside the tooltip's border, and a lit top edge on the panels, so
+   a surface reads as something made rather than a rectangle. Nothing here
+   changes layout, so the other themes are untouched. */
+[data-theme="tavern"] .tooltip{
+  box-shadow:inset 0 0 0 1px rgba(232,180,74,.16),
+             0 2px 10px rgba(0,0,0,.45)}
+[data-theme="tavern"] .panel{
+  background:linear-gradient(180deg,#271d14 0%,var(--panel) 120px);
+  border-color:#3d2d1b}
+[data-theme="tavern"] header{
+  background:linear-gradient(180deg,#2a1f14,#1d1610);
+  border-bottom-color:#4a3620}
+[data-theme="tavern"] .tline.use{text-shadow:0 0 12px rgba(116,196,106,.25)}
+
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
 .stat{display:flex;gap:26px;margin-bottom:14px;flex-wrap:wrap}
@@ -1381,11 +1414,20 @@ function css(name){
 function storedTheme(){
   try { return localStorage.getItem("theme"); } catch (e) { return null; }
 }
+// Dark is the default and carries no attribute, so it is first here and the
+// button always names where the next press lands.
+const THEMES = ["dark", "light", "tavern"];
+const THEME_NAME = {dark: "Dark", light: "Light", tavern: "Tavern"};
+function nextTheme(name){
+  const i = THEMES.indexOf(THEMES.includes(name) ? name : "dark");
+  return THEMES[(i + 1) % THEMES.length];
+}
 function applyTheme(name){
-  if (name === "light") document.documentElement.dataset.theme = "light";
+  if (name === "light" || name === "tavern")
+    document.documentElement.dataset.theme = name;
   else delete document.documentElement.dataset.theme;
   const btn = document.getElementById("theme");
-  if (btn) btn.textContent = name === "light" ? "Dark" : "Light";
+  if (btn) btn.textContent = THEME_NAME[nextTheme(name)];
   // Chart colours were baked in at construction, so the open charts have
   // to be rebuilt to follow the switch.
   if (typeof CURRENT_ITEM !== "undefined" && CURRENT_ITEM !== null) {
@@ -1393,8 +1435,7 @@ function applyTheme(name){
   }
 }
 function toggleTheme(){
-  const next = document.documentElement.dataset.theme === "light"
-    ? "dark" : "light";
+  const next = nextTheme(document.documentElement.dataset.theme || "dark");
   try { localStorage.setItem("theme", next); } catch (e) { /* private mode */ }
   applyTheme(next);
 }
