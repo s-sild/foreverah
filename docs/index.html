@@ -118,7 +118,7 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
   border:1px solid var(--tip-line);border-radius:var(--r-md);max-width:560px}
 /* A point larger, with the leading tightened to match, so the box keeps the
    height it had: the text grew, the panel did not. */
-.tline{font-size:13px;line-height:1.38;color:var(--fg)}
+.tline{font-size:14px;line-height:1.36;color:var(--fg)}
 .tline.dim{color:var(--dim)}
 /* Use effects are green in game, and the colour is how the eye finds the
    line that says what the thing actually does. */
@@ -1649,15 +1649,15 @@ async function showItem(itemId){
   const hasTail = depth.some(d => d[3]);
 
   const watched = isWatched(itemId);
-  // Blizzard's own static figures. vendor_sell is what any vendor pays you,
-  // so it is a real floor. vendor_buy is what a vendor charges IF one stocks
-  // the item at all — most items carry a figure and are sold by nobody, so it
-  // is labelled as the catalogue price rather than presented as buyable.
+  // What any vendor pays you, which is a real floor on the price. Its
+  // counterpart, vendor_buy, is not shown: Blizzard gives nearly every item a
+  // catalogue price whether or not a vendor stocks it, so the figure reads as
+  // a buy price while being fiction for most of them. Where a vendor really
+  // does stock something the recipe data says so, and the reagent hover
+  // quotes that price.
   const vSell = detail && detail.vendor_sell;
-  const vBuy = detail && detail.vendor_buy;
   const vendorStats = `
     ${vSell ? `<div><span>Vendor pays</span><b>${money(vSell)}</b></div>` : ""}
-    ${vBuy ? `<div><span>Vendor asks</span><b>${money(vBuy)}</b></div>` : ""}
     ${detail && detail.stack ? `<div><span>Stack</span><b>${fmtNum(detail.stack)}</b></div>` : ""}`;
 
   const tip = detail && detail.tooltip;
