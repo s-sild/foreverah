@@ -133,6 +133,19 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
   background:linear-gradient(180deg,#2a1f14,#1d1610);
   border-bottom-color:#4a3620}
 [data-theme="tavern"] .tline.use{text-shadow:0 0 12px rgba(116,196,106,.25)}
+/* A thin gold bezel on item art, drawn with box-shadow rather than a border
+   so nothing changes size and the icon grids stay on their shared top edge.
+   The inner dark ring is what stops a bright icon bleeding into the gold. */
+[data-theme="tavern"] .ico{
+  box-shadow:0 0 0 1px rgba(232,180,74,.5),
+             inset 0 0 0 1px rgba(0,0,0,.4)}
+[data-theme="tavern"] .ico.none{border-color:rgba(232,180,74,.35)}
+/* The item page's 40px icon is the one place the frame is the subject, so
+   it gets the full ring and a little candle glow. */
+[data-theme="tavern"] h2.ititle .ico{
+  box-shadow:0 0 0 1px rgba(232,180,74,.75),
+             inset 0 0 0 1px rgba(0,0,0,.45),
+             0 0 14px rgba(232,180,74,.22)}
 
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
