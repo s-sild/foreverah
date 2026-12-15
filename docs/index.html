@@ -1678,11 +1678,6 @@ async function showItem(itemId){
         <div><span>Lots</span><b>${fmtNum(it.listings)}</b></div>
         ${vendorStats}
       </div>
-      ${vBuy ? `<div class="sub" style="margin-top:10px">Vendor asks is
-        Blizzard's catalogue price, charged only where a vendor actually
-        stocks the item — most items carry a figure and are sold by
-        nobody. Vendor pays is what any vendor gives you, and is always
-        real.</div>` : ""}
       ${it.vendor_floor ? `<div class="note">Listed below what a vendor pays
         (${money(vSell)}). Buying the cheap lots and vendoring them
         is riskless, but it is usually one mispriced stack and gone in
