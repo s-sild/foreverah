@@ -795,8 +795,8 @@ async function showSpark(cell){
     const first = pts[0], now = pts[pts.length - 1];
     const lo = Math.min(...pts), hi = Math.max(...pts);
     box.innerHTML = title + sparkSvg(pts, now >= first)
-      + `<div class="sparkfoot"><span>low ${stripTags(money(lo, true))}</span>`
-      + `<span>high ${stripTags(money(hi, true))}</span>`
+      + `<div class="sparkfoot"><span>low ${money(lo, true)}</span>`
+      + `<span>high ${money(hi, true)}</span>`
       + `<span>${pts.length} pts</span></div>`;
   }
   place();
@@ -2035,6 +2035,32 @@ async function renderProfessions(){
   drawProfChart(p);
 }
 
+// Chart.js hands over its own hover state; everything drawn here is the
+// same markup and the same money() the other tooltips use.
+function profTip(ctx){
+  const t = ctx.tooltip;
+  const box = sparkBox();
+  const pt = t.opacity && t.dataPoints && t.dataPoints[0];
+  if (!pt){ box.hidden = true; return; }
+
+  const net = Math.round(pt.parsed.y * 10000);
+  box.innerHTML = `<div class="sparkhead">Skill ${Math.round(pt.parsed.x)}`
+    + `<span>cumulative</span></div>`
+    + `<div class="tiprow"><span>${
+         net === 0 ? "Even" : net > 0 ? "Out of pocket" : "Ahead by"}`
+    + `</span><b>${net === 0 ? '<span class="nil">–</span>'
+                             : money(Math.abs(net))}</b></div>`;
+
+  const r = ctx.chart.canvas.getBoundingClientRect();
+  box.hidden = false;
+  const b = box.getBoundingClientRect();
+  let left = r.left + t.caretX - b.width / 2;
+  left = Math.max(8, Math.min(left, innerWidth - b.width - 8));
+  const top = r.top + t.caretY - b.height - 10;
+  box.style.left = Math.round(left) + "px";
+  box.style.top = Math.round(top < 8 ? r.top + t.caretY + 12 : top) + "px";
+}
+
 function drawProfChart(p){
   if (typeof Chart === "undefined") return;
   if (profChart){ profChart.destroy(); profChart = null; }
@@ -2052,10 +2078,17 @@ function drawProfChart(p){
     }]},
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: {legend: {display: false}, tooltip: {callbacks: {
-        label: c => `skill ${c.parsed.x}: ` +
-                    stripTags(money(Math.round(c.parsed.y * 10000))),
-      }}},
+      // The line is drawn without points, so the default "land exactly on a
+      // point" rule made this tooltip all but unreachable. Nearest point by
+      // x, no intersection required: hovering anywhere over the plot reads
+      // the step you are above, the way the crosshair does on item charts.
+      interaction: {mode: "index", intersect: false, axis: "x"},
+      // Chart.js draws its own tooltip on the canvas, where a coin letter
+      // cannot carry a colour. Handing it to the box the item and reagent
+      // tooltips already use means every hover reads the same way.
+      plugins: {legend: {display: false}, tooltip: {
+        enabled: false, external: profTip,
+      }},
       scales: {
         // Skill is an integer. Letting Chart.js choose gave ticks at 50.8
         // and 100.7, which are not levels anything can be at.
