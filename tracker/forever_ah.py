@@ -998,6 +998,46 @@ def cmd_names(args):
           + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
+def cmd_probe(args):
+    """Report what Blizzard's item endpoint actually returns for one item.
+
+    Retail namespaces carry a preview_item block holding stats, binding and
+    use effects — the contents of an in-game tooltip. The Classic namespaces
+    are widely reported not to. Forever is new and diverges from Classic
+    elsewhere, so this asks rather than assumes.
+
+    Temporary: delete this function, its subparser and its workflow step once
+    the question is settled.
+    """
+    token = get_token(*credentials())
+    ns = f"static-forever-{args.region}"
+    for item_id in args.items:
+        print(f"\n--- item {item_id}")
+        try:
+            payload, _ = api_get(f"/data/wow/item/{item_id}", token,
+                                 args.region, ns)
+        except Exception as exc:                            # noqa: BLE001
+            print(f"  lookup failed: {exc!r}")
+            continue
+        name = payload.get("name")
+        if isinstance(name, dict):
+            name = name.get("en_GB") or next(iter(name.values()), None)
+        print(f"  name: {name}")
+        print(f"  top-level fields: {', '.join(sorted(payload))}")
+        for field in ("description", "preview_item"):
+            if field not in payload:
+                print(f"  {field}: ABSENT")
+                continue
+            value = payload[field]
+            if isinstance(value, dict):
+                print(f"  {field}: present, keys "
+                      f"{', '.join(sorted(value))}")
+                for line in json.dumps(value, indent=2)[:2500].splitlines():
+                    print("    " + line)
+            else:
+                print(f"  {field}: {value!r}")
+
+
 def cmd_icons(args):
     """Fetch the icon for every item a view actually draws.
 
@@ -2356,6 +2396,11 @@ def main(argv=None):
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--workers", type=int, default=8)
     p.set_defaults(func=cmd_icons)
+
+    p = sub.add_parser("probe", help="report the raw item fields Blizzard "
+                                     "returns (temporary)")
+    p.add_argument("items", type=int, nargs="+")
+    p.set_defaults(func=cmd_probe)
 
     p = sub.add_parser("history", help="every snapshot for one item")
     p.add_argument("item", type=int)
