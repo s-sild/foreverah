@@ -768,6 +768,15 @@ async function load(){
   $("#meta").textContent = "";
 }
 
+// Blizzard numbers the auction houses and the number says nothing on its
+// own. Only houses actually identified are named here; an unknown one keeps
+// its number rather than being guessed at.
+const HOUSE_NAMES = {110: "EU PvP \u00b7 Alliance"};
+function houseName(id, region){
+  return HOUSE_NAMES[id]
+    || `${id} \u00b7 ${String(region || "").toUpperCase()}`;
+}
+
 // The header line used to spell all of this out and truncate on a narrow
 // window. It is reference, not a reading: it belongs under the title, on
 // the same hover the tables use.
@@ -780,7 +789,7 @@ function brandTip(){
     ["Pulled", stamp(META.taken_at)],
     ["Items", fmtNum(META.item_count)],
     ["Snapshots", fmtNum(META.snapshots)],
-    ["House", `${META.house_id} \u00b7 ${META.region.toUpperCase()}`],
+    ["House", houseName(META.house_id, META.region)],
   ];
   // Freshness is of the prices, not of our pull: Blizzard republishes the
   // house roughly hourly and we poll every fifteen minutes.
