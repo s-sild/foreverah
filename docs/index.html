@@ -80,6 +80,12 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
   padding:16px 18px;margin-bottom:16px}
 .panel h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 12px;
   text-transform:uppercase;letter-spacing:.6px}
+/* The item page is the one place a heading names a single thing rather
+   than a section, so it carries a large icon and reads as that item's
+   title: the small dim uppercase label would leave the icon floating. */
+.panel h2.ititle{font-size:19px;color:var(--fg);text-transform:none;
+  letter-spacing:0;display:flex;align-items:center;gap:4px}
+.panel h2.ititle .ico{vertical-align:0;margin-right:6px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
 .stat{display:flex;gap:26px;margin-bottom:14px;flex-wrap:wrap}
@@ -240,8 +246,7 @@ th.sortable:hover{color:var(--fg)}
 #v-recipes th:first-child{width:30%}
 #v-prof th:first-child{width:24%}
 td.mats,td.craftcell{text-align:left;vertical-align:middle}
-#v-recipes th:nth-child(2),#v-prof th:nth-child(3){text-align:left}
-.craftcell>b{display:block;margin-bottom:1px;color:var(--fg)}
+#v-recipes th:nth-child(3),#v-prof th:nth-child(4){text-align:left}
 .mat{position:relative;display:inline-flex;align-items:center;cursor:help;
   padding:2px 5px 2px 2px;border:1px solid transparent;
   border-radius:var(--r-sm)}
@@ -1482,7 +1487,8 @@ async function showItem(itemId){
   $("#v-item").innerHTML = `
     <button class="back" id="back">&larr; back</button>
     <div class="panel">
-      <h2>${ico(it, 26)}${it.name} <span class="pill">${it.item_id}</span></h2>
+      <h2 class="ititle">${ico(it, 40)}${it.name} <span class="pill">${
+        it.item_id}</span></h2>
       <div class="stat">
         <div><span>Min buyout</span><b>${money(it.min)}</b></div>
         <div><span>Market</span><b>${money(it.market)}</b></div>
@@ -1886,10 +1892,10 @@ function bookCard(b){
     const cls = r.profit === null ? "" : (r.profit > 0 ? "up" : "down");
     return `<tr id="rec-${r.name.replace(/\W/g, "")}" class="click">
       <td><span class="mat" data-price="${r.id || ""}">${ico(r.id, 26)}</span>
-        ${esc(r.name)}${r.confidence !== "sourced"
-        ? ` <span class="pill" title="${esc(r.note || "")}">check</span>` : ""}
-        <div class="sub">skill ${r.skill}${r.note && r.confidence === "sourced"
-          ? " \u00b7 " + esc(r.note) : ""}</div></td>
+        <span class="rname"${r.note ? ` title="${esc(r.note)}"` : ""}>${
+          esc(r.name)}</span>${r.confidence !== "sourced"
+        ? ` <span class="pill" title="${esc(r.note || "")}">check</span>` : ""}</td>
+      <td class="num">${r.skill}</td>
       <td class="mats">${mats}</td>
       <td class="num">${money(r.cost)}</td>
       <td class="num">${money(r.sells)}</td>
@@ -1903,7 +1909,8 @@ function bookCard(b){
   return `<div class="panel">
     <h2>${esc(b.profession)}</h2>
     <table><thead><tr>
-      <th>Recipe</th><th>Reagents</th><th class="num">Cost</th>
+      <th>Recipe</th><th class="num">Skill lvl</th><th>Reagents</th>
+      <th class="num">Cost</th>
       <th class="num">Sells for</th>
       <th class="num" title="After the auction house cut">After cut</th>
       <th class="num">Profit</th><th class="num">Margin</th>
@@ -1949,12 +1956,13 @@ async function renderProfessions(){
   // Net is the one that matters: levelling a profession is not a purchase,
   // it is a purchase minus a sale, and the sale is usually most of it.
   const rows = p.steps.map(st => {
-    // The reagents sit under the craft count rather than in a column of
-    // their own: what you are reading is "make this many, out of these".
+    // How many to make is a number like any other, so it sits in its own
+    // column. The reagent row then starts at the same place on every line
+    // and the rows stay shallow.
     const mats = `<div class="matrow">` + st.reagents.map(r =>
       `<span class="mat${r.cost === null ? " miss" : ""}"`
       + ` data-price="${r.id || ""}" data-qty="${r.qty}">`
-      + `${ico(r.id, 24)}<b>${fmtNum(r.qty)}</b>`
+      + `${ico(r.id, 26)}<b>${fmtNum(r.qty)}</b>`
       + (r.via === "vendor" ? '<i class="viadot" title="bought from a vendor">'
                               + '</i>' : "")
       + `</span>`).join("") + `</div>`;
@@ -1967,7 +1975,8 @@ async function renderProfessions(){
         ? ` <span class="pill" title="${esc(st.note || "")}">check</span>` : ""}
         ${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</td>
       <td class="nowrap sub">${st.from}\u2013${st.to}</td>
-      <td class="craftcell"><b>${fmtNum(st.crafts)}\u00d7</b>${mats}</td>
+      <td class="num">${fmtNum(st.crafts)}\u00d7</td>
+      <td class="craftcell">${mats}</td>
       <td class="num">${money(st.cost)}</td>
       <td class="num">${st.keep ? '<span class="sub">kept</span>'
                                 : money(st.back)}</td>
@@ -2006,7 +2015,7 @@ async function renderProfessions(){
       climbs. Above the line you are out of pocket; below it the crafts have
       paid for themselves.</div>
     <table style="margin-top:16px"><thead><tr>
-      <th>Craft</th><th>Skill</th><th>Made from</th>
+      <th>Craft</th><th>Skill</th><th class="num">Qty</th><th>Made from</th>
       <th class="num">Reagents cost</th><th class="num">Sells for</th>
       <th class="num">Net</th>
     </tr></thead><tbody>${rows}</tbody></table>
