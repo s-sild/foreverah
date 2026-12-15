@@ -1011,7 +1011,7 @@ def cmd_icons(args):
     from concurrent.futures import ThreadPoolExecutor
 
     conn = open_db(args.db)
-    token = get_token(args)
+    token = get_token(*credentials())
     ns = f"static-forever-{args.region}"
 
     wanted = shown_item_ids(conn)

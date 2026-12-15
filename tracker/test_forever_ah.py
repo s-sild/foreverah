@@ -1283,6 +1283,36 @@ check("and the profit", got["profit"], None)
 check("and is named", got["unpriced"], ["Icecap"])
 
 
+# Every helper call has to match its definition. The workflow runs each step
+# with `|| echo ... continuing`, so a TypeError inside a command is swallowed
+# and the pull looks green while doing nothing — which is exactly how the icon
+# step shipped broken.
+import ast as _ast
+
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                         "forever_ah.py"), encoding="utf-8").read()
+_tree = _ast.parse(_src)
+_defs = {n.name: n for n in _ast.walk(_tree)
+         if isinstance(n, _ast.FunctionDef)}
+_bad = []
+for _node in _ast.walk(_tree):
+    if not isinstance(_node, _ast.Call):
+        continue
+    _name = getattr(_node.func, "id", None)
+    if _name not in _defs or _name.startswith("cmd_"):
+        continue
+    if any(isinstance(a, _ast.Starred) for a in _node.args) or _node.keywords:
+        continue                      # unpacked or keyword: not checkable here
+    _spec = _defs[_name].args
+    _required = len(_spec.args) - len(_spec.defaults)
+    if _spec.vararg or _spec.kwonlyargs:
+        continue
+    if not (_required <= len(_node.args) <= len(_spec.args)):
+        _bad.append(f"{_name}({len(_node.args)} given, "
+                    f"{_required}-{len(_spec.args)} wanted)")
+check("every internal call matches its definition", _bad, [])
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")
