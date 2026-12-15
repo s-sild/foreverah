@@ -480,6 +480,11 @@ CREATE TABLE IF NOT EXISTS recipe_reagents (
 # Columns added after the first database was already in service. CREATE TABLE
 # IF NOT EXISTS leaves an existing table alone, so new columns have to be
 # added explicitly or every run would fail against the cached database.
+# A tooltip is live server data: a hotfix can retune a flask without the item
+# changing in any other way. Two weeks is far below the pace anything has
+# actually changed at, and still costs only the drawn items.
+TOOLTIP_MAX_AGE = 14 * 24 * 3600
+
 MIGRATIONS = [
     ("items", "purchase_price", "INTEGER"),
     ("items", "sell_price", "INTEGER"),
@@ -490,6 +495,11 @@ MIGRATIONS = [
     # miss the same way checked_at does for names.
     ("items", "icon", "TEXT"),
     ("items", "icon_checked_at", "INTEGER"),
+    # Blizzard's preview_item: the contents of the in-game tooltip. Kept as
+    # the raw JSON so a later reader can take more out of it than the export
+    # currently does, and scoped, like icons, to items a view draws.
+    ("items", "preview", "TEXT"),
+    ("items", "preview_checked_at", "INTEGER"),
 ]
 
 
@@ -998,46 +1008,6 @@ def cmd_names(args):
           + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
-def cmd_probe(args):
-    """Report what Blizzard's item endpoint actually returns for one item.
-
-    Retail namespaces carry a preview_item block holding stats, binding and
-    use effects — the contents of an in-game tooltip. The Classic namespaces
-    are widely reported not to. Forever is new and diverges from Classic
-    elsewhere, so this asks rather than assumes.
-
-    Temporary: delete this function, its subparser and its workflow step once
-    the question is settled.
-    """
-    token = get_token(*credentials())
-    ns = f"static-forever-{args.region}"
-    for item_id in args.items:
-        print(f"\n--- item {item_id}")
-        try:
-            payload, _ = api_get(f"/data/wow/item/{item_id}", token,
-                                 args.region, ns)
-        except Exception as exc:                            # noqa: BLE001
-            print(f"  lookup failed: {exc!r}")
-            continue
-        name = payload.get("name")
-        if isinstance(name, dict):
-            name = name.get("en_GB") or next(iter(name.values()), None)
-        print(f"  name: {name}")
-        print(f"  top-level fields: {', '.join(sorted(payload))}")
-        for field in ("description", "preview_item"):
-            if field not in payload:
-                print(f"  {field}: ABSENT")
-                continue
-            value = payload[field]
-            if isinstance(value, dict):
-                print(f"  {field}: present, keys "
-                      f"{', '.join(sorted(value))}")
-                for line in json.dumps(value, indent=2)[:2500].splitlines():
-                    print("    " + line)
-            else:
-                print(f"  {field}: {value!r}")
-
-
 def cmd_icons(args):
     """Fetch the icon for every item a view actually draws.
 
@@ -1115,6 +1085,138 @@ def cmd_icons(args):
         "  icon_checked_at = excluded.icon_checked_at", rows)
     conn.commit()
     print(f"icons {ok:,}, none published {gaps:,}"
+          + (f", {dropped:,} left for next run (connection)" if dropped else ""))
+
+
+def tooltip_payload(raw):
+    """The few tooltip lines worth drawing, out of Blizzard's preview_item.
+
+    The raw block is kept in the database; this is what the site is given.
+    Anything absent is simply left out, so an item with no use effect — a
+    herb, an ore — carries only its quality and kind.
+    """
+    if not raw:
+        return None
+    try:
+        pv = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(pv, dict):
+        return None
+
+    out = {}
+    quality = pv.get("quality") or {}
+    if quality.get("type"):
+        out["quality"] = quality["type"]
+    kind = [(pv.get("item_class") or {}).get("name"),
+            (pv.get("item_subclass") or {}).get("name")]
+    kind = [k for k in kind if k]
+    if kind:
+        # Blizzard marks the subclass hidden on consumables, because the game
+        # tooltip does not print it. This is not the game tooltip: "Consumable
+        # \u00b7 Flasks" is the line that says what the thing is, and it is the
+        # same split the Consumables tab groups by.
+        out["kind"] = " \u00b7 ".join(kind)
+    binding = (pv.get("binding") or {}).get("name")
+    if binding:
+        out["binding"] = binding
+    level = ((pv.get("requirements") or {}).get("level") or {})
+    if level.get("display_string"):
+        out["requires"] = level["display_string"]
+    uses = [sp.get("description") for sp in (pv.get("spells") or [])
+            if isinstance(sp, dict) and sp.get("description")]
+    if uses:
+        out["uses"] = uses
+    stats = [(st.get("display") or {}).get("display_string")
+             for st in (pv.get("stats") or []) if isinstance(st, dict)]
+    stats = [st for st in stats if st]
+    if stats:
+        out["stats"] = stats
+    if pv.get("crafting_reagent"):
+        out["reagent"] = pv["crafting_reagent"]
+    return out or None
+
+
+def cmd_tooltips(args):
+    """Fetch the in-game tooltip for every item a view actually draws.
+
+    Blizzard returns this as preview_item on the ordinary item endpoint, so
+    it is the same request the name lookup makes. Names are resolved once for
+    the whole board, though, and the great majority of those items are never
+    opened, so this asks again only for what gets drawn and keeps the raw
+    block. The values are the server's live ones — a hotfix that retunes a
+    flask shows up here without anything being edited by hand.
+
+    Unlike an icon, a tooltip can change, so a stored one is refreshed once a
+    fortnight rather than retired for good.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    conn = open_db(args.db)
+    token = get_token(*credentials())
+    ns = f"static-forever-{args.region}"
+
+    wanted = shown_item_ids(conn)
+    if not wanted:
+        print("nothing drawn yet, so no tooltips to fetch")
+        return
+    stale = int(time.time()) - TOOLTIP_MAX_AGE
+    marks = ",".join("?" * len(wanted))
+    missing = [r["item_id"] for r in conn.execute(
+        f"SELECT item_id FROM items WHERE item_id IN ({marks}) "
+        "AND (preview_checked_at IS NULL OR preview_checked_at < ?)",
+        (*wanted, stale))]
+    # An id that has never had its name resolved has no items row yet, so the
+    # query above cannot see it.
+    have = {r["item_id"] for r in conn.execute(
+        f"SELECT item_id FROM items WHERE item_id IN ({marks})", wanted)}
+    missing += [i for i in wanted if i not in have]
+
+    if not missing:
+        print(f"all {len(wanted):,} drawn items have a current tooltip")
+        return
+    if args.limit:
+        missing = missing[:args.limit]
+    print(f"fetching {len(missing):,} tooltip(s) of {len(wanted):,} "
+          f"drawn item(s)...")
+
+    now = int(time.time())
+
+    def lookup(item_id):
+        try:
+            payload, _ = api_get(f"/data/wow/item/{item_id}",
+                                 token, args.region, ns)
+            pv = payload.get("preview_item")
+            raw = json.dumps(pv, separators=(",", ":")) if pv else None
+            return item_id, raw, "ok" if raw else "absent"
+        except TransientError:
+            # The socket dropped, so the server said nothing about this item.
+            return item_id, None, "transient"
+        except ApiError:
+            return item_id, None, "absent"
+        except Exception as exc:                            # noqa: BLE001
+            print(f"  item {item_id}: {exc!r}")
+            return item_id, None, "transient"
+
+    ok = gaps = dropped = 0
+    rows = []
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for item_id, raw, outcome in pool.map(lookup, missing):
+            if outcome == "transient":
+                dropped += 1
+                continue
+            rows.append((item_id, raw, now))
+            ok += outcome == "ok"
+            gaps += outcome == "absent"
+
+    conn.executemany(
+        "INSERT INTO items(item_id, preview, preview_checked_at) "
+        "VALUES(?, ?, ?) "
+        "ON CONFLICT(item_id) DO UPDATE SET "
+        "  preview = COALESCE(excluded.preview, items.preview), "
+        "  preview_checked_at = excluded.preview_checked_at", rows)
+    conn.commit()
+    print(f"tooltips {ok:,}, none published {gaps:,}"
           + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
@@ -2062,7 +2164,8 @@ def export_site(conn, out_dir, history_days=120):
     keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}  # by value listed
 
     static = {r["item_id"]: r for r in conn.execute(
-        "SELECT item_id, purchase_price, sell_price, stack FROM items")}
+        "SELECT item_id, purchase_price, sell_price, stack, preview "
+        "FROM items")}
 
     # Profession plans price against the current book. Names are matched
     # case-insensitively; a duplicate name keeps the most-listed row, since
@@ -2093,6 +2196,8 @@ def export_site(conn, out_dir, history_days=120):
             "vendor_buy": s["purchase_price"] if s else None,
             "vendor_sell": s["sell_price"] if s else None,
             "stack": s["stack"] if s else None,
+            **({"tooltip": tip} if s and (tip := tooltip_payload(s["preview"]))
+               else {}),
             "history": [[h["t"], h["min"], h["market"], h["quantity"]]
                         for h in hist],
             "depth": depth_payload(depth_rows(conn, snap, item_id)),
@@ -2397,10 +2502,11 @@ def main(argv=None):
     p.add_argument("--workers", type=int, default=8)
     p.set_defaults(func=cmd_icons)
 
-    p = sub.add_parser("probe", help="report the raw item fields Blizzard "
-                                     "returns (temporary)")
-    p.add_argument("items", type=int, nargs="+")
-    p.set_defaults(func=cmd_probe)
+    p = sub.add_parser("tooltips", help="fetch in-game tooltips for "
+                                        "everything drawn")
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--workers", type=int, default=8)
+    p.set_defaults(func=cmd_tooltips)
 
     p = sub.add_parser("history", help="every snapshot for one item")
     p.add_argument("item", type=int)

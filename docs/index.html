@@ -86,6 +86,21 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .panel h2.ititle{font-size:19px;color:var(--fg);text-transform:none;
   letter-spacing:0;display:flex;align-items:center;gap:4px}
 .panel h2.ititle .ico{vertical-align:0;margin-right:6px}
+.tooltip{margin:-4px 0 14px;padding:10px 12px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:var(--r-md);max-width:560px}
+.tline{font-size:12px;line-height:1.5;color:var(--fg)}
+.tline.dim{color:var(--dim)}
+/* Use effects are green in game, and the colour is how the eye finds the
+   line that says what the thing actually does. */
+.tline.use{color:var(--up);margin-top:4px}
+/* The game's own quality colours. Uncommon green and legendary orange are
+   tuned for a black tooltip and wash out on white, so light mode darkens
+   those two rather than inventing a different palette. */
+.q-poor{color:var(--faint)} .q-common{color:var(--fg)}
+.q-uncommon{color:#1eff00} .q-rare{color:#0070dd}
+.q-epic{color:#a335ee} .q-legendary{color:#ff8000}
+[data-theme="light"] .q-uncommon{color:#1a8f00}
+[data-theme="light"] .q-legendary{color:#c25e00}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
 .stat{display:flex;gap:26px;margin-bottom:14px;flex-wrap:wrap}
@@ -642,6 +657,24 @@ function ico(idOrRow, size){
        + ` src="${r.icon}" alt=""`
        + ` onerror="this.replaceWith(Object.assign(document.createElement('span'),`
        + `{className:'ico none',style:'width:${px}px;height:${px}px'}))">`;
+}
+
+// What the item reads like in game, as Blizzard publishes it: live values,
+// so a hotfix that retunes a flask shows up here without anything being
+// edited by hand. Everything in it is optional — a herb carries only its
+// kind — and an item with nothing to say draws no block at all.
+function tooltipBlock(t){
+  if (!t) return "";
+  const rows = [];
+  if (t.binding) rows.push(`<div class="tline">${esc(t.binding)}</div>`);
+  if (t.kind) rows.push(`<div class="tline dim">${esc(t.kind)}</div>`);
+  for (const st of t.stats || [])
+    rows.push(`<div class="tline">${esc(st)}</div>`);
+  if (t.requires) rows.push(`<div class="tline dim">${esc(t.requires)}</div>`);
+  for (const u of t.uses || [])
+    rows.push(`<div class="tline use">${esc(u)}</div>`);
+  if (t.reagent) rows.push(`<div class="tline dim">Crafting reagent</div>`);
+  return rows.length ? `<div class="tooltip">${rows.join("")}</div>` : "";
 }
 
 function expand(o){
@@ -1484,11 +1517,14 @@ async function showItem(itemId){
     ${vBuy ? `<div><span>Vendor asks</span><b>${money(vBuy)}</b></div>` : ""}
     ${detail && detail.stack ? `<div><span>Stack</span><b>${fmtNum(detail.stack)}</b></div>` : ""}`;
 
+  const tip = detail && detail.tooltip;
   $("#v-item").innerHTML = `
     <button class="back" id="back">&larr; back</button>
     <div class="panel">
-      <h2 class="ititle">${ico(it, 40)}${it.name} <span class="pill">${
-        it.item_id}</span></h2>
+      <h2 class="ititle">${ico(it, 40)}<span class="${
+        tip && tip.quality ? "q-" + tip.quality.toLowerCase() : ""
+      }">${it.name}</span> <span class="pill">${it.item_id}</span></h2>
+      ${tooltipBlock(tip)}
       <div class="stat">
         <div><span>Min buyout</span><b>${money(it.min)}</b></div>
         <div><span>Market</span><b>${money(it.market)}</b></div>

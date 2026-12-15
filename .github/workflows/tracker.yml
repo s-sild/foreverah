@@ -98,10 +98,10 @@ jobs:
             icons --limit 400 \
             || echo "icon fetch incomplete, continuing"
 
-      # TEMPORARY. Answers one question: does the forever namespace carry the
-      # tooltip data (preview_item) that retail does? Delete this step and the
-      # probe command once the run log has answered it.
-      - name: Probe item fields
+      # Same scope as the icons above: only what a view draws. These change
+      # when the server is retuned, so a stored one is refreshed rather than
+      # kept for good — see TOOLTIP_MAX_AGE.
+      - name: Fetch item tooltips
         env:
           BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
           BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
@@ -109,8 +109,8 @@ jobs:
         working-directory: tracker
         run: |
           python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
-            probe 13512 13446 13463 \
-            || echo "probe failed, continuing"
+            tooltips --limit 400 \
+            || echo "tooltip fetch incomplete, continuing"
 
       - name: Resolve item names
         env:

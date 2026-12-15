@@ -530,6 +530,22 @@ with tempfile.TemporaryDirectory() as tmp:
     item = _json.load(open(os.path.join(out, "items", "13463.json")))
     check("exported history is single-house", len(item["history"]), 2)
     check("export wrote something", summary["items"], 1)
+    check("an item with no stored tooltip exports none",
+          "tooltip" in item, False)
+
+    # ... and with one stored, the parsed lines reach the file the page reads
+    conn.execute("INSERT INTO items(item_id, preview, preview_checked_at) "
+                 "VALUES(?, ?, ?) ON CONFLICT(item_id) DO UPDATE SET "
+                 "preview = excluded.preview",
+                 (13463, _json.dumps({"item_class": {"name": "Trade Goods"},
+                                      "item_subclass": {"name": "Herb"},
+                                      "crafting_reagent": True}), 1))
+    conn.commit()
+    fa.export_site(conn, out, history_days=30)
+    item = _json.load(open(os.path.join(out, "items", "13463.json")))
+    check("a stored tooltip reaches the exported item",
+          item["tooltip"]["kind"], "Trade Goods \u00b7 Herb")
+    check("and keeps the reagent flag", item["tooltip"]["reagent"], True)
 
     conn.close()
 
@@ -790,9 +806,48 @@ with tempfile.TemporaryDirectory() as tmp:
     conn.close()
     conn = fa.open_db(path)
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(items)")}
-    check("migration is idempotent", len(cols), 8)
+    # Derived, not a literal: a second open must not re-add a column, but a
+    # migration added on purpose should not have to be counted again here.
+    expected = 2 + sum(1 for t, _, _ in fa.MIGRATIONS if t == "items")
+    check("migration is idempotent", len(cols), expected)
     check("and adds the icon columns", {"icon", "icon_checked_at"} <= cols, True)
+    check("and adds the tooltip columns",
+          {"preview", "preview_checked_at"} <= cols, True)
     conn.close()
+
+import json
+
+# ---- tooltips -----------------------------------------------------------------
+# Shapes taken from what the forever namespace actually returned, not invented.
+_FLASK = json.dumps({
+    "quality": {"type": "COMMON", "name": "Common"},
+    "item_class": {"name": "Consumable"}, "item_subclass": {"name": "Flasks"},
+    "is_subclass_hidden": True,
+    "requirements": {"level": {"value": 50,
+                               "display_string": "Requires Level 50"}},
+    "spells": [{"spell": {"name": "Supreme Power", "id": 17628},
+                "description": "Use: Increases damage done by magical spells "
+                               "and effects by up to 150 for 2 hrs."}],
+})
+_HERB = json.dumps({
+    "quality": {"type": "COMMON"}, "item_class": {"name": "Trade Goods"},
+    "item_subclass": {"name": "Herb"}, "crafting_reagent": True,
+})
+
+tip = fa.tooltip_payload(_FLASK)
+check("a flask keeps its use effect", tip["uses"], [
+    "Use: Increases damage done by magical spells and effects by up to "
+    "150 for 2 hrs."])
+check("and its level requirement", tip["requires"], "Requires Level 50")
+check("and names the subclass Blizzard marks hidden",
+      tip["kind"], "Consumable \u00b7 Flasks")
+check("a herb has no use effect", "uses" in fa.tooltip_payload(_HERB), False)
+check("but is flagged a reagent", fa.tooltip_payload(_HERB)["reagent"], True)
+check("a missing block is no tooltip", fa.tooltip_payload(None), None)
+check("and malformed JSON is no tooltip", fa.tooltip_payload("{nope"), None)
+check("an empty block is no tooltip", fa.tooltip_payload("{}"), None)
+check("a list where an object belongs is no tooltip",
+      fa.tooltip_payload("[1,2]"), None)
 
 with tempfile.TemporaryDirectory() as tmp:
     conn = fa.open_db(os.path.join(tmp, "vendor.sqlite3"))
