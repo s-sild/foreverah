@@ -1174,8 +1174,8 @@ out = fa.price_profession(plan, by_name, static)
 check("a missing reagent leaves the step unpriced",
       out["steps"][0]["cost"], None)
 check("and is named", out["unpriced"], ["Empty Vial"])
-check("the output is valued at market, not lowest buyout",
-      out["steps"][0]["back"], 6000)
+check("the output is valued at the lowest buyout, not market",
+      out["steps"][0]["back"], 4000)
 
 by_name["empty vial"] = {"item_id": 3, "name": "Empty Vial", "min": 500,
                          "market": 700, "quantity": 99}
@@ -1214,7 +1214,7 @@ check("only vials are marked vendor-stocked",
 check("cost uses the cheaper source, at market",
       out["steps"][0]["cost"], 10 * 150 + 10 * 200)
 check("net is cost less what the crafts fetch",
-      out["steps"][0]["net"], 3500 - 6000)
+      out["steps"][0]["net"], 3500 - 4000)
 check("nothing is unpriced now", out["unpriced"], [])
 
 kept = {"profession": "T", "steps": [
@@ -1245,15 +1245,17 @@ check("only vials are vendor-stocked here",
 check("every recipe names its skill",
       all(isinstance(r.get("skill"), int) for r in book["recipes"]), True)
 
+# market sits above min throughout, so a regression to lowest buyout fails.
 by_name = {
   "dreamfoil": {"item_id": 1, "name": "Dreamfoil", "min": 5000,
-                "quantity": 100, "listings": 5},
-  "icecap": {"item_id": 2, "name": "Icecap", "min": 2000, "quantity": 50,
-             "listings": 3},
+                "market": 6000, "quantity": 100, "listings": 5},
+  "icecap": {"item_id": 2, "name": "Icecap", "min": 2000, "market": 2500,
+             "quantity": 50, "listings": 3},
   "crystal vial": {"item_id": 3, "name": "Crystal Vial", "min": 5000,
-                   "quantity": 9, "listings": 1},
+                   "market": 5500, "quantity": 9, "listings": 1},
   "major mana potion": {"item_id": 4, "name": "Major Mana Potion",
-                        "min": 20000, "quantity": 70, "listings": 7},
+                        "min": 20000, "market": 24000, "quantity": 70,
+                        "listings": 7},
 }
 static = {1: {"purchase_price": 100}, 2: {"purchase_price": 0},
           3: {"purchase_price": 300}, 4: {"purchase_price": 0}}
@@ -1263,12 +1265,14 @@ one = {"profession": "T", "ah_cut": 0.05, "recipes": [
                   ["Crystal Vial", 1, "vendor"]]}]}
 got = fa.price_recipe_book(one, by_name, static)["recipes"][0]
 check("reagents cost market, vials cost vendor",
-      got["cost"], 2 * 5000 + 2000 + 300)
+      got["cost"], 2 * 6000 + 2500 + 300)
 check("the herb ignores its cheaper catalogue price",
       [g["via"] for g in got["reagents"]], ["ah", "ah", "vendor"])
-check("revenue is net of the auction house cut", got["net"], 19000)
-check("profit is that less cost", got["profit"], 19000 - 12300)
-check("margin is profit over cost", got["margin"], 54.5)
+check("revenue is the lowest buyout net of the auction house cut",
+      got["net"], 19000)
+check("profit is that less cost", got["profit"], 19000 - 14800)
+check("margin is profit over cost", got["margin"],
+      round(100 * 4200 / 14800, 1))
 
 # A reagent nobody is selling must not read as a cheap craft.
 del by_name["icecap"]

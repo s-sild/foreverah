@@ -1818,9 +1818,12 @@ function bookCard(b){
       <th class="num">Listed</th>
     </tr></thead><tbody>${rows}</tbody></table>
     <div class="sub" style="margin-top:12px">Priced at this house, now, and
-      sorted by profit. Sale price is the cheapest buyout, so it is what you
-      get by undercutting rather than what the market will bear; After cut
-      takes off the ${Math.round(b.ah_cut * 100)}% the auction house keeps.
+      sorted by profit. Reagents are priced at market &mdash; the
+      quantity-weighted average of the cheapest slice &mdash; because a batch
+      clears several lots. Sale price is the cheapest buyout, what you get by
+      undercutting rather than what the book is worth. A bait listing far
+      under the book will understate a craft here. After cut takes off the
+      ${Math.round(b.ah_cut * 100)}% the auction house keeps.
       Listed is how many are already up \u2014 a fat margin on a crowded book
       is a queue, not a trade. From
       <a href="${esc(src.url || "#")}" target="_blank" rel="noopener"
@@ -1896,10 +1899,11 @@ async function renderProfessions(){
       no cost rather than a cheap one.</div>` : ""}
     <div class="chartwrap" style="height:220px;margin-top:16px">
       <canvas id="profchart"></canvas></div>
-    <div class="sub" style="margin-top:6px">Reagents and crafts are both priced
-      at the market price &mdash; the quantity-weighted average of the cheapest
-      slice of the book &mdash; not the single lowest buyout, because levelling
-      clears a whole step's worth and walks up the book past the cheap lot.<br>
+    <div class="sub" style="margin-top:6px">Reagents are priced at market
+      &mdash; the quantity-weighted average of the cheapest slice &mdash;
+      because levelling clears a whole step's worth and walks up the book past
+      the cheap lot. What the crafts fetch is the lowest buyout, since you sell
+      them by undercutting. Same basis as the Recipes tab.<br>
       Cumulative net cost as skill
       climbs. Above the line you are out of pocket; below it the crafts have
       paid for themselves.</div>
