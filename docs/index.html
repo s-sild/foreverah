@@ -300,7 +300,10 @@ th.sortable:hover{color:var(--fg)}
 .ico{display:inline-block;vertical-align:-4px;margin-right:7px;
   border-radius:var(--r-sm);background:var(--panel2);flex:none}
 .ico.none{border:1px solid var(--line);opacity:.55}
-.matrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+/* No top margin: it dated from when the reagents sat under the craft count,
+   and now that the count has its own column it only pushed the row half a
+   margin below every other cell's centre line. */
+.matrow{display:flex;flex-wrap:wrap;gap:4px}
 /* The craft name carries a note under it, which would otherwise stretch that
    column and push the reagents far across the table. Capping it keeps the
    icons next to the name they belong to. */
@@ -320,6 +323,11 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 .namerow{display:flex;align-items:center;gap:5px;min-width:0}
 .namerow .mat .ico{margin-right:0}
 .namerow .rname{min-width:0}
+/* A note under the name belongs beside the icon, not beneath it: inside the
+   column the icon centres on the whole block, so the row with a note keeps
+   its icon on the same line as the numbers. */
+.namecol{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.namecol .sub{flex-basis:100%;margin:0}
 .mat b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .mat.miss{opacity:.5}
 .mat.miss b::after{content:" ?";color:var(--down)}
@@ -2070,9 +2078,10 @@ async function renderProfessions(){
     return `<tr>
       <td class="recipe"><div class="namerow"><span class="mat" data-price="${
           st.output_id || ""}">${ico(st.output_id, 26)}</span>
-        <span class="rname">${esc(st.recipe)}</span>${st.confidence !== "sourced"
+        <div class="namecol"><span class="rname">${esc(st.recipe)}</span>${
+        st.confidence !== "sourced"
         ? `<span class="pill" title="${esc(st.note || "")}">check</span>`
-        : ""}</div>${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</td>
+        : ""}${st.keep ? `<div class="sub">${esc(st.keep)}</div>` : ""}</div></div></td>
       <td class="nowrap sub">${st.from}\u2013${st.to}</td>
       <td class="num">${fmtNum(st.crafts)}\u00d7</td>
       <td class="craftcell">${mats}</td>
