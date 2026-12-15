@@ -337,7 +337,12 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 .recipe .rname{font-weight:500}
 .tiprow{display:flex;justify-content:space-between;gap:14px;font-size:11.5px;
   padding:1px 0}
-.tiprow span{color:var(--faint)}
+/* Direct children only: the coin letters are spans too, inside the value,
+   and this rule outranks their own colour and quietly greyed them out. */
+.tiprow > span{color:var(--dim)}
+/* Values read as they do in the tables — same colour, same weight. The
+   label's colour is what separates the two, not boldness. */
+.tiprow b{font-weight:400;color:var(--fg)}
 #sparkbox .sparkfoot{margin-top:4px;border-top:1px solid var(--line);
   padding-top:3px}
 #results div .ico{vertical-align:-5px}
@@ -399,10 +404,10 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 #sparkbox svg{display:block;margin:2px 0}
 .sparkhead{font-size:11px;color:var(--fg);display:flex;justify-content:space-between;
   gap:10px;margin-bottom:2px}
-.sparkhead span{color:var(--faint)}
-.sparkmsg{font-size:11px;color:var(--faint);padding:12px 0;text-align:center}
+.sparkhead > span{color:var(--dim)}
+.sparkmsg{font-size:11px;color:var(--dim);padding:12px 0;text-align:center}
 .sparkfoot{display:flex;justify-content:space-between;font-size:10px;
-  color:var(--faint);gap:6px}
+  color:var(--dim);gap:6px}
 .ranges{float:right;display:flex;gap:4px}
 .ranges button{background:var(--panel);border:1px solid var(--line);
   color:var(--dim);font:inherit;font-size:11px;padding:2px 9px;
