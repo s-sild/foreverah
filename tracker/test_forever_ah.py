@@ -1161,9 +1161,10 @@ check("no band skips or overlaps",
 
 # Pricing: one reagent listed, one absent. The absent one must make the step
 # unpriced rather than silently cheap.
-rowA = {"item_id": 1, "name": "Silverleaf", "min": 100, "quantity": 50}
+rowA = {"item_id": 1, "name": "Silverleaf", "min": 100, "market": 150,
+        "quantity": 50}
 rowB = {"item_id": 2, "name": "Elixir of Minor Force", "min": 400,
-        "quantity": 10}
+        "market": 600, "quantity": 10}
 by_name = {"silverleaf": rowA, "elixir of minor force": rowB}
 static = {1: {"purchase_price": 0}, 2: {"purchase_price": 0}}
 plan = {"profession": "T", "steps": [
@@ -1173,10 +1174,11 @@ out = fa.price_profession(plan, by_name, static)
 check("a missing reagent leaves the step unpriced",
       out["steps"][0]["cost"], None)
 check("and is named", out["unpriced"], ["Empty Vial"])
-check("the output is still valued", out["steps"][0]["back"], 4000)
+check("the output is valued at market, not lowest buyout",
+      out["steps"][0]["back"], 6000)
 
 by_name["empty vial"] = {"item_id": 3, "name": "Empty Vial", "min": 500,
-                         "quantity": 99}
+                         "market": 700, "quantity": 99}
 static[3] = {"purchase_price": 200}
 out = fa.price_profession(plan, by_name, static)
 check("the vendor price wins when it is cheaper",
@@ -1186,7 +1188,7 @@ check("the vendor price wins when it is cheaper",
 # item carries one. A reagent the plan does not mark as stocked must price
 # from the auction house even when its catalogue figure is lower.
 herb = {"silverleaf": {"item_id": 1, "name": "Silverleaf", "min": 900,
-                       "quantity": 7}}
+                       "market": 900, "quantity": 7}}
 cheap_catalogue = {1: {"purchase_price": 40}}
 unmarked = {"profession": "T", "steps": [
     {"from": 1, "to": 2, "recipe": "X", "crafts": 10,
@@ -1209,9 +1211,10 @@ marked_names = {r[0] for st in fa.load_professions()[0]["steps"]
                 for r in st["reagents"] if len(r) > 2}
 check("only vials are marked vendor-stocked",
       marked_names, {"Empty Vial", "Leaded Vial", "Crystal Vial"})
-check("cost uses the cheaper source", out["steps"][0]["cost"], 10 * 100 + 10 * 200)
+check("cost uses the cheaper source, at market",
+      out["steps"][0]["cost"], 10 * 150 + 10 * 200)
 check("net is cost less what the crafts fetch",
-      out["steps"][0]["net"], 3000 - 4000)
+      out["steps"][0]["net"], 3500 - 6000)
 check("nothing is unpriced now", out["unpriced"], [])
 
 kept = {"profession": "T", "steps": [
@@ -1219,7 +1222,7 @@ kept = {"profession": "T", "steps": [
      "keep": "transmutes need it", "reagents": [["Silverleaf", 1]]}]}
 out = fa.price_profession(kept, by_name, static)
 check("a kept craft returns nothing", out["steps"][0]["back"], 0)
-check("so its net is the full cost", out["steps"][0]["net"], 100)
+check("so its net is the full cost", out["steps"][0]["net"], 150)
 
 # ------------------------------------------------------------------------------
 # the recipe book

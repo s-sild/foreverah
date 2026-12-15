@@ -1116,6 +1116,11 @@ def price_profession(plan, by_name, static_by_id):
     unpriced instead of being quietly treated as free. A vial is cheaper from
     a vendor than from the auction house, so where Blizzard lists a catalogue
     price the cheaper of the two is used and the step says which.
+
+    Prices are the market price, not the lowest buyout: levelling a profession
+    means clearing a whole step's worth of a reagent, which walks up the book
+    well past the one cheap lot at the bottom. The same figure values the
+    output, so cost and return are quoted on the same basis.
     """
     def price(name, qty, stocked):
         """Cost one reagent.
@@ -1127,7 +1132,7 @@ def price_profession(plan, by_name, static_by_id):
         like the herb it is.
         """
         row = by_name.get(name.lower())
-        ah = row["min"] if row else None
+        ah = row["market"] if row else None
         static = static_by_id.get(row["item_id"]) if row else None
         vendor = ((static["purchase_price"] or 0) if static else 0) if stocked else 0
         if vendor and ah:
@@ -1160,8 +1165,8 @@ def price_profession(plan, by_name, static_by_id):
         back = None
         if keep:
             back = 0
-        elif out_row and out_row["min"]:
-            back = out_row["min"] * crafts
+        elif out_row and out_row["market"]:
+            back = out_row["market"] * crafts
         if cost is not None:
             total_cost += cost
         if back:
@@ -1174,7 +1179,7 @@ def price_profession(plan, by_name, static_by_id):
             "confidence": step.get("confidence", "sourced"),
             "reagents": reagents, "cost": cost,
             "output_id": out_row["item_id"] if out_row else None,
-            "output_unit": out_row["min"] if out_row else None,
+            "output_unit": out_row["market"] if out_row else None,
             "output_listed": out_row["quantity"] if out_row else None,
             "back": back,
             "net": None if cost is None else cost - (back or 0),
