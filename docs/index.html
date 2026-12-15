@@ -114,9 +114,11 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .panel h2.ititle{font-size:19px;color:var(--fg);text-transform:none;
   letter-spacing:0;display:flex;align-items:center;gap:4px}
 .panel h2.ititle .ico{vertical-align:0;margin-right:6px}
-.tooltip{margin:-4px 0 14px;padding:11px 13px;background:var(--tip-bg);
+.tooltip{margin:-4px 0 14px;padding:10px 13px;background:var(--tip-bg);
   border:1px solid var(--tip-line);border-radius:var(--r-md);max-width:560px}
-.tline{font-size:12px;line-height:1.5;color:var(--fg)}
+/* A point larger, with the leading tightened to match, so the box keeps the
+   height it had: the text grew, the panel did not. */
+.tline{font-size:13px;line-height:1.38;color:var(--fg)}
 .tline.dim{color:var(--dim)}
 /* Use effects are green in game, and the colour is how the eye finds the
    line that says what the thing actually does. */
@@ -268,13 +270,18 @@ th.sortable:hover{color:var(--fg)}
   .stat div b{font-size:15px}
   tbody tr{min-height:44px}
 }
-button.act{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:6px 14px;border-radius:var(--r-sm);cursor:pointer;font-size:13px}
-button.act:hover{border-color:var(--accent);color:var(--accent)}
-a.act.link{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:6px 16px;border-radius:var(--r-pill);font-size:13px;text-decoration:none;
-  display:inline-block;margin-left:8px}
-a.act.link:hover{border-color:var(--accent);color:var(--accent)}
+/* One rule for both: they sit side by side and were a rounded rectangle
+   next to a pill, 29px tall next to 34px. A button and a link that do the
+   same kind of job should be the same object. */
+button.act,a.act.link{background:var(--panel2);border:1px solid var(--line);
+  color:var(--fg);padding:7px 16px;border-radius:var(--r-pill);font-size:13px;
+  line-height:1.3;cursor:pointer;text-decoration:none;display:inline-flex;
+  align-items:center;vertical-align:middle}
+a.act.link{margin-left:8px}
+button.act:hover,a.act.link:hover{border-color:var(--accent);color:var(--accent)}
+/* The same gold hairline the tooltip and the item frames carry. */
+[data-theme="tavern"] button.act,[data-theme="tavern"] a.act.link{
+  box-shadow:inset 0 0 0 1px rgba(232,180,74,.14)}
 .note{margin:14px 0 0;padding:9px 12px;border-radius:var(--r-sm);font-size:12px;
   line-height:1.5;color:var(--fg);background:var(--panel2);
   border-left:2px solid var(--accent)}
