@@ -439,7 +439,7 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
   </div>
   <div class="centre">
     <nav>
-      <button data-v="watch" class="on">Watchlist</button>
+      <button data-v="watch" class="on">Watchlists</button>
       <button data-v="pos">Positions</button>
       <button data-v="recipes">Recipes</button>
       <button data-v="prof">Professions</button>
@@ -1576,6 +1576,10 @@ function stripTags(html){
 let chart = null, qchart = null;
 let FULL_HIST = [];        // every point fetched for the open item
 let chartRange = 0;        // hours shown; 0 is everything
+// True when the series is one close a day rather than every pull. Items the
+// lists and the craft tables name are kept at full detail; the rest of the
+// board is collapsed, so the chart says which it is drawing.
+let histDaily = false;
 
 // One vertical line tracked across both charts. Chart.js keeps hover state
 // per chart, so moving over either one has to drive the other explicitly.
@@ -1755,6 +1759,7 @@ async function showItem(itemId){
   // another fetch. The window is measured back from the newest point, not
   // from the clock, so a late pull does not empty the 24h view.
   FULL_HIST = hist;
+  histDaily = !!(detail && detail.daily);
   wireRanges();
   drawCharts(sliceHist());
 }
@@ -1778,9 +1783,16 @@ function wireRanges(){
     const h = +b.dataset.h;
     // A range shorter than the history we hold is offered; one longer than it
     // would just redraw the same series, so it is shown as unavailable.
-    const thin = h && FULL_HIST.filter(p => p[0] >= last - h * 3600).length < 2;
+    // A window shorter than two days over daily closes is two points a day
+    // apart drawn as if it were a day's trading: fewer than three readings
+    // is not a shape, it is a line between two dots.
+    const thin = h && (FULL_HIST.filter(p => p[0] >= last - h * 3600).length < 2
+                       || (histDaily && h < 48));
     b.disabled = thin;
-    b.title = thin ? "Not enough history yet" : "";
+    b.title = !thin ? ""
+      : histDaily ? "This item is kept as one price a day. Add it to a list "
+                  + "for hourly detail."
+      : "Not enough history yet";
     b.classList.toggle("on", h === chartRange);
     b.onclick = () => {
       if (b.disabled) return;
@@ -1794,9 +1806,13 @@ function wireRanges(){
   });
   const span = (last - first) / 3600;
   const note = $("#rangenote");
-  if (note) note.textContent = span < 1 ? "" :
+  const held = span < 1 ? "" :
     span < 48 ? `${Math.round(span)}h of history`
               : `${Math.round(span / 24)} days of history`;
+  if (note) note.textContent = !held ? ""
+    : histDaily ? `${held} \u00b7 one price a day \u00b7 add to a list for `
+                + `hourly detail`
+    : held;
 }
 
 function drawCharts(hist){
@@ -1806,9 +1822,10 @@ function drawCharts(hist){
     const labels = hist.map(h => new Date(h[0]*1000).toLocaleString([], {
       month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"}));
 
-    // One vertical line a day instead of one per point. At a fifteen-minute
-    // cadence a line per sample is a grey wash you cannot read a date off, so
-    // only the first sample of each local day draws one. The boundary is the
+    // One vertical line a day instead of one per point. Blizzard republishes
+    // the house about once an hour, so a line per sample is a grey wash you
+    // cannot read a date off; only the first sample of each local day draws
+    // one. The boundary is the
     // first point whose date differs from the one before it, which lands on
     // or just after midnight rather than exactly on it.
     const dayStart = new Set();

@@ -583,7 +583,15 @@ with tempfile.TemporaryDirectory() as tmp:
         fa.export_site(conn, out, history_days=30)
         written = sorted(os.listdir(os.path.join(out, "items")))
         check("the valuable item is tracked", "12811.json" in written, True)
-        check("the stackable one is not", "7001.json" not in written, True)
+        # Every item on the board gets a file now; what differs is the
+        # resolution, so the question is which one is collapsed to a close
+        # a day rather than which one exists.
+        check("the thinner one gets a file too", "7001.json" in written, True)
+        _fine = _json.load(open(os.path.join(out, "items", "12811.json")))
+        _coarse = _json.load(open(os.path.join(out, "items", "7001.json")))
+        check("the tracked item keeps every point",
+              _fine.get("daily"), None)
+        check("and the other is marked daily", _coarse.get("daily"), True)
     finally:
         fa.HISTORY_ITEM_CAP = saved
 
@@ -691,8 +699,21 @@ with tempfile.TemporaryDirectory() as tmp:
             fa.export_site(conn, out3, history_days=30)
         finally:
             fa.HISTORY_ITEM_CAP = old_cap
-        check("unwatched thin item dropped",
-              f"{thin_id}.json" in set(os.listdir(os.path.join(out3, "items"))), False)
+        # A file left behind would go on serving yesterday's prices, which
+        # is worse than having none at all.
+        _ghost = os.path.join(out3, "items", "999999.json")
+        open(_ghost, "w").write("{}")
+        fa.export_site(conn, out3, history_days=30)
+        check("a file for an item no longer on the board is removed",
+              os.path.exists(_ghost), False)
+
+        _files = set(os.listdir(os.path.join(out3, "items")))
+        check("unwatched thin item still gets a daily file",
+              f"{thin_id}.json" in _files, True)
+        check("and it is marked as such",
+              _json.load(open(os.path.join(out3, "items",
+                                           f"{thin_id}.json"))).get("daily"),
+              True)
     finally:
         if saved is not None:
             open(user_path, "w").write(saved)

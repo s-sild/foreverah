@@ -2160,7 +2160,11 @@ def cmd_serve(args):
 # Counting units tracks whatever stacks highest: cheap food and ore beat
 # Righteous Orb, which carries several thousand gold on the board but sits in
 # stacks of one. Value is what a trader is actually looking at.
-HISTORY_ITEM_CAP = 2500
+# Items outside the scanner's set that also get hourly history, ranked by
+# value listed. Zero: everything on the board carries a daily series anyway,
+# so this would only buy hourly detail on things nobody has asked to track,
+# and it is the whole of the export's growth.
+HISTORY_ITEM_CAP = 0
 
 # Hourly detail for the last week, one point a day before that. Nobody reads
 # an hour-by-hour price from three months ago, and keeping the full
@@ -2259,16 +2263,16 @@ def export_site(conn, out_dir, history_days=120):
     # the site fell outside the tracked set and never got a history file.
     user = load_user()
 
-    # Everything in the recipe book stays tracked however thin it trades,
-    # because a reagent with no history makes its craft unpriceable.
-    keep = {r["product_id"] for r in
-            conn.execute("SELECT product_id FROM recipes")}
-    keep |= {r["item_id"] for r in
-             conn.execute("SELECT item_id FROM recipe_reagents")}
+    # One scanner decides what a view draws, and the same answer serves the
+    # icons, the tooltips and the resolution a history is kept at. This used
+    # to build its own set from the seeded recipe table, which is a different
+    # and older list than the recipe books the site actually prices against,
+    # so the rule meant to protect a book's reagents was protecting something
+    # else.
+    keep = set(shown_item_ids(conn, user))
     keep |= {r["item_id"] for r in conn.execute("SELECT item_id FROM watch")}
-    keep |= set(watched_ids(user))
-    keep |= {int(p["i"]) for p in user.get("positions", []) if p.get("i")}
-    keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}  # by value listed
+    if HISTORY_ITEM_CAP:
+        keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}
 
     static = {r["item_id"]: r for r in conn.execute(
         "SELECT item_id, purchase_price, sell_price, stack, preview "
@@ -2290,11 +2294,22 @@ def export_site(conn, out_dir, history_days=120):
     write(os.path.join(out_dir, "recipebook.json"),
           [price_recipe_book(b, by_name, static) for b in load_recipe_books()])
 
-    written = 0
-    for item_id in sorted(keep):
-        hist = downsample(history(conn, item_id, history_days, snap["house_id"]))
+    # Everything on the board gets a file, so nothing ever answers a click
+    # with "no history kept". The scanner's items keep every point; the rest
+    # are collapsed to a close a day, which is small and stops growing once
+    # it reaches the retention window.
+    written = daily = 0
+    wanted_files = set()
+    for item_id in sorted({r["item_id"] for r in rows} | keep):
+        full = item_id in keep
+        hist = history(conn, item_id, history_days, snap["house_id"])
+        if not full:
+            hist = downsample(hist, full_days=0)
         if not hist:
             continue
+        wanted_files.add(f"{item_id}.json")
+        if not full:
+            daily += 1
         s = static.get(item_id)
         write(os.path.join(items_dir, f"{item_id}.json"), {
             "id": item_id,
@@ -2310,9 +2325,22 @@ def export_site(conn, out_dir, history_days=120):
             # running, and 0 is a real reading, not a gap.
             "history": [[h["t"], h["min"], h["market"], h["quantity"],
                          h["gone"]] for h in hist],
+            # Said plainly rather than guessed from the spacing: an hourly
+            # chart and a daily one answer different questions, and a reader
+            # that infers it would be wrong on a quiet item.
+            **({} if full else {"daily": True}),
             "depth": depth_payload(depth_rows(conn, snap, item_id)),
         })
         written += 1
+
+    # A file nobody writes any more is a file that serves yesterday's prices
+    # for ever. Anything left behind by an item leaving the board, or by the
+    # scanner's set shrinking, goes now.
+    stale = 0
+    for name in os.listdir(items_dir):
+        if name.endswith(".json") and name not in wanted_files:
+            os.remove(os.path.join(items_dir, name))
+            stale += 1
 
     # The watchlist and positions are published from a file in the repo so
     # every device reads the same list. Browser storage alone meant each
@@ -2351,7 +2379,8 @@ def export_site(conn, out_dir, history_days=120):
     vendor_lines = sorted({(g["name"], g["unit"], g["source"])
                            for m in margins for g in m["reagents"]
                            if g["source"].startswith("vendor")})
-    return {"items": len(rows), "tracked": written, "recipes": len(margins),
+    return {"items": len(rows), "tracked": written, "daily": daily,
+            "stale_removed": stale, "recipes": len(margins),
             "vendor_priced": priced, "unverified": unverified,
             "vendor_reagents": vendor_lines,
             "vendor_floor": sum(1 for r in rows if vendor_floor(r))}
@@ -2364,7 +2393,11 @@ def cmd_export(args):
     except RuntimeError as exc:
         sys.exit(str(exc))
     print(f"exported {summary['items']:,} items, {summary['tracked']:,} with "
-          f"history, {summary['recipes']} recipes -> {args.out}")
+          f"history ({summary['daily']:,} of them daily only), "
+          f"{summary['recipes']} recipes -> {args.out}")
+    if summary["stale_removed"]:
+        print(f"removed {summary['stale_removed']:,} item file(s) no longer "
+              f"wanted")
     # Full resolution means the per-item files grow with every pull rather
     # than levelling off, so the size is worth watching rather than
     # discovering when a publish fails.
