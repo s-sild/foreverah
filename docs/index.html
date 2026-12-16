@@ -328,6 +328,26 @@ th.sortable:hover{color:var(--fg)}
    item page. Underlined on hover only, so the column still reads as one. */
 td.marg{cursor:pointer}
 td.marg:hover{text-decoration:underline;text-underline-offset:3px}
+/* The margin view's header: the figures on the left, the recipe they are
+   derived from on the right, so a cost can be read back to the reagents
+   that make it up without leaving the chart. */
+.mgsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,auto);
+  gap:20px;align-items:start}
+@media (max-width:900px){.mgsplit{grid-template-columns:1fr}}
+.rgtab{border-collapse:collapse;width:100%;font-size:13px}
+.rgtab th{color:var(--faint);font-weight:400;font-size:11px;
+  letter-spacing:.04em;text-transform:uppercase;text-align:left;
+  padding:0 8px 5px;border-bottom:1px solid var(--line)}
+.rgtab th.num,.rgtab td.num{text-align:right;
+  font-variant-numeric:tabular-nums}
+.rgtab td{padding:5px 8px;border-bottom:1px solid var(--line);
+  white-space:nowrap}
+.rgtab tbody tr:last-child td{border-bottom:0}
+.rgtab tr.miss td{opacity:.5}
+.rgtab tfoot td{padding:7px 8px 0;border-top:1px solid var(--line);
+  border-bottom:0;color:var(--dim)}
+.rg-n{display:flex;align-items:center;gap:7px}
+.rg-q{color:var(--dim)}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 .spark{cursor:help;border-bottom:1px dotted var(--line)}
 .ico{display:inline-block;vertical-align:-4px;margin-right:7px;
@@ -2002,6 +2022,46 @@ function marginPct(p){
   return p[1] ? (p[2] - p[1]) / p[1] * 100 : null;
 }
 
+// The recipe behind a craft, out of the book the table was drawn from. The
+// margin file holds only the totals it charts; the per-reagent prices are
+// already published for the table above, so they are read from there rather
+// than written into every series a second time.
+function recipeFor(itemId){
+  for (const b of (BOOKS || []))
+    for (const r of b.recipes)
+      if (r.id === itemId) return r;
+  return null;
+}
+
+function reagentPanel(rec){
+  if (!rec || !rec.reagents || !rec.reagents.length) return "";
+  const rows = rec.reagents.map(g => {
+    const miss = g.cost === null;
+    return `<tr${miss ? ' class="miss"' : ""}>
+      <td><div class="rg-n">${ico(g.id, 26)}<span class="${
+        qcls(g.id).trim()}">${esc(g.name)}</span>${
+        g.via === "vendor"
+          ? '<i class="viadot" title="bought from a vendor"></i>' : ""}</div></td>
+      <td class="num rg-q">&times;${fmtNum(g.qty)}</td>
+      <td class="num">${miss ? "\u2013" : money(g.unit)}</td>
+      <td class="num">${miss ? "\u2013" : money(g.cost)}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="reagents">
+    <div class="sub" style="margin-bottom:6px">Reagents, priced now</div>
+    <table class="rgtab"><thead><tr>
+      <th>Reagent</th><th class="num">Qty</th>
+      <th class="num">Each</th><th class="num">Cost</th>
+    </tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3">Total</td>
+      <td class="num">${money(rec.cost)}</td></tr></tfoot></table>
+    ${(rec.unpriced || []).length
+      ? `<div class="sub" style="margin-top:6px">Nobody is selling ${
+          rec.unpriced.map(esc).join(", ")} right now, so the total is
+          short of what the craft really costs.</div>`
+      : ""}</div>`;
+}
+
 function marginReadout(p){
   const m = marginPct(p);
   const profit = p[2] - p[1];
@@ -2050,6 +2110,7 @@ async function showMargin(itemId){
       <h2 class="ititle">${ico(itemId, 40)}<span class="${
         qcls(itemId).trim()}">${esc(d.name)}</span>
         <span class="pill">margin history</span></h2>
+      <div class="mgsplit">
       <div class="stat">
         <div><span>Cost now</span><b>${money(now[1])}</b></div>
         <div><span>After cut</span><b>${money(now[2])}</b></div>
@@ -2062,6 +2123,8 @@ async function showMargin(itemId){
         <div><span>Hours under water</span><b>${fmtNum(negative)}
           <span class="sub" style="font-size:12px">of ${
             fmtNum(MARGIN_FULL.length)}</span></b></div>
+      </div>
+      ${reagentPanel(recipeFor(itemId))}
       </div>
     </div>
     <div class="panel"><h2>Cost against sale<span class="ranges" id="mranges">
