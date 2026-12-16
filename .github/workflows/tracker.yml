@@ -153,7 +153,11 @@ jobs:
       # the entire price history with it. A release asset is durable and
       # does not grow the git history the way a committed file would.
       - name: Back up the database
-        if: github.event_name == 'schedule'
+        # Deliberately not gated on the event: the pulls that keep this
+        # repository alive arrive as workflow_dispatch from cron-job.org,
+        # because GitHub's own scheduler is unreliable here. Gating the only
+        # durable copy on the trigger we do not trust is how a history gets
+        # lost. The step already refuses to run twice in a day on its own.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
