@@ -817,6 +817,55 @@ with tempfile.TemporaryDirectory() as tmp:
 
 import json
 
+# ---- listings that vanish ------------------------------------------------------
+def _churn_row(iid, ids):
+    return {"item_id": iid, "min_unit_price": 100, "market_price": 110,
+            "median_price": 105, "quantity": 10, "listings": len(ids),
+            "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+            "tl_very_long": len(ids), "depth": [(100, 10, 10)],
+            "auction_ids": ids}
+
+with tempfile.TemporaryDirectory() as tmp:
+    _c = fa.open_db(os.path.join(tmp, "churn.sqlite3"))
+    _s1 = fa.store_snapshot(_c, 110, "eu", [_churn_row(765, [1, 2, 3, 4])], None)
+    _s2 = fa.store_snapshot(_c, 110, "eu", [_churn_row(765, [3, 4, 5])], None)
+    _s3 = fa.store_snapshot(_c, 110, "eu", [_churn_row(765, [3, 4, 5])], None)
+    _got = {r["snapshot_id"]: (r["gone"], r["added"]) for r in _c.execute(
+        "SELECT snapshot_id, gone, added FROM prices")}
+
+    # Unknown, not zero: there is no earlier snapshot to compare against.
+    check("the first snapshot cannot know what moved", _got[_s1], (None, None))
+    check("two listings left and one arrived", _got[_s2], (2, 1))
+    # A quiet hour is a reading in its own right, and must not look like a gap.
+    check("a quiet hour records zero, not null", _got[_s3], (0, 0))
+
+    fa.prune_depth(_c, 2)
+    check("depth keeps only the newest snapshots",
+          sorted(r[0] for r in _c.execute(
+              "SELECT DISTINCT snapshot_id FROM depth")), [_s2, _s3])
+    check("pruning depth leaves the prices alone",
+          _c.execute("SELECT COUNT(*) n FROM prices").fetchone()["n"], 3)
+
+# ---- churn and downsampling a flow ---------------------------------------------
+_now = 1765900000
+_day = 86400
+_pts = [
+    # two older days, several points each, plus one inside the recent window
+    {"t": _now - 20 * _day + 3600, "min": 100, "gone": 4},
+    {"t": _now - 20 * _day + 7200, "min": 110, "gone": 6},
+    {"t": _now - 19 * _day + 3600, "min": 120, "gone": 1},
+    {"t": _now - 1 * _day, "min": 130, "gone": 9},
+]
+_out = fa.downsample(_pts, full_days=7, now=_now)
+check("downsample keeps the recent point untouched", _out[-1]["gone"], 9)
+check("and closes an older day on its last price", _out[0]["min"], 110)
+check("but sums the vanished listings across it", _out[0]["gone"], 10)
+check("a day with one point is unchanged", _out[1]["gone"], 1)
+
+_none = fa.downsample([{"t": _now - 20 * _day, "min": 100, "gone": None}],
+                      full_days=7, now=_now)
+check("an unknown churn stays unknown", _none[0]["gone"], None)
+
 # ---- tooltips -----------------------------------------------------------------
 # Shapes taken from what the forever namespace actually returned, not invented.
 _FLASK = json.dumps({

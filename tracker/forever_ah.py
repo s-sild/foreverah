@@ -500,6 +500,13 @@ MIGRATIONS = [
     # currently does, and scoped, like icons, to items a view draws.
     ("items", "preview", "TEXT"),
     ("items", "preview_checked_at", "INTEGER"),
+    # Listings that vanished since the previous snapshot, and new ones that
+    # appeared. A vanished auction either sold or expired, which cannot be
+    # told apart one by one, but in aggregate this is the only demand signal
+    # Blizzard's data allows: it publishes no sales. NULL where the previous
+    # snapshot carried no ids, because unknown is not the same as none.
+    ("prices", "gone", "INTEGER"),
+    ("prices", "added", "INTEGER"),
 ]
 
 
@@ -565,9 +572,58 @@ def store_snapshot(conn, house_id, region, rows, last_modified):
         conn.executemany(
             "INSERT OR IGNORE INTO auction_ids(snapshot_id, auction_id, item_id) "
             "VALUES(?, ?, ?)", ids)
+        record_churn(conn, snap_id, house_id, region)
 
     conn.commit()
     return snap_id
+
+
+def record_churn(conn, snap_id, house_id, region):
+    """Count listings that vanished and appeared since the previous snapshot.
+
+    Blizzard publishes no sales. An auction that was there an hour ago and is
+    gone now either sold or expired; the two cannot be separated one by one,
+    but the aggregate is the closest thing to a demand curve this data has.
+
+    Left NULL rather than zero when the previous snapshot holds no ids: a
+    first run, or a gap, means unknown, and a zero there would read as a dead
+    hour that never happened.
+    """
+    prev = conn.execute(
+        "SELECT id FROM snapshots WHERE house_id = ? AND region = ? "
+        "AND id < ? ORDER BY id DESC LIMIT 1",
+        (house_id, region, snap_id)).fetchone()
+    if not prev:
+        return
+    prev_id = prev["id"]
+    if not conn.execute("SELECT 1 FROM auction_ids WHERE snapshot_id = ? "
+                        "LIMIT 1", (prev_id,)).fetchone():
+        return
+
+    # One pass per direction over an indexed table beats pulling both id sets
+    # into Python, which at a few hundred thousand listings is the difference
+    # between a second and a minute.
+    gone = {r["item_id"]: r["n"] for r in conn.execute(
+        "SELECT item_id, COUNT(*) n FROM auction_ids a "
+        "WHERE a.snapshot_id = ? AND NOT EXISTS ("
+        "  SELECT 1 FROM auction_ids b WHERE b.snapshot_id = ? "
+        "  AND b.auction_id = a.auction_id) GROUP BY item_id",
+        (prev_id, snap_id))}
+    added = {r["item_id"]: r["n"] for r in conn.execute(
+        "SELECT item_id, COUNT(*) n FROM auction_ids a "
+        "WHERE a.snapshot_id = ? AND NOT EXISTS ("
+        "  SELECT 1 FROM auction_ids b WHERE b.snapshot_id = ? "
+        "  AND b.auction_id = a.auction_id) GROUP BY item_id",
+        (snap_id, prev_id))}
+
+    # Every item priced in this snapshot gets a number, including the zeros:
+    # an item nobody touched is a real observation, not a missing one.
+    conn.executemany(
+        "UPDATE prices SET gone = ?, added = ? "
+        "WHERE snapshot_id = ? AND item_id = ?",
+        [(gone.get(iid, 0), added.get(iid, 0), snap_id, iid)
+         for iid in {r["item_id"] for r in conn.execute(
+             "SELECT item_id FROM prices WHERE snapshot_id = ?", (snap_id,))}])
 
 
 def prune(conn, keep_days):
@@ -576,6 +632,24 @@ def prune(conn, keep_days):
     for table in ("prices", "depth", "auction_ids"):
         conn.execute(f"DELETE FROM {table} WHERE snapshot_id IN {stale}", (cutoff,))
     conn.execute("DELETE FROM snapshots WHERE taken_at < ?", (cutoff,))
+    conn.commit()
+
+
+def prune_depth(conn, keep_snapshots):
+    """The order book is only ever read for the newest snapshot.
+
+    Every query against depth is scoped to one snapshot id, and the export
+    writes the ladder from the current one, so a long tail here is storage
+    with no reader. It was 87% of the database before this existed.
+    """
+    rows = conn.execute(
+        "SELECT DISTINCT snapshot_id FROM depth "
+        "ORDER BY snapshot_id DESC LIMIT ?", (keep_snapshots,)).fetchall()
+    if not rows:
+        return
+    keep = [r["snapshot_id"] for r in rows]
+    marks = ",".join("?" * len(keep))
+    conn.execute(f"DELETE FROM depth WHERE snapshot_id NOT IN ({marks})", keep)
     conn.commit()
 
 
@@ -711,6 +785,8 @@ def cmd_pull(args):
 
     if args.auction_ids:
         prune_auction_ids(conn, args.keep_id_snapshots)
+    if args.keep_depth_snapshots:
+        prune_depth(conn, args.keep_depth_snapshots)
     if args.keep_days:
         prune(conn, args.keep_days)
 
@@ -1735,7 +1811,7 @@ def movers(conn, snap, window, min_quantity, limit):
 def history(conn, item_id, days, house_id=None):
     since = int(time.time()) - days * 86400
     sql = ("SELECT s.taken_at, p.min_unit_price, p.market_price, "
-           "p.median_price, p.quantity FROM prices p "
+           "p.median_price, p.quantity, p.gone FROM prices p "
            "JOIN snapshots s ON s.id = p.snapshot_id "
            "WHERE p.item_id = ? AND s.taken_at >= ?")
     params = [item_id, since]
@@ -1745,7 +1821,7 @@ def history(conn, item_id, days, house_id=None):
     return [{
         "t": r["taken_at"], "min": r["min_unit_price"],
         "market": r["market_price"], "median": r["median_price"],
-        "quantity": r["quantity"],
+        "quantity": r["quantity"], "gone": r["gone"],
     } for r in conn.execute(sql + " ORDER BY s.taken_at", params)]
 
 
@@ -2096,20 +2172,33 @@ def downsample(points, full_days=FULL_RESOLUTION_DAYS, now=None):
 
     The kept point for an older day is that day's last, so the series reads
     as a consistent end-of-day close rather than a sample at a drifting hour.
+
+    Prices are levels and a close represents them. Vanished listings are a
+    flow: the last hour of a day is not that day's churn, so it is summed
+    across the day instead. Keeping the close there would quietly turn a
+    daily total into whatever happened between 23:00 and midnight.
     """
     if not points:
         return points
     now = now if now is not None else int(time.time())
     cutoff = now - full_days * 86400
 
-    by_day, recent = {}, []
+    by_day, totals, recent = {}, {}, []
     for p in points:
         if p["t"] >= cutoff:
             recent.append(p)
         else:
-            by_day[p["t"] // 86400] = p          # later points win the day
+            day = p["t"] // 86400
+            by_day[day] = p                      # later points win the day
+            if p.get("gone") is not None:
+                totals[day] = totals.get(day, 0) + p["gone"]
 
-    return sorted(by_day.values(), key=lambda p: p["t"]) + recent
+    kept = []
+    for day, p in sorted(by_day.items()):
+        if day in totals:
+            p = {**p, "gone": totals[day]}
+        kept.append(p)
+    return kept + recent
 
 
 def export_site(conn, out_dir, history_days=120):
@@ -2212,8 +2301,11 @@ def export_site(conn, out_dir, history_days=120):
             "stack": s["stack"] if s else None,
             **({"tooltip": tip} if s and (tip := tooltip_payload(s["preview"]))
                else {}),
-            "history": [[h["t"], h["min"], h["market"], h["quantity"]]
-                        for h in hist],
+            # Fifth slot is listings that vanished in the hour before this
+            # point: null until the ids have been collected for two snapshots
+            # running, and 0 is a real reading, not a gap.
+            "history": [[h["t"], h["min"], h["market"], h["quantity"],
+                         h["gone"]] for h in hist],
             "depth": depth_payload(depth_rows(conn, snap, item_id)),
         })
         written += 1
@@ -2338,7 +2430,7 @@ def health_report(conn, site_dir):
                 sorted(tally.items(), key=lambda kv: (-kv[1], kv[0])))
                 + f"  (of {len(mins)})")
 
-    for table in ("prices", "depth", "items"):
+    for table in ("prices", "depth", "auction_ids", "items"):
         n = conn.execute(f"SELECT COUNT(*) n FROM {table}").fetchone()["n"]
         lines.append(f"{table:<18} {n:,} rows")
 
@@ -2492,8 +2584,13 @@ def main(argv=None):
                    help="depth price levels to store per item (default 12)")
     p.add_argument("--auction-ids", action="store_true",
                    help="also store auction ids (experimental; see README)")
-    p.add_argument("--keep-id-snapshots", type=int, default=3,
-                   help="snapshots of auction ids to retain (default 3)")
+    p.add_argument("--keep-id-snapshots", type=int, default=12,
+                   help="snapshots of auction ids to retain (default 12, "
+                        "about half a day at hourly pulls)")
+    p.add_argument("--keep-depth-snapshots", type=int, default=2,
+                   help="snapshots of order book to retain (default 2; only "
+                        "the newest is ever read, the spare covers a pull "
+                        "that lands between export steps)")
     p.set_defaults(func=cmd_pull)
 
     p = sub.add_parser("depth", help="order book for one item")
