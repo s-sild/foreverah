@@ -636,11 +636,12 @@ def prune(conn, keep_days):
 
 
 def prune_depth(conn, keep_snapshots):
-    """The order book is only ever read for the newest snapshot.
+    """Hold a short tail of the order book.
 
     Every query against depth is scoped to one snapshot id, and the export
-    writes the ladder from the current one, so a long tail here is storage
-    with no reader. It was 87% of the database before this existed.
+    writes the ladder from the current one, so nothing reads past the newest.
+    The rest is deliberate backup: half a day of raw ladders to fall back on,
+    against the 87% of the database an unbounded tail was costing.
     """
     rows = conn.execute(
         "SELECT DISTINCT snapshot_id FROM depth "
@@ -2164,7 +2165,10 @@ HISTORY_ITEM_CAP = 2500
 # Hourly detail for the last week, one point a day before that. Nobody reads
 # an hour-by-hour price from three months ago, and keeping the full
 # resolution makes each file ten times larger for no gain.
-FULL_RESOLUTION_DAYS = 7
+# Every point we keep, rather than a close per day beyond the first week.
+# Downsampling stays in place and tested, because the export grows linearly
+# with this and will want it back: see the note in export_site.
+FULL_RESOLUTION_DAYS = 120
 
 
 def downsample(points, full_days=FULL_RESOLUTION_DAYS, now=None):
@@ -2361,6 +2365,17 @@ def cmd_export(args):
         sys.exit(str(exc))
     print(f"exported {summary['items']:,} items, {summary['tracked']:,} with "
           f"history, {summary['recipes']} recipes -> {args.out}")
+    # Full resolution means the per-item files grow with every pull rather
+    # than levelling off, so the size is worth watching rather than
+    # discovering when a publish fails.
+    total = sum(os.path.getsize(os.path.join(root, f))
+                for root, _, files in os.walk(args.out) for f in files)
+    biggest = max((os.path.getsize(os.path.join(args.out, "items", f))
+                   for f in os.listdir(os.path.join(args.out, "items"))),
+                  default=0) if os.path.isdir(
+                      os.path.join(args.out, "items")) else 0
+    print(f"site {total / 1e6:.1f} MB, largest item file "
+          f"{biggest / 1e3:.0f} KB")
     print(f"vendor prices on {summary['vendor_priced']:,} items, "
           f"{summary['vendor_floor']:,} listed under the vendor floor")
     for name, unit, source in summary["vendor_reagents"]:
@@ -2587,10 +2602,10 @@ def main(argv=None):
     p.add_argument("--keep-id-snapshots", type=int, default=12,
                    help="snapshots of auction ids to retain (default 12, "
                         "about half a day at hourly pulls)")
-    p.add_argument("--keep-depth-snapshots", type=int, default=2,
-                   help="snapshots of order book to retain (default 2; only "
-                        "the newest is ever read, the spare covers a pull "
-                        "that lands between export steps)")
+    p.add_argument("--keep-depth-snapshots", type=int, default=12,
+                   help="snapshots of order book to retain (default 12; only "
+                        "the newest is ever read, the rest are a half-day of "
+                        "raw backup)")
     p.set_defaults(func=cmd_pull)
 
     p = sub.add_parser("depth", help="order book for one item")
