@@ -281,6 +281,60 @@ th.sortable:hover{color:var(--fg)}
   .stat{gap:14px 20px}
   .stat div b{font-size:15px}
   tbody tr{min-height:44px}
+
+  /* Nine columns will not fit a phone. Rather than let the page scroll
+     sideways — which hides the money off the right edge and takes the
+     header with it — each recipe becomes a card: the name and its
+     reagents full width, then the figures three to a line under them.
+     The cells keep their order in the markup, so sorting, the row's
+     click and the two margin cells all work untouched. */
+  .rectab thead,.routetab thead{display:none}
+  .rectab, .rectab tbody, .routetab, .routetab tbody{display:block}
+  .rectab tr,.routetab tr{display:grid;grid-template-columns:repeat(3,1fr);
+    gap:9px 10px;padding:12px;margin-bottom:10px;
+    border:1px solid var(--line);border-radius:10px;min-height:0}
+  .rectab td,.routetab td{display:block;border:0;padding:0;text-align:left;
+    max-width:none;overflow:visible;white-space:normal}
+  .rectab td[data-label]::before,.routetab td[data-label]::before{
+    content:attr(data-label);display:block;
+    color:var(--faint);font-size:10px;letter-spacing:.04em;
+    text-transform:uppercase;margin-bottom:1px}
+  /* The route's steps carry the same shape: craft and its reagents full
+     width, then skill range, count and the three figures below. */
+  .routetab td:first-child{grid-column:1/-1;font-size:14px;order:-2}
+  .routetab td.craftcell{grid-column:1/-1;order:-1}
+  .routetab td.craftcell::before{margin-bottom:4px}
+  .routetab td.nowrap{white-space:nowrap}
+  .routetab .matrow{gap:6px}
+  /* The name and the reagents each take the full width. Reagents are
+     pulled ahead of the skill level so the figures below start a clean
+     row instead of leaving a hole beside it. */
+  .rectab td:first-child{grid-column:1/-1;font-size:14px;order:-2}
+  .rectab td.mats{grid-column:1/-1;order:-1}
+  .rectab td.mats::before{margin-bottom:4px}
+  .rectab td:first-child .rname{white-space:normal}
+  .rectab .matrow{gap:6px}
+  /* Six figures fill two clean rows of three; the seventh would sit alone
+     on a third. Listed reads as a footer line instead, label and count on
+     one baseline. */
+  .rectab td[data-label="Listed"]{grid-column:1/-1;display:flex;
+    justify-content:space-between;align-items:baseline;
+    border-top:1px solid var(--line);padding-top:8px;margin-top:1px}
+  .rectab td[data-label="Listed"]::before{margin-bottom:0}
+  /* Underlining the margin cells says "tap me" on a phone, where there
+     is no hover to discover it with. */
+  .rectab td.marg{text-decoration:underline;text-underline-offset:3px;
+    text-decoration-color:var(--line)}
+  /* A decoration set on the cell propagates into its children and cannot
+     be unset by them — but it does not reach an atomic inline, so the
+     label becomes one and keeps its own clean baseline. */
+  .rectab td.marg::before{display:inline-block;width:100%}
+  /* The reagent list is a real table even on a phone — four short columns
+     fit. It only needs out of the blanket first-column clamp above, which
+     was cutting "Mountain Silversage" mid-word. */
+  .rgtab td:first-child{max-width:none;white-space:normal;overflow:visible}
+  .rgtab td,.rgtab th{padding:5px 4px}
+  .ititle .pill{white-space:nowrap}
 }
 /* One rule for both: they sit side by side and were a rounded rectangle
    next to a pill, 29px tall next to 34px. A button and a link that do the
@@ -2181,10 +2235,14 @@ function drawMarginCharts(pts){
 
   const labels = pts.map(p => when(p[0]));
   const dayStart = new Set();
+  const dayOrder = new Map();   // which day of the run each boundary is
   let prevDay = null;
   pts.forEach((p, i) => {
     const d = new Date(p[0] * 1000).toDateString();
-    if (d !== prevDay){ if (prevDay !== null) dayStart.add(i); prevDay = d; }
+    if (d !== prevDay){
+      if (prevDay !== null){ dayOrder.set(i, dayStart.size); dayStart.add(i); }
+      prevDay = d;
+    }
   });
   const dayGrid = ctx => dayStart.has(ctx.index) ? css("--grid") : "transparent";
 
@@ -2293,13 +2351,22 @@ function drawMarginCharts(pts){
         tooltip:{enabled:false}},
       scales:{
         x:{...common.scales.x,
+           // A label per day runs them together on a phone, where nine of
+           // them share 300 pixels. Only every nth day is named, chosen so
+           // the labels always have room rather than at a fixed breakpoint.
            ticks: dayStart.size
              ? {color:css("--tick"), font:{size:10}, autoSkip:false,
                 maxRotation:0,
-                callback: (v, i) => dayStart.has(i)
-                  ? new Date(pts[i][0]*1000).toLocaleDateString([],
-                      {month:"short", day:"numeric"})
-                  : ""}
+                callback: (v, i) => {
+                  if (!dayStart.has(i)) return "";
+                  const per = Math.max(1, Math.ceil(
+                    dayStart.size / Math.max(2, Math.floor(
+                      ($("#mqchart").clientWidth || 600) / 64))));
+                  return dayOrder.get(i) % per === 0
+                    ? new Date(pts[i][0]*1000).toLocaleDateString([],
+                        {month:"short", day:"numeric"})
+                    : "";
+                }}
              : {color:css("--tick"), maxTicksLimit:7, font:{size:10}}},
         y: {...yAxis({callback: v => Math.round(v) + "%"}),
             min: mLo, max: mHi},
@@ -2555,17 +2622,18 @@ function bookCard(b){
           r.note ? ` title="${esc(r.note)}"` : ""}>${esc(r.name)}</span>${r.confidence !== "sourced"
         ? `<span class="pill" title="${esc(r.note || "")}">check</span>`
         : ""}</div></td>
-      <td class="num">${r.skill}</td>
-      <td class="mats">${mats}</td>
-      <td class="num">${money(r.cost)}</td>
-      <td class="num">${money(r.sells)}</td>
-      <td class="num">${money(r.net)}</td>
+      <td class="num" data-label="Skill">${r.skill}</td>
+      <td class="mats" data-label="Reagents">${mats}</td>
+      <td class="num" data-label="Cost">${money(r.cost)}</td>
+      <td class="num" data-label="Sells for">${money(r.sells)}</td>
+      <td class="num" data-label="After cut">${money(r.net)}</td>
       <td class="num ${cls} marg" data-margin="${r.id || ""}"
-        title="History of this margin">${money(r.profit)}</td>
+        data-label="Profit" title="History of this margin">${
+          money(r.profit)}</td>
       <td class="num ${cls} marg" data-margin="${r.id || ""}"
-        title="History of this margin">${
+        data-label="Margin" title="History of this margin">${
           r.margin === null ? "\u2013" : r.margin + "%"}</td>
-      <td class="num">${fmtNum(r.listed)}</td>
+      <td class="num" data-label="Listed">${fmtNum(r.listed)}</td>
     </tr>`;
   }).join("");
   const src = b.source || {};
@@ -2704,13 +2772,13 @@ async function renderRoute(){
         st.confidence !== "sourced"
         ? `<span class="pill" title="${esc(st.note || "")}">check</span>`
         : ""}</div></div></td>
-      <td class="nowrap sub">${st.from}\u2013${st.to}</td>
-      <td class="num">${fmtNum(st.crafts)}\u00d7</td>
-      <td class="craftcell">${mats}</td>
-      <td class="num">${money(st.cost)}</td>
-      <td class="num">${st.keep ? '<span class="sub">kept</span>'
-                                : money(st.back)}</td>
-      <td class="num ${netCls}">${money(st.net)}</td>
+      <td class="nowrap sub" data-label="Skill">${st.from}\u2013${st.to}</td>
+      <td class="num" data-label="Qty">${fmtNum(st.crafts)}\u00d7</td>
+      <td class="craftcell" data-label="Made from">${mats}</td>
+      <td class="num" data-label="Reagents cost">${money(st.cost)}</td>
+      <td class="num" data-label="Sells for">${
+        st.keep ? '<span class="sub">kept</span>' : money(st.back)}</td>
+      <td class="num ${netCls}" data-label="Net">${money(st.net)}</td>
     </tr>`;
   }).join("");
 
