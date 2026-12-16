@@ -162,16 +162,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Ask the existing asset when it was last replaced rather than
-          # tracking the day in a repository variable: the default token
+          # tracking the time in a repository variable: the default token
           # cannot always write variables, and a silent failure there would
-          # mean re-uploading the whole database on every scheduled run.
+          # mean re-uploading the whole database on every run.
+          #
+          # An hour, not a day. The cache holding the live copy is evicted
+          # after seven days without a read, so the asset is the only thing
+          # standing between a pause in the pulls and losing the history;
+          # a day of exposure was more than it needs to be. Pulls that
+          # store anything land about hourly anyway, so this is close to
+          # once per real snapshot.
           last=$(gh release view db-backup --json assets \
                    --jq '.assets[] | select(.name=="forever_ah.sqlite3.gz") | .updatedAt' \
-                 2>/dev/null | cut -dT -f1)
-          today=$(date -u +%F)
-          if [ "$last" = "$today" ]; then
-            echo "already backed up today ($last)"
-            exit 0
+                 2>/dev/null)
+          if [ -n "$last" ]; then
+            age=$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))
+            if [ "$age" -lt 3600 ]; then
+              echo "backed up $((age / 60)) minutes ago, skipping"
+              exit 0
+            fi
           fi
 
           gzip -c tracker/forever_ah.sqlite3 > forever_ah.sqlite3.gz
