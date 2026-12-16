@@ -73,12 +73,12 @@
                    ["Crystal Vial", 1, "vendor"]],
       "learned": "Vendor: 180 Merchant's Favor at Honored, Nina Surefire (Redridge) or Apothecary Durelle (Barrens)",
       "confidence": "sourced",
-      "note": "Forever-exclusive. +400 health and +500 armour, now 1 hour. Was 4 Sungrass before the 11 December hotfix. Does not stack with Elixir of Greater Fortitude or Elixir of Greater Defense." },
+      "note": "Forever-exclusive. +400 health and +500 armour, now 1 hour. Was 4 Sungrass before the 11 December hotfix." },
 
     { "name": "Elixir of Greater Fortitude", "skill": 200,
       "reagents": [["Sungrass", 3], ["Crystal Vial", 1, "vendor"]],
       "learned": "Vendor: 120 Merchant's Favor at Friendly, Nina Surefire (Redridge) or Apothecary Durelle (Barrens)",
       "confidence": "sourced",
-      "note": "Forever-exclusive. +400 maximum health, now 1 hour. Was 4 Sungrass before the 11 December hotfix. Does not stack with Elixir of the Phalanx." }
+      "note": "Forever-exclusive. +400 maximum health, now 1 hour. Was 4 Sungrass before the 11 December hotfix." }
   ]
 }
