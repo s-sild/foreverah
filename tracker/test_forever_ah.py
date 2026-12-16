@@ -1410,6 +1410,164 @@ check("and the profit", got["profit"], None)
 check("and is named", got["unpriced"], ["Icecap"])
 
 
+# ------------------------------------------------------------------------------
+# margin history: a recipe costed against every snapshot it can be costed in
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "mh.sqlite3"))
+
+    HERB, CAP, VIAL, POTION = 11, 12, 13, 14
+
+    def mh_snap(when, herb, cap, potion, vial=True, gone=None):
+        """One hour of the book. A None price means the item is not listed."""
+        rows = []
+        for item_id, price in ((HERB, herb), (CAP, cap), (VIAL, 9999),
+                               (POTION, potion)):
+            if price is None or (item_id == VIAL and not vial):
+                continue
+            rows.append({"item_id": item_id, "min_unit_price": price,
+                         "market_price": price + 1000, "median_price": price,
+                         "quantity": 10, "listings": 2, "bid_only": 0,
+                         "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+                         "tl_very_long": 0, "depth": [(price, 10, 10)],
+                         "auction_ids": []})
+        sid = fa.store_snapshot(conn, 110, "eu", rows, None)
+        conn.execute("UPDATE snapshots SET taken_at = ? WHERE id = ?",
+                     (when, sid))
+        if gone is not None:
+            conn.execute("UPDATE prices SET gone = ? WHERE snapshot_id = ? "
+                         "AND item_id = ?", (gone, sid, POTION))
+        conn.commit()
+        return sid
+
+    now = int(time.time())
+    mh_snap(now - 3 * 3600, 5000, 2000, 30000)
+    mh_snap(now - 2 * 3600, 6000, 2000, 30000, gone=7)
+    mh_snap(now - 1 * 3600, None, 2000, 30000)      # herb unlisted this hour
+    mh_snap(now, 5000, 2000, 20000, gone=0)
+
+    names = {"herb": {"item_id": HERB, "name": "Herb"},
+             "cap": {"item_id": CAP, "name": "Cap"},
+             "crystal vial": {"item_id": VIAL, "name": "Crystal Vial"},
+             "potion": {"item_id": POTION, "name": "Potion"}}
+    stat = {HERB: {"purchase_price": 100}, CAP: {"purchase_price": 0},
+            VIAL: {"purchase_price": 300}, POTION: {"purchase_price": 0}}
+    book = {"profession": "T", "ah_cut": 0.05, "recipes": [
+        {"name": "Potion", "skill": 1,
+         "reagents": [["Herb", 2], ["Cap", 1], ["Crystal Vial", 1, "vendor"]]}]}
+
+    series = fa.margin_history(conn, book, names, stat, 30, 110)
+    check("a series per craft", list(series), [POTION])
+    pts = series[POTION]["points"]
+    check("the hour with an unlisted reagent is dropped, not filled in",
+          len(pts), 3)
+    # market is min + 1000 here, so a regression to lowest buyout fails.
+    check("reagents cost market and the vial costs the vendor",
+          pts[0][1], 2 * 6000 + 3000 + 300)
+    check("revenue is the lowest buyout less the cut", pts[0][2], 28500)
+    check("a dearer herb raises the cost", pts[1][1], 2 * 7000 + 3000 + 300)
+    check("points come out in time order", [p[0] for p in pts],
+          sorted(p[0] for p in pts))
+    check("vanish counts ride along, nulls included",
+          [p[3] for p in pts], [None, 7, 0])
+    check("the cut is published with the series", series[POTION]["cut"], 0.05)
+
+    # The vial's catalogue price undercuts the market, so it must be taken;
+    # the herb's must not, because nothing says a vendor stocks herbs.
+    dear = dict(stat)
+    dear[VIAL] = {"purchase_price": 99999999}
+    series2 = fa.margin_history(conn, book, names, dear, 30, 110)
+    check("a vial dearer at the vendor is bought at market instead",
+          series2[POTION]["points"][0][1], 2 * 6000 + 3000 + 10999)
+
+    # A recipe naming something never listed cannot be costed at any hour.
+    ghost = {"profession": "T", "ah_cut": 0.05, "recipes": [
+        {"name": "Potion", "skill": 1, "reagents": [["Nothing", 1]]}]}
+    check("a recipe with an unknown reagent yields no series",
+          fa.margin_history(conn, ghost, names, stat, 30, 110), {})
+
+    # Scoped to a house, like every other read.
+    other = fa.store_snapshot(conn, 111, "eu", [
+        {"item_id": POTION, "min_unit_price": 1, "market_price": 1,
+         "median_price": 1, "quantity": 1, "listings": 1, "bid_only": 0,
+         "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
+         "depth": [(1, 1, 1)], "auction_ids": []}], None)
+    conn.commit()
+    check("the other house does not add points",
+          len(fa.margin_history(conn, book, names, stat, 30, 110)[POTION]
+              ["points"]), 3)
+
+    # A window shorter than the history cuts it from the front.
+    conn.execute("UPDATE snapshots SET taken_at = ? WHERE id = 1",
+                 (now - 40 * 86400,))
+    conn.commit()
+    check("history older than the window is left out",
+          len(fa.margin_history(conn, book, names, stat, 7, 110)[POTION]
+              ["points"]), 2)
+
+    conn.close()
+
+
+# ------------------------------------------------------------------------------
+# the export publishes a margin file per craft and clears the ones it stops
+# writing
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    import json as _mj
+    conn = fa.open_db(os.path.join(tmp, "mx.sqlite3"))
+    out = os.path.join(tmp, "site")
+    mdir = os.path.join(out, "margins")
+
+    books = fa.load_recipe_books()
+    first = books[0]["recipes"][0]
+    made = first["name"]
+    reagents = [g[0] for g in first["reagents"]]
+
+    # Every name the first recipe mentions, listed, so it can be costed.
+    catalogue = {made: 500000}
+    for i, g in enumerate(reagents):
+        catalogue[g] = 1000 * (i + 1)
+    ids = {name: 9000 + i for i, name in enumerate(sorted(catalogue))}
+    rows = [{"item_id": ids[name], "min_unit_price": price,
+             "market_price": price, "median_price": price, "quantity": 20,
+             "listings": 2, "bid_only": 0, "tl_short": 0, "tl_medium": 0,
+             "tl_long": 0, "tl_very_long": 0, "depth": [(price, 20, 20)],
+             "auction_ids": []}
+            for name, price in catalogue.items()]
+    fa.store_snapshot(conn, 110, "eu", rows, None)
+    for name, item_id in ids.items():
+        conn.execute("INSERT INTO items(item_id, name) VALUES(?, ?) "
+                     "ON CONFLICT(item_id) DO UPDATE SET name = excluded.name",
+                     (item_id, name))
+    conn.commit()
+
+    summary = fa.export_site(conn, out, history_days=30)
+    written = sorted(os.listdir(mdir))
+    check("the craft gets a margin file", f"{ids[made]}.json" in written, True)
+    check("the summary counts the series it wrote",
+          summary["margin_series"], len(written))
+    check("and the points in them", summary["margin_points"] >= len(written),
+          True)
+    body = _mj.load(open(os.path.join(mdir, f"{ids[made]}.json")))
+    check("the file names its craft", body["name"], made)
+    check("a point is time, cost, net and vanished",
+          len(body["points"][0]), 4)
+
+    # A file for a craft the book no longer prices must not linger serving
+    # last week's margin for ever.
+    stale = os.path.join(mdir, "999999.json")
+    open(stale, "w").write("{}")
+    fa.export_site(conn, out, history_days=30)
+    check("a margin file nobody writes any more is removed",
+          os.path.exists(stale), False)
+    check("the ones still written survive",
+          os.path.exists(os.path.join(mdir, f"{ids[made]}.json")), True)
+
+    conn.close()
+
+
 # Every helper call has to match its definition. The workflow runs each step
 # with `|| echo ... continuing`, so a TypeError inside a command is swallowed
 # and the pull looks green while doing nothing — which is exactly how the icon

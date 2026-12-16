@@ -324,6 +324,10 @@ td.nowrap{white-space:nowrap}
 tr.click{cursor:pointer}
 th.sortable{cursor:pointer;user-select:none}
 th.sortable:hover{color:var(--fg)}
+/* The two cells that open a margin's own history rather than the craft's
+   item page. Underlined on hover only, so the column still reads as one. */
+td.marg{cursor:pointer}
+td.marg:hover{text-decoration:underline;text-underline-offset:3px}
 .nochart{color:var(--faint);font-size:12px;padding:60px 0;text-align:center}
 .spark{cursor:help;border-bottom:1px dotted var(--line)}
 .ico{display:inline-block;vertical-align:-4px;margin-right:7px;
@@ -474,6 +478,7 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
   <div class="view" id="v-prof"></div>
   <div class="view" id="v-cons"></div>
   <div class="view" id="v-item"></div>
+  <div class="view" id="v-margin"></div>
 </main>
 
 <script>
@@ -1620,6 +1625,33 @@ let CROSS = [];   // the window currently drawn, for the readout
 
 let syncing = false;
 
+// Which charts the crosshair drives and how the readout reads a point. Both
+// the item view and the margin view draw a pair of stacked charts over one
+// x axis, and the line and the readout should behave the same in either; the
+// only thing that differs is what a point means, so that is the only thing
+// a view supplies.
+// Views are hidden rather than torn down, so two of them in the DOM at once
+// cannot share an element id: whichever appears first in the markup wins
+// every lookup, and the view actually on screen gets neither its readout
+// updated nor its back button wired. Each view names its own.
+let CHARTS = [];
+let CROSS_FMT = null;
+let CROSS_EL = "#readout";
+
+function when(t){
+  return new Date(t*1000).toLocaleString([], {
+    month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
+}
+
+function itemReadout(h){
+  return `${when(h[0])} &nbsp;·&nbsp; min <b>${money(h[1])}</b>` +
+    ` &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
+    ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed` +
+    // Only shown once it is known: before the ids have two snapshots to
+    // compare, the absence of a number is the honest reading.
+    (h[4] == null ? "" : ` &nbsp;·&nbsp; <b>${fmtNum(h[4])}</b> gone`);
+}
+
 function syncCrosshair(index){
   if (CROSS_INDEX === index) return;
   CROSS_INDEX = index;
@@ -1627,22 +1659,15 @@ function syncCrosshair(index){
   // update() re-runs hover detection against the cached pointer position and
   // would call this straight back with the old index, undoing a clear.
   syncing = true;
-  for (const c of [chart, qchart]){
+  for (const c of CHARTS){
     if (c) c.update("none");
   }
   syncing = false;
-  const el = $("#readout");
+  const el = $(CROSS_EL);
   if (!el) return;
   const h = index == null ? null : CROSS[index];
   if (!h){ el.innerHTML = "&nbsp;"; return; }
-  const when = new Date(h[0]*1000).toLocaleString([], {
-    month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
-  el.innerHTML = `${when} &nbsp;·&nbsp; min <b>${money(h[1])}</b>` +
-    ` &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
-    ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed` +
-    // Only shown once it is known: before the ids have two snapshots to
-    // compare, the absence of a number is the honest reading.
-    (h[4] == null ? "" : ` &nbsp;·&nbsp; <b>${fmtNum(h[4])}</b> gone`);
+  el.innerHTML = (CROSS_FMT || itemReadout)(h);
 }
 
 function hoverHandler(evt, actives){
@@ -1944,6 +1969,9 @@ function drawCharts(hist){
 
     CROSS = hist;
     CROSS_INDEX = null;
+    CHARTS = [chart, qchart];
+    CROSS_FMT = itemReadout;
+    CROSS_EL = "#readout";
 
     // Leaving either canvas clears the line on both, so a stale crosshair is
     // never left behind on the chart the pointer did not exit through.
@@ -1951,6 +1979,280 @@ function drawCharts(hist){
       const el = $("#" + id);
       if (el) el.onmouseleave = () => syncCrosshair(null);
     }
+}
+
+// ----------------------------------------------------------------- margins
+// What a craft would have cost and fetched at each hour, derived at export
+// from prices already stored. Opened from the profit or margin cell of the
+// recipe table, because those are the two figures you question.
+let mchart = null, mqchart = null;
+let MARGIN = null;          // the series currently open
+let MARGIN_FULL = [];       // every point of it
+let marginRange = 0;
+
+// A colour with alpha, for the band between the two lines. The theme files
+// hold plain hex, and #rrggbbaa is the shortest way to tint one without
+// keeping a second variable per theme in step with the first.
+function alpha(c, aa){
+  c = (c || "").trim();
+  return /^#[0-9a-f]{6}$/i.test(c) ? c + aa : c;
+}
+
+function marginPct(p){
+  return p[1] ? (p[2] - p[1]) / p[1] * 100 : null;
+}
+
+function marginReadout(p){
+  const m = marginPct(p);
+  const profit = p[2] - p[1];
+  return `${when(p[0])} &nbsp;·&nbsp; cost <b>${money(p[1])}</b>` +
+    ` &nbsp;·&nbsp; after cut <b>${money(p[2])}</b>` +
+    ` &nbsp;·&nbsp; <b class="${profit >= 0 ? "up" : "down"}">` +
+    `${money(profit)}</b>` +
+    (m === null ? "" : ` &nbsp;·&nbsp; <b>${m.toFixed(1)}%</b>`) +
+    // Vanish counts start only once auction ids have been collected for two
+    // snapshots running, so most of the history has none and says nothing
+    // rather than zero.
+    (p[3] == null ? "" : ` &nbsp;·&nbsp; <b>${fmtNum(p[3])}</b> sold`);
+}
+
+function sliceMargin(){
+  if (!marginRange || !MARGIN_FULL.length) return MARGIN_FULL;
+  const last = MARGIN_FULL[MARGIN_FULL.length - 1][0];
+  return MARGIN_FULL.filter(p => p[0] >= last - marginRange * 3600);
+}
+
+async function showMargin(itemId){
+  show("margin");
+  const box = $("#v-margin");
+  box.innerHTML = '<div class="empty">Loading…</div>';
+  let d = null;
+  try { d = await getJSON(`data/margins/${itemId}.json`); } catch (e) {}
+  if (!d || !d.points || !d.points.length){
+    box.innerHTML = '<button class="back" id="mback">&larr; back</button>' +
+      '<div class="empty">No margin history for this craft yet.</div>';
+    $("#mback").onclick = () => { show("prof"); renderProfessions(); };
+    return;
+  }
+  MARGIN = d;
+  MARGIN_FULL = d.points;
+
+  const now = MARGIN_FULL[MARGIN_FULL.length - 1];
+  const pcts = MARGIN_FULL.map(marginPct).filter(m => m !== null).sort((a, b) => a - b);
+  const med = pcts.length ? pcts[Math.floor(pcts.length / 2)] : null;
+  const nowPct = marginPct(now);
+  const negative = MARGIN_FULL.filter(p => p[2] < p[1]).length;
+  const span = (now[0] - MARGIN_FULL[0][0]) / 86400;
+
+  box.innerHTML = `
+    <button class="back" id="mback">&larr; back</button>
+    <div class="panel">
+      <h2 class="ititle">${ico(itemId, 40)}<span class="${
+        qcls(itemId).trim()}">${esc(d.name)}</span>
+        <span class="pill">margin history</span></h2>
+      <div class="stat">
+        <div><span>Cost now</span><b>${money(now[1])}</b></div>
+        <div><span>After cut</span><b>${money(now[2])}</b></div>
+        <div><span>Profit</span><b class="${now[2] >= now[1] ? "up" : "down"}"
+          >${money(now[2] - now[1])}</b></div>
+        <div><span>Margin</span><b class="${nowPct >= 0 ? "up" : "down"}"
+          >${nowPct === null ? "–" : nowPct.toFixed(1) + "%"}</b></div>
+        <div><span>Median</span><b>${med === null ? "–"
+          : med.toFixed(1) + "%"}</b></div>
+        <div><span>Hours under water</span><b>${fmtNum(negative)}
+          <span class="sub" style="font-size:12px">of ${
+            fmtNum(MARGIN_FULL.length)}</span></b></div>
+      </div>
+    </div>
+    <div class="panel"><h2>Cost against sale<span class="ranges" id="mranges">
+        <button data-h="24">24h</button><button data-h="168">7d</button>
+        <button data-h="0">All</button></span></h2>
+      <div class="sub" style="margin:-4px 0 6px">${
+        span < 1 ? "" : `${Math.round(span)} days of history`} &middot;
+        reagents at market, craft at the lowest buyout, less the ${
+        Math.round((d.cut || 0.05) * 100)}% cut &middot; today's recipe
+        applied across the whole history</div>
+      <div class="readout" id="mreadout">&nbsp;</div>
+      <canvas id="mchart" height="150"></canvas>
+      <div class="sub" style="margin:14px 0 6px" id="mqlabel">Margin</div>
+      <canvas id="mqchart" height="95"></canvas>
+    </div>`;
+
+  $("#mback").onclick = () => { show("prof"); renderProfessions(); };
+
+  if (typeof Chart === "undefined"){
+    $("#mchart").outerHTML =
+      '<div class="nochart">Chart library unavailable — offline, or the ' +
+      'CDN is blocked.<br>The figures above are unaffected.</div>';
+    $("#mqchart").remove();
+    return;
+  }
+  marginRange = 0;
+  wireMarginRanges();
+  drawMarginCharts(sliceMargin());
+}
+
+function wireMarginRanges(){
+  const box = $("#mranges");
+  if (!box) return;
+  const last = MARGIN_FULL.length ? MARGIN_FULL[MARGIN_FULL.length - 1][0] : 0;
+  box.querySelectorAll("button").forEach(b => {
+    const h = +b.dataset.h;
+    const thin = h && MARGIN_FULL.filter(p => p[0] >= last - h * 3600).length < 2;
+    b.disabled = thin;
+    b.title = thin ? "Not enough history yet" : "";
+    b.classList.toggle("on", h === marginRange);
+    b.onclick = () => {
+      if (b.disabled) return;
+      marginRange = h;
+      box.querySelectorAll("button").forEach(x =>
+        x.classList.toggle("on", x === b));
+      drawMarginCharts(sliceMargin());
+    };
+  });
+}
+
+function drawMarginCharts(pts){
+  if (mchart) mchart.destroy();
+  if (mqchart) mqchart.destroy();
+
+  const labels = pts.map(p => when(p[0]));
+  const dayStart = new Set();
+  let prevDay = null;
+  pts.forEach((p, i) => {
+    const d = new Date(p[0] * 1000).toDateString();
+    if (d !== prevDay){ if (prevDay !== null) dayStart.add(i); prevDay = d; }
+  });
+  const dayGrid = ctx => dayStart.has(ctx.index) ? css("--grid") : "transparent";
+
+  // Same reservations as the item view, and for the same reason: the two
+  // charts share an x axis and would drift apart if either side sized
+  // itself to its own labels.
+  const AXIS_W = 62, AXIS_W2 = 46;
+  const hasChurn = pts.some(p => p[3] != null);
+  const yAxis = extra => ({
+    afterFit: sc => { sc.width = AXIS_W; },
+    ticks: {color:css("--tick"), font:{size:10}, count:5, ...extra},
+    grid: {color:css("--grid")},
+  });
+  const rightAxis = shown => ({
+    position:"right", beginAtZero:true,
+    afterFit: sc => { sc.width = hasChurn ? AXIS_W2 : 0; },
+    ticks: shown && hasChurn
+      ? {color:css("--tick"), font:{size:10}, count:5,
+         callback: v => fmtNum(Math.round(v))}
+      : {display:false},
+    grid:{display:false},
+  });
+  const common = {
+    responsive:true,
+    interaction:{mode:"index", intersect:false},
+    onHover: hoverHandler,
+    scales:{x:{grid:{color:dayGrid}, offset:true,
+      afterFit: sc => { sc.paddingLeft = 0; sc.paddingRight = 0; }}}
+  };
+
+  // A single freak hour runs to several hundred per cent — a craft listed
+  // at a bait price, or the last cheap lot of a reagent — and an axis
+  // scaled to it flattens the other two hundred hours into a smudge. The
+  // axis is cut at the first and ninety-ninth percentile instead; bars
+  // past it are drawn clipped and counted under the chart, so the outlier
+  // is still declared rather than quietly dropped. Zero is always inside,
+  // because the whole question is which side of it a bar falls.
+  const ms = pts.map(marginPct).filter(m => m !== null).sort((a, b) => a - b);
+  const pick = q => ms.length
+    ? ms[Math.max(0, Math.min(ms.length - 1, Math.round((ms.length - 1) * q)))]
+    : 0;
+  // Tukey's whiskers rather than a percentile: a percentile still has to
+  // admit its own tail, and with two hundred points the ninety-ninth is
+  // itself one of the spikes. The quartile spread is set by the middle of
+  // the distribution and does not move when the extremes do.
+  const q1 = pick(0.25), q3 = pick(0.75), iqr = q3 - q1;
+  let mLo = Math.min(0, Math.max(ms.length ? ms[0] : 0, q1 - 1.5 * iqr));
+  let mHi = Math.max(0, Math.min(ms.length ? ms[ms.length - 1] : 0,
+                                 q3 + 1.5 * iqr));
+  const mPad = Math.max(2, (mHi - mLo) * 0.12);
+  mLo -= mPad; mHi += mPad;
+  const clipped = ms.filter(m => m < mLo || m > mHi).length;
+  const label = $("#mqlabel");
+  if (label) label.textContent = clipped
+    ? `Margin · ${fmtNum(clipped)} hour${clipped > 1 ? "s" : ""} off the `
+      + `scale (hover to read ${clipped > 1 ? "them" : "it"})`
+    : "Margin";
+
+  // Net in front of cost with the band between them tinted by which is on
+  // top: green where the craft is worth more than its reagents, red where
+  // it is not. The two lines stay visible through it, because the question
+  // a bad stretch raises is which of them moved.
+  mchart = new Chart($("#mchart"), {
+    type:"line",
+    plugins:[crosshairPlugin],
+    data:{labels, datasets:[
+      {label:"After cut", data:pts.map(p => p[2]/10000),
+       borderColor:css("--up"), borderWidth:1.6, pointRadius:0, tension:.2,
+       fill:{target:1, above:alpha(css("--up"), "38"),
+             below:alpha(css("--down"), "4d")}},
+      {label:"Reagent cost", data:pts.map(p => p[1]/10000),
+       borderColor:css("--gold"), borderWidth:1.6, pointRadius:0, tension:.2,
+       fill:false}]},
+    options:{...common,
+      plugins:{legend:{labels:{color:"#8b92a3", boxWidth:10, font:{size:11}}},
+        tooltip:{enabled:false}},
+      scales:{
+        x:{...common.scales.x, ticks:{display:false}},
+        y: yAxis({callback: v => stripTags(money(Math.round(v*10000), true))}),
+        y1: rightAxis(false)}}
+  });
+
+  mqchart = new Chart($("#mqchart"), {
+    type:"bar",
+    plugins:[crosshairPlugin],
+    data:{labels, datasets:[
+      {label:"Margin %", data:pts.map(marginPct),
+       backgroundColor:pts.map(p => p[2] >= p[1]
+         ? alpha(css("--up"), "cc") : alpha(css("--down"), "cc")),
+       borderWidth:0, barPercentage:0.9, categoryPercentage:0.95},
+      // Units that left the book in the hour before each point. Drawn only
+      // once there is something to draw; a null is "not collected", which
+      // is not the same as nothing moving, so gaps stay gaps.
+      // Not the accent green the item view uses for this line: the bars
+      // under it are already green and red, and a third green read as a
+      // margin rather than a count.
+      ...(hasChurn ? [{
+        type:"line", label:"Sold", data:pts.map(p => p[3]),
+        yAxisID:"y1", borderColor:css("--coin-s"), borderWidth:1.5,
+        pointRadius:0, tension:0.25, spanGaps:false, fill:false,
+      }] : [])]},
+    options:{...common,
+      plugins:{legend: hasChurn
+          ? {labels:{color:"#8b92a3", boxWidth:10, font:{size:11}}}
+          : {display:false},
+        tooltip:{enabled:false}},
+      scales:{
+        x:{...common.scales.x,
+           ticks: dayStart.size
+             ? {color:css("--tick"), font:{size:10}, autoSkip:false,
+                maxRotation:0,
+                callback: (v, i) => dayStart.has(i)
+                  ? new Date(pts[i][0]*1000).toLocaleDateString([],
+                      {month:"short", day:"numeric"})
+                  : ""}
+             : {color:css("--tick"), maxTicksLimit:7, font:{size:10}}},
+        y: {...yAxis({callback: v => Math.round(v) + "%"}),
+            min: mLo, max: mHi},
+        y1: rightAxis(true)}}
+  });
+
+  CROSS = pts;
+  CROSS_INDEX = null;
+  CHARTS = [mchart, mqchart];
+  CROSS_FMT = marginReadout;
+  CROSS_EL = "#mreadout";
+
+  for (const id of ["mchart", "mqchart"]){
+    const el = $("#" + id);
+    if (el) el.onmouseleave = () => syncCrosshair(null);
+  }
 }
 
 // ------------------------------------------------------------- consumables
@@ -2151,6 +2453,14 @@ async function renderRecipes(){
     const el = document.getElementById(`rec-${r.name.replace(/\W/g, "")}`);
     if (el && r.id) el.onclick = () => showItem(r.id);
   }
+  // The two money columns open the margin's own history instead of the
+  // craft's item page. They sit inside a row that is itself clickable, so
+  // the row's handler has to be stopped rather than merely overridden.
+  box.querySelectorAll("td[data-margin]").forEach(td => {
+    const id = +td.dataset.margin;
+    if (!id) return;
+    td.onclick = e => { e.stopPropagation(); showMargin(id); };
+  });
   box.querySelectorAll("th[data-rk]").forEach(th => {
     th.onclick = () => {
       const k = th.dataset.rk;
@@ -2187,8 +2497,11 @@ function bookCard(b){
       <td class="num">${money(r.cost)}</td>
       <td class="num">${money(r.sells)}</td>
       <td class="num">${money(r.net)}</td>
-      <td class="num ${cls}">${money(r.profit)}</td>
-      <td class="num ${cls}">${r.margin === null ? "\u2013" : r.margin + "%"}</td>
+      <td class="num ${cls} marg" data-margin="${r.id || ""}"
+        title="History of this margin">${money(r.profit)}</td>
+      <td class="num ${cls} marg" data-margin="${r.id || ""}"
+        title="History of this margin">${
+          r.margin === null ? "\u2013" : r.margin + "%"}</td>
       <td class="num">${fmtNum(r.listed)}</td>
     </tr>`;
   }).join("");

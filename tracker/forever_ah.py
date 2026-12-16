@@ -1640,6 +1640,103 @@ def price_recipe_book(book, by_name, static_by_id):
             "source": book.get("source"), "ah_cut": cut, "recipes": out}
 
 
+def margin_history(conn, book, by_name, static_by_id, days, house_id=None):
+    """What each recipe would have cost and fetched, hour by hour.
+
+    Derived from prices already stored rather than recorded as it happened,
+    so it reaches back to the first snapshot and costs no new rows. The
+    trade is that the recipe is not versioned: today's reagent list and
+    today's auction cut are applied across the whole history, so correcting
+    a quantity rewrites the past too. That is the honest reading of it —
+    the series says what this recipe would have cost at each hour, not what
+    some earlier draft of the file claimed.
+
+    Priced the way the live table prices, or the chart would disagree with
+    the row above it: reagents at market, because a batch clears several
+    lots; the craft at the lowest buyout, because that is what undercutting
+    fetches; a vendor-stocked reagent at the cheaper of catalogue and
+    market. Revenue is net of the cut, since nobody ever receives the gross.
+
+    A point needs every reagent and the craft priced in the same snapshot.
+    Anything short is dropped rather than carried forward from the hour
+    before, so a hole in the chart is a hole in the book and not a guess.
+    """
+    cut = book.get("ah_cut", 0.05)
+
+    # Resolve the book once. A recipe naming a reagent that has never been
+    # listed cannot be costed at any hour, so it is left out entirely rather
+    # than drawn as an unbroken run of gaps.
+    plans, ids = [], set()
+    for r in book.get("recipes", []):
+        made = by_name.get(r["name"].lower())
+        if not made:
+            continue
+        parts, ok = [], True
+        for entry in r["reagents"]:
+            row = by_name.get(entry[0].lower())
+            if not row:
+                ok = False
+                break
+            stocked = len(entry) > 2 and entry[2] == "vendor"
+            st = static_by_id.get(row["item_id"])
+            vendor = ((st["purchase_price"] or 0) if st else 0) if stocked else 0
+            parts.append((row["item_id"], entry[1], vendor))
+            ids.add(row["item_id"])
+        if not ok:
+            continue
+        ids.add(made["item_id"])
+        plans.append((made["item_id"], r["name"], parts))
+    if not plans:
+        return {}
+
+    # One pass over the window for every item any recipe touches, rather
+    # than a query per reagent per recipe. Reagents and crafts overlap
+    # between recipes, so this reads each item's history once.
+    since = int(time.time()) - days * 86400
+    sql = ("SELECT s.id sid, s.taken_at, p.item_id, p.market_price, "
+           "p.min_unit_price, p.gone FROM prices p "
+           "JOIN snapshots s ON s.id = p.snapshot_id "
+           "WHERE s.taken_at >= ? AND p.item_id IN (%s)"
+           % ",".join("?" * len(ids)))
+    params = [since] + sorted(ids)
+    if house_id is not None:
+        sql += " AND s.house_id = ?"
+        params.append(house_id)
+
+    market, lowest, churn, taken = {}, {}, {}, {}
+    for r in conn.execute(sql, params):
+        taken[r["sid"]] = r["taken_at"]
+        market[(r["sid"], r["item_id"])] = r["market_price"]
+        lowest[(r["sid"], r["item_id"])] = r["min_unit_price"]
+        churn[(r["sid"], r["item_id"])] = r["gone"]
+
+    order = sorted(taken, key=lambda s: taken[s])
+    out = {}
+    for item_id, name, parts in plans:
+        points = []
+        for sid in order:
+            cost, ok = 0, True
+            for reagent, qty, vendor in parts:
+                ah = market.get((sid, reagent))
+                unit = min(vendor, ah) if (vendor and ah) else (vendor or ah)
+                if not unit:
+                    ok = False
+                    break
+                cost += unit * qty
+            gross = lowest.get((sid, item_id))
+            if not ok or not gross:
+                continue
+            # Margin is left to the reader: it is cost and net divided, and
+            # storing it would be a third number to keep in step with them.
+            points.append([taken[sid], int(round(cost)),
+                           int(round(gross * (1 - cut))),
+                           churn.get((sid, item_id))])
+        if points:
+            out[item_id] = {"id": item_id, "name": name, "cut": cut,
+                            "points": points}
+    return out
+
+
 def vendor_floor(row):
     """Is this listed below what a vendor pays for it?
 
@@ -2296,8 +2393,26 @@ def export_site(conn, out_dir, history_days=120):
     professions = [price_profession(p, by_name, static)
                    for p in load_professions()]
     write(os.path.join(out_dir, "professions.json"), professions)
+    books = load_recipe_books()
     write(os.path.join(out_dir, "recipebook.json"),
-          [price_recipe_book(b, by_name, static) for b in load_recipe_books()])
+          [price_recipe_book(b, by_name, static) for b in books])
+
+    # A file per craft rather than one file for the book: the chart is only
+    # read when a margin is clicked, and the whole book's history would be
+    # fetched on every visit to the Professions tab to draw nothing.
+    margin_dir = os.path.join(out_dir, "margins")
+    os.makedirs(margin_dir, exist_ok=True)
+    margin_files, margin_points = set(), 0
+    for b in books:
+        for craft, series in margin_history(
+                conn, b, by_name, static, history_days,
+                snap["house_id"]).items():
+            write(os.path.join(margin_dir, f"{craft}.json"), series)
+            margin_files.add(f"{craft}.json")
+            margin_points += len(series["points"])
+    for name in os.listdir(margin_dir):
+        if name.endswith(".json") and name not in margin_files:
+            os.remove(os.path.join(margin_dir, name))
 
     # Everything on the board gets a file, so nothing ever answers a click
     # with an empty chart. The scanner's items keep every point. The rest
@@ -2387,6 +2502,7 @@ def export_site(conn, out_dir, history_days=120):
                            if g["source"].startswith("vendor")})
     return {"items": len(rows), "tracked": written, "daily": daily,
             "stale_removed": stale, "recipes": len(margins),
+            "margin_series": len(margin_files), "margin_points": margin_points,
             "vendor_priced": priced, "unverified": unverified,
             "vendor_reagents": vendor_lines,
             "vendor_floor": sum(1 for r in rows if vendor_floor(r))}
