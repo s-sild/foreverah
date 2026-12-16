@@ -590,8 +590,8 @@ with tempfile.TemporaryDirectory() as tmp:
         _fine = _json.load(open(os.path.join(out, "items", "12811.json")))
         _coarse = _json.load(open(os.path.join(out, "items", "7001.json")))
         check("the tracked item keeps every point",
-              _fine.get("daily"), None)
-        check("and the other is marked daily", _coarse.get("daily"), True)
+              _fine.get("coarse"), None)
+        check("and the other is marked coarse", _coarse.get("coarse"), True)
     finally:
         fa.HISTORY_ITEM_CAP = saved
 
@@ -712,7 +712,7 @@ with tempfile.TemporaryDirectory() as tmp:
               f"{thin_id}.json" in _files, True)
         check("and it is marked as such",
               _json.load(open(os.path.join(out3, "items",
-                                           f"{thin_id}.json"))).get("daily"),
+                                           f"{thin_id}.json"))).get("coarse"),
               True)
     finally:
         if saved is not None:

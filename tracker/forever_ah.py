@@ -2166,6 +2166,11 @@ def cmd_serve(args):
 # and it is the whole of the export's growth.
 HISTORY_ITEM_CAP = 0
 
+# How much of an untracked item's history stays hour by hour. A week covers
+# reading an item you have just come across; beyond that a daily close is
+# what anyone looks at anyway, and it is what keeps the export flat.
+UNTRACKED_FULL_DAYS = 7
+
 # Hourly detail for the last week, one point a day before that. Nobody reads
 # an hour-by-hour price from three months ago, and keeping the full
 # resolution makes each file ten times larger for no gain.
@@ -2295,16 +2300,17 @@ def export_site(conn, out_dir, history_days=120):
           [price_recipe_book(b, by_name, static) for b in load_recipe_books()])
 
     # Everything on the board gets a file, so nothing ever answers a click
-    # with "no history kept". The scanner's items keep every point; the rest
-    # are collapsed to a close a day, which is small and stops growing once
-    # it reaches the retention window.
+    # with an empty chart. The scanner's items keep every point. The rest
+    # keep the last week hour by hour and a close a day before that: 281
+    # points at full retention, which never grows again, and the recent week
+    # is the part anyone reads on an item they have just found.
     written = daily = 0
     wanted_files = set()
     for item_id in sorted({r["item_id"] for r in rows} | keep):
         full = item_id in keep
         hist = history(conn, item_id, history_days, snap["house_id"])
         if not full:
-            hist = downsample(hist, full_days=0)
+            hist = downsample(hist, full_days=UNTRACKED_FULL_DAYS)
         if not hist:
             continue
         wanted_files.add(f"{item_id}.json")
@@ -2325,10 +2331,10 @@ def export_site(conn, out_dir, history_days=120):
             # running, and 0 is a real reading, not a gap.
             "history": [[h["t"], h["min"], h["market"], h["quantity"],
                          h["gone"]] for h in hist],
-            # Said plainly rather than guessed from the spacing: an hourly
-            # chart and a daily one answer different questions, and a reader
-            # that infers it would be wrong on a quiet item.
-            **({} if full else {"daily": True}),
+            # Said plainly rather than guessed from the spacing. Not
+            # "daily": the recent week is hour by hour here too, and only
+            # what is older has been collapsed.
+            **({} if full else {"coarse": True}),
             "depth": depth_payload(depth_rows(conn, snap, item_id)),
         })
         written += 1

@@ -1576,10 +1576,9 @@ function stripTags(html){
 let chart = null, qchart = null;
 let FULL_HIST = [];        // every point fetched for the open item
 let chartRange = 0;        // hours shown; 0 is everything
-// True when the series is one close a day rather than every pull. Items the
-// lists and the craft tables name are kept at full detail; the rest of the
-// board is collapsed, so the chart says which it is drawing.
-let histDaily = false;
+// True when the series is thinned: the last week hour by hour, a close a day
+// before that. Items the lists and the craft tables name keep every point.
+let histCoarse = false;
 
 // One vertical line tracked across both charts. Chart.js keeps hover state
 // per chart, so moving over either one has to drive the other explicitly.
@@ -1759,7 +1758,7 @@ async function showItem(itemId){
   // another fetch. The window is measured back from the newest point, not
   // from the clock, so a late pull does not empty the 24h view.
   FULL_HIST = hist;
-  histDaily = !!(detail && detail.daily);
+  histCoarse = !!(detail && detail.coarse);
   wireRanges();
   drawCharts(sliceHist());
 }
@@ -1783,16 +1782,9 @@ function wireRanges(){
     const h = +b.dataset.h;
     // A range shorter than the history we hold is offered; one longer than it
     // would just redraw the same series, so it is shown as unavailable.
-    // A window shorter than two days over daily closes is two points a day
-    // apart drawn as if it were a day's trading: fewer than three readings
-    // is not a shape, it is a line between two dots.
-    const thin = h && (FULL_HIST.filter(p => p[0] >= last - h * 3600).length < 2
-                       || (histDaily && h < 48));
+    const thin = h && FULL_HIST.filter(p => p[0] >= last - h * 3600).length < 2;
     b.disabled = thin;
-    b.title = !thin ? ""
-      : histDaily ? "This item is kept as one price a day. Add it to a list "
-                  + "for hourly detail."
-      : "Not enough history yet";
+    b.title = thin ? "Not enough history yet" : "";
     b.classList.toggle("on", h === chartRange);
     b.onclick = () => {
       if (b.disabled) return;
@@ -1809,9 +1801,11 @@ function wireRanges(){
   const held = span < 1 ? "" :
     span < 48 ? `${Math.round(span)}h of history`
               : `${Math.round(span / 24)} days of history`;
+  // The recent week is hourly either way; what a coarse series loses is the
+  // hours before it, so that is what the note says.
   if (note) note.textContent = !held ? ""
-    : histDaily ? `${held} \u00b7 one price a day \u00b7 add to a list for `
-                + `hourly detail`
+    : histCoarse ? `${held} \u00b7 hourly for the last week, daily before `
+                 + `\u00b7 add to a list to keep every point`
     : held;
 }
 
