@@ -81,7 +81,7 @@ jobs:
           python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
             recipes --seed
           python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
-            pull --house "$HOUSE" --keep-days 120 --auction-ids \
+            pull --house "$HOUSE" --keep-days 0 --auction-ids \
             ${{ github.event.inputs.force == 'true' && '--force' || '' }}
 
       - name: Fetch item icons

@@ -2399,7 +2399,7 @@ def cmd_export(args):
     except RuntimeError as exc:
         sys.exit(str(exc))
     print(f"exported {summary['items']:,} items, {summary['tracked']:,} with "
-          f"history ({summary['daily']:,} of them daily only), "
+          f"history ({summary['daily']:,} of them thinned past a week), "
           f"{summary['recipes']} recipes -> {args.out}")
     if summary["stale_removed"]:
         print(f"removed {summary['stale_removed']:,} item file(s) no longer "
@@ -2632,6 +2632,9 @@ def main(argv=None):
     p.add_argument("--house", type=int, required=True)
     p.add_argument("--force", action="store_true",
                    help="store even if unchanged since the last pull")
+    # Zero means never: deleting a snapshot cannot be undone, and at 4.4 MB a
+    # day the raw history is cheap for a long time yet. The database moves to
+    # storage of its own before anything is thrown away.
     p.add_argument("--keep-days", type=int, default=0,
                    help="delete snapshots older than this (0 = keep everything)")
     p.add_argument("--levels", type=int, default=12,
