@@ -2049,6 +2049,31 @@ function drawConsumables(){
 // -------------------------------------------------------------------- recipes
 let BOOKS = null;
 
+// The recipes table sorts on its own key: the watchlist's sortKey belongs to
+// a different set of columns, and sharing it would make one table's header
+// rearrange the other.
+let recSort = {k: "profit", dir: -1};
+
+function sortRecipes(list){
+  const {k, dir} = recSort;
+  return [...list].sort((a, b) => {
+    const x = a[k], y = b[k];
+    // Unpriced rows sink to the bottom whichever way the column is pointing:
+    // they are missing, not small.
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    if (typeof x === "string") return x.localeCompare(y) * dir;
+    return (x - y) * dir;
+  });
+}
+
+function recHead(k, label, extra){
+  const on = recSort.k === k;
+  return `<th class="sortable${extra ? " " + extra : ""}" data-rk="${k}">`
+    + `${label}${on ? (recSort.dir < 0 ? " \u25be" : " \u25b4") : ""}</th>`;
+}
+
 async function renderRecipes(){
   const box = $("#v-recipes");
   if (BOOKS === null){
@@ -2065,10 +2090,20 @@ async function renderRecipes(){
     const el = document.getElementById(`rec-${r.name.replace(/\W/g, "")}`);
     if (el && r.id) el.onclick = () => showItem(r.id);
   }
+  box.querySelectorAll("th[data-rk]").forEach(th => {
+    th.onclick = () => {
+      const k = th.dataset.rk;
+      // A fresh column starts the way that column is usually read: names up
+      // from A, money and counts down from the biggest.
+      if (recSort.k === k) recSort.dir = -recSort.dir;
+      else recSort = {k, dir: k === "name" ? 1 : -1};
+      renderRecipes();
+    };
+  });
 }
 
 function bookCard(b){
-  const rows = b.recipes.map(r => {
+  const rows = sortRecipes(b.recipes).map(r => {
     const mats = `<div class="matrow">` + r.reagents.map(g =>
       `<span class="mat${g.cost === null ? " miss" : ""}"`
       + ` data-price="${g.id || ""}" data-qty="${g.qty}"`
@@ -2100,15 +2135,16 @@ function bookCard(b){
   return `<div class="panel">
     <h2>${esc(b.profession)}</h2>
     <table><thead><tr>
-      <th>Recipe</th><th class="num">Skill lvl</th><th>Reagents</th>
-      <th class="num">Cost</th>
-      <th class="num">Sells for</th>
-      <th class="num" title="After the auction house cut">After cut</th>
-      <th class="num">Profit</th><th class="num">Margin</th>
-      <th class="num">Listed</th>
+      ${recHead("name", "Recipe")}${recHead("skill", "Skill lvl", "num")}
+      <th>Reagents</th>
+      ${recHead("cost", "Cost", "num")}
+      ${recHead("sells", "Sells for", "num")}
+      ${recHead("net", "After cut", "num")}
+      ${recHead("profit", "Profit", "num")}${recHead("margin", "Margin", "num")}
+      ${recHead("listed", "Listed", "num")}
     </tr></thead><tbody>${rows}</tbody></table>
-    <div class="sub" style="margin-top:12px">Priced at this house, now, and
-      sorted by profit. Reagents are priced at market &mdash; the
+    <div class="sub" style="margin-top:12px">Priced at this house, now.
+      Click a column to sort. Reagents are priced at market &mdash; the
       quantity-weighted average of the cheapest slice &mdash; because a batch
       clears several lots. Sale price is the cheapest buyout, what you get by
       undercutting rather than what the book is worth. A bait listing far

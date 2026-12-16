@@ -1290,10 +1290,12 @@ book = books[0]
 wanted = {"Major Mana Potion", "Greater Fire Protection Potion",
           "Greater Nature Protection Potion",
           "Greater Shadow Protection Potion",
-          "Greater Arcane Protection Potion", "Greater Arcane Elixir",
-          "Elixir of the Mongoose", "Flask of Distilled Wisdom",
+          "Greater Arcane Protection Potion",
+          "Greater Frost Protection Potion", "Greater Arcane Elixir",
+          "Elixir of the Mongoose", "Elixir of the Phalanx",
+          "Elixir of Greater Fortitude", "Flask of Distilled Wisdom",
           "Flask of Supreme Power"}
-check("it holds the nine asked for",
+check("it holds exactly the ones asked for",
       {r["name"] for r in book["recipes"]}, wanted)
 check("only vials are vendor-stocked here",
       {g[0] for r in book["recipes"] for g in r["reagents"] if len(g) > 2},

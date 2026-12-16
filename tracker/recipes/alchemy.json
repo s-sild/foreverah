@@ -59,6 +59,26 @@
                    ["Crystal Vial", 1, "vendor"]],
       "learned": "Drop: Ras Frostwhisper (Scholomance)",
       "confidence": "sourced",
-      "note": "Was 30 Dreamfoil and 10 Mountain Silversage before the 11 December hotfix." }
+      "note": "Was 30 Dreamfoil and 10 Mountain Silversage before the 11 December hotfix." },
+
+    { "name": "Greater Frost Protection Potion", "skill": 290,
+      "reagents": [["Elemental Water", 1], ["Dreamfoil", 1],
+                   ["Crystal Vial", 1, "vendor"]],
+      "learned": "Drop",
+      "confidence": "sourced",
+      "note": "Absorbs 1,950 to 3,250 frost damage for 2 min in Forever, where Classic ran an hour." },
+
+    { "name": "Elixir of the Phalanx", "skill": 250,
+      "reagents": [["Golden Sansam", 2], ["Sungrass", 2],
+                   ["Crystal Vial", 1, "vendor"]],
+      "learned": "Vendor: 180 Merchant's Favor at Honored, Nina Surefire (Redridge) or Apothecary Durelle (Barrens)",
+      "confidence": "sourced",
+      "note": "Forever-exclusive. +400 health and +500 armour for 30 min. Was 4 Sungrass before the 11 December hotfix." },
+
+    { "name": "Elixir of Greater Fortitude", "skill": 200,
+      "reagents": [["Sungrass", 4], ["Crystal Vial", 1, "vendor"]],
+      "learned": "Vendor: 120 Merchant's Favor at Friendly, Nina Surefire (Redridge) or Apothecary Durelle (Barrens)",
+      "confidence": "sourced",
+      "note": "Forever-exclusive. +400 maximum health for 30 min." }
   ]
 }
