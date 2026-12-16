@@ -159,6 +159,18 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
              inset 0 0 0 1px rgba(0,0,0,.45),
              0 0 14px rgba(232,180,74,.22)}
 
+.profbar{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+/* Matched to the sub-tabs beside it: an unstyled select is a white box on
+   a dark panel, and it is the first thing on the page. */
+.profbar select{background:var(--panel2);border:1px solid var(--line);
+  color:var(--fg);border-radius:var(--r-pill);font-size:13px;
+  padding:6px 12px;font-family:inherit;min-width:150px;cursor:pointer}
+.profbar select:hover{border-color:var(--accent)}
+.subtabs{display:flex;gap:6px}
+.subtabs button{background:var(--panel2);border:1px solid var(--line);
+  color:var(--dim);padding:6px 16px;border-radius:var(--r-pill);
+  font-size:13px;cursor:pointer}
+.subtabs button.on{color:var(--fg);border-color:var(--accent)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
 .stat{display:flex;gap:26px;margin-bottom:14px;flex-wrap:wrap}
@@ -324,10 +336,12 @@ th.sortable:hover{color:var(--fg)}
 /* The craft name carries a note under it, which would otherwise stretch that
    column and push the reagents far across the table. Capping it keeps the
    icons next to the name they belong to. */
-#v-recipes th:first-child{width:30%}
-#v-prof th:first-child{width:24%}
+/* Both tables live under Professions now, so they are told apart by name
+   rather than by which view they sit in. */
+.rectab th:first-child{width:30%}
+.routetab th:first-child{width:24%}
 td.mats,td.craftcell{text-align:left;vertical-align:middle}
-#v-recipes th:nth-child(3),#v-prof th:nth-child(4){text-align:left}
+.rectab th:nth-child(3),.routetab th:nth-child(4){text-align:left}
 .mat{position:relative;display:inline-flex;align-items:center;cursor:help;
   padding:2px 5px 2px 2px;border:1px solid transparent;
   border-radius:var(--r-sm)}
@@ -441,7 +455,6 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
     <nav>
       <button data-v="watch" class="on">Watchlists</button>
       <button data-v="pos">Positions</button>
-      <button data-v="recipes">Recipes</button>
       <button data-v="prof">Professions</button>
       <button data-v="cons">Consumables</button>
     </nav>
@@ -458,7 +471,6 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 <main>
   <div class="view on" id="v-watch"></div>
   <div class="view" id="v-pos"></div>
-  <div class="view" id="v-recipes"></div>
   <div class="view" id="v-prof"></div>
   <div class="view" id="v-cons"></div>
   <div class="view" id="v-item"></div>
@@ -2117,7 +2129,8 @@ function recHead(k, label, extra){
 }
 
 async function renderRecipes(){
-  const box = $("#v-recipes");
+  const box = $("#profbody");
+  if (!box) return;
   if (BOOKS === null){
     box.innerHTML = '<div class="empty">Loading\u2026</div>';
     try { BOOKS = await getJSON("data/recipebook.json"); }
@@ -2127,8 +2140,14 @@ async function renderRecipes(){
     box.innerHTML = '<div class="empty">No recipes published yet.</div>';
     return;
   }
-  box.innerHTML = BOOKS.map(bookCard).join("");
-  for (const b of BOOKS) for (const r of b.recipes){
+  const books = BOOKS.filter(b => b.profession === PROF_NAME);
+  if (!books.length){
+    box.innerHTML = `<div class="empty">No recipes for ${
+      esc(PROF_NAME || "this profession")} yet.</div>`;
+    return;
+  }
+  box.innerHTML = books.map(bookCard).join("");
+  for (const b of books) for (const r of b.recipes){
     const el = document.getElementById(`rec-${r.name.replace(/\W/g, "")}`);
     if (el && r.id) el.onclick = () => showItem(r.id);
   }
@@ -2176,7 +2195,7 @@ function bookCard(b){
   const src = b.source || {};
   return `<div class="panel">
     <h2>${esc(b.profession)}</h2>
-    <table><thead><tr>
+    <table class="rectab"><thead><tr>
       ${recHead("name", "Recipe")}${recHead("skill", "Skill lvl", "num")}
       <th>Reagents</th>
       ${recHead("cost", "Cost", "num")}
@@ -2202,11 +2221,68 @@ function bookCard(b){
 
 // ---------------------------------------------------------------- professions
 let PROFS = null;
-let PROF_AT = 0;
-let profChart = null;
+// Professions is the container: a profession is chosen once and both views
+// below it follow. "Recipes" is what the tab opens on, because the book is
+// the part read every day; the route is consulted while levelling and then
+// rarely again.
+let PROF_NAME = null;
+let PROF_SUB = "recipes";
 
 async function renderProfessions(){
   const box = $("#v-prof");
+  if (BOOKS === null){
+    box.innerHTML = '<div class="empty">Loading\u2026</div>';
+    try { BOOKS = await getJSON("data/recipebook.json"); }
+    catch (e) { BOOKS = []; }
+  }
+  if (PROFS === null){
+    try { PROFS = await getJSON("data/professions.json"); }
+    catch (e) { PROFS = []; }
+  }
+
+  // A profession counts as present if either half of it is published, so a
+  // book with no route still appears rather than falling through a gap.
+  const names = [...new Set([...BOOKS.map(b => b.profession),
+                             ...PROFS.map(p => p.profession)])]
+    .filter(Boolean).sort();
+  if (!names.length){
+    box.innerHTML = '<div class="empty">Nothing published yet.' +
+      '<br><br>Recipes and levelling routes are built on each pull from the ' +
+      'files in tracker/recipes and tracker/professions.</div>';
+    return;
+  }
+  if (!names.includes(PROF_NAME)) PROF_NAME = names[0];
+
+  const sub = (k, label) =>
+    `<button data-sub="${k}"${PROF_SUB === k ? ' class="on"' : ""}>${
+      label}</button>`;
+  box.innerHTML = `
+    <div class="profbar">
+      <select id="profpick">${names.map(n =>
+        `<option${n === PROF_NAME ? " selected" : ""}>${esc(n)}</option>`
+      ).join("")}</select>
+      <nav class="subtabs">${sub("recipes", "Recipes")}${sub("route", "Route")}</nav>
+    </div>
+    <div id="profbody"></div>`;
+
+  $("#profpick").onchange = e => {
+    PROF_NAME = e.target.value;
+    renderProfessions();
+  };
+  box.querySelectorAll(".subtabs button").forEach(b => {
+    b.onclick = () => { PROF_SUB = b.dataset.sub; renderProfessions(); };
+  });
+
+  if (PROF_SUB === "route") renderRoute(); else renderRecipes();
+}
+
+let PROF_AT = 0;
+let profChart = null;
+
+// The levelling route: what the Professions tab used to be on its own.
+async function renderRoute(){
+  const box = $("#profbody");
+  if (!box) return;
   if (PROFS === null){
     box.innerHTML = '<div class="empty">Loading…</div>';
     try { PROFS = await getJSON("data/professions.json"); }
@@ -2218,7 +2294,12 @@ async function renderProfessions(){
       'tracker/professions.</div>';
     return;
   }
-  const p = PROFS[Math.min(PROF_AT, PROFS.length - 1)];
+  const p = PROFS.find(x => x.profession === PROF_NAME) || PROFS[0];
+  if (!p){
+    box.innerHTML = `<div class="empty">No levelling route for ${
+      esc(PROF_NAME || "this profession")} yet.</div>`;
+    return;
+  }
   const src = p.source || {};
 
   // Cost is what you spend on reagents; back is what the crafts sell for.
@@ -2257,14 +2338,7 @@ async function renderProfessions(){
     </tr>`;
   }).join("");
 
-  const pick = PROFS.length > 1
-    ? `<select id="prof-pick">${PROFS.map((x, n) =>
-        `<option value="${n}"${n === PROF_AT ? " selected" : ""}>${
-          esc(x.profession)}</option>`).join("")}</select>`
-    : `<select id="prof-pick"><option>${esc(p.profession)}</option></select>`;
-
   box.innerHTML = `<div class="panel">
-    <div class="tabs">${pick}</div>
     <div class="stat">
       <div><span>Reagents</span><b>${money(p.total_cost)}</b></div>
       <div><span>Crafts sell for</span><b>${money(p.total_back)}</b></div>
@@ -2287,7 +2361,7 @@ async function renderProfessions(){
       Cumulative net cost as skill
       climbs. Above the line you are out of pocket; below it the crafts have
       paid for themselves.</div>
-    <table style="margin-top:16px"><thead><tr>
+    <table class="routetab" style="margin-top:16px"><thead><tr>
       <th>Craft</th><th>Skill</th><th class="num">Qty</th><th>Made from</th>
       <th class="num">Reagents cost</th><th class="num">Sells for</th>
       <th class="num">Net</th>
@@ -2303,8 +2377,6 @@ async function renderProfessions(){
     </div>
   </div>`;
 
-  const sel = $("#prof-pick");
-  if (sel) sel.onchange = () => { PROF_AT = +sel.value; renderProfessions(); };
   drawProfChart(p);
 }
 
@@ -2394,7 +2466,6 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.v === "pos") renderPositions();
     if (b.dataset.v === "prof") renderProfessions();
     if (b.dataset.v === "cons") renderConsumables();
-    if (b.dataset.v === "recipes") renderRecipes();
   };
 });
 
