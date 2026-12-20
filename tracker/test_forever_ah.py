@@ -1411,6 +1411,39 @@ check("and is named", got["unpriced"], ["Icecap"])
 
 
 # ------------------------------------------------------------------------------
+# the lowest price worth charting: cheap singles skipped, dear ones kept
+# ------------------------------------------------------------------------------
+
+check("a cheap lone unit under the market is passed over",
+      fa.lowest_price([(2000, 1), (4000, 50), (4100, 30)]), 4000)
+check("a cheap pair is not a lone unit and counts",
+      fa.lowest_price([(2000, 2), (4000, 50)]), 2000)
+check("above a gold a single unit is the market, not noise",
+      fa.lowest_price([(80000, 1), (95000, 10)]), 80000)
+check("the floor is inclusive, so a single at exactly 1g counts",
+      fa.lowest_price([(10000, 1), (20000, 5)]), 10000)
+check("a single just under the floor does not",
+      fa.lowest_price([(9999, 1), (20000, 5)]), 20000)
+check("when every lot is a cheap single, a price beats no price",
+      fa.lowest_price([(2000, 1), (3000, 1)]), 2000)
+check("nothing listed stays None", fa.lowest_price([]), None)
+check("order does not matter",
+      fa.lowest_price([(4100, 30), (2000, 1), (4000, 50)]), 4000)
+check("a cheap single is skipped even when several of them undercut",
+      fa.lowest_price([(1000, 1), (2000, 1), (4000, 9)]), 4000)
+
+# The reduction has to carry it through, or the rule only exists in a helper.
+_lp = fa.finalise({7: {"units": [(2000, 1), (4000, 50)], "listings": 2,
+                       "quantity": 51, "bid_only": 0,
+                       "time_left": {b: 0 for b in fa.TIME_LEFT_BUCKETS},
+                       "auction_ids": []}})[0]
+check("finalise stores the charted low, not the raw one",
+      _lp["min_unit_price"], 4000)
+check("and leaves the market price alone, which is unit-weighted already",
+      _lp["market_price"], fa.market_price([(2000, 1), (4000, 50)]))
+
+
+# ------------------------------------------------------------------------------
 # margin history: a recipe costed against every snapshot it can be costed in
 # ------------------------------------------------------------------------------
 

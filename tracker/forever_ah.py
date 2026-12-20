@@ -194,6 +194,32 @@ def market_price(units):
 TIME_LEFT_BUCKETS = ("SHORT", "MEDIUM", "LONG", "VERY_LONG")
 
 
+SINGLE_UNIT_FLOOR = 10000     # 1g
+
+
+def lowest_price(units):
+    """The cheapest unit price worth charting.
+
+    A lone unit listed far under the market moves no volume but owns the
+    line, because the lowest buyout is by definition one listing. On a herb
+    at forty silver these throwaway lots put a spike in the chart roughly
+    one hour in twenty, straight down and straight back the next hour,
+    while the market price beside it does not move at all.
+
+    So a stack of one is passed over — but only under a gold. Above that,
+    single units are the market rather than noise: lotuses, recipes and
+    epics are listed one at a time, and a rule that skipped them would read
+    the second-cheapest lotus as the price of the first.
+
+    Falls back to the raw lowest when every lot is a cheap single, since a
+    price that exists is better than none.
+    """
+    if not units:
+        return None
+    real = [p for p, q in units if q > 1 or p >= SINGLE_UNIT_FLOOR]
+    return min(real) if real else min(p for p, _ in units)
+
+
 def _blank():
     return {
         "units": [],          # (unit_price, quantity) per priced auction
@@ -350,11 +376,10 @@ def finalise(per_item, levels=DEPTH_LEVELS):
     """Turn raw per-item rows into the values we store."""
     rows = []
     for item_id, row in per_item.items():
-        prices = [p for p, _ in row["units"]]
         tl = row.get("time_left", {})
         rows.append({
             "item_id": item_id,
-            "min_unit_price": min(prices) if prices else None,
+            "min_unit_price": lowest_price(row["units"]),
             "market_price": market_price(row["units"]),
             "median_price": median_price(row["units"]),
             "quantity": row["quantity"],
