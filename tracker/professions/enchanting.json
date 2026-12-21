@@ -1,0 +1,293 @@
+{
+  "_comment": "Enchanting 1-300 for WoW Forever. Reagents and outputs are named, never given as item ids: the exporter resolves names against Blizzard's own item table, so a wrong id is not something this file can introduce. A third element \"vendor\" marks a reagent a vendor actually stocks; without it the reagent is priced from the auction house only. Note what makes enchanting unlike the other routes: most steps put an enchant on a piece of gear and produce no item, so there is nothing to sell back and the reagents are simply spent. Those rows carry \"keep\" with the reason. Only the wands, the mana oil and the rods leave you holding anything, and of those the rods are tools you need to carry on.",
+  "profession": "Enchanting",
+  "source": {
+    "primary": "Wowhead, WoW Forever Enchanting Leveling Guide 1-300",
+    "url": "https://www.wowhead.com/forever/profession-leveling-guides/enchanting",
+    "read": "2026-12-21",
+    "note": "Every band, craft count and reagent list is Wowhead's own table for Forever, taken whole. The 2-20 band is theirs too and genuinely has no recipe: it is disenchanting, not crafting.",
+    "vendor_note": "Mote of Magic is marked vendor-stocked because the guide says enchanting supply vendors sell it, and Crystal Vial because the alchemy route already establishes it. Simple Wood is left to the auction house: it is probably sold by the same suppliers, but this guide does not say so and a guess does not belong in a priced file."
+  },
+  "steps": [
+    {
+      "from": 1,
+      "to": 2,
+      "recipe": "Runed Copper Rod",
+      "crafts": 1,
+      "learned": "Known",
+      "reagents": [
+        ["Copper Rod", 1],
+        ["Mote of Magic", 1, "vendor"]
+      ],
+      "keep": "A tool, not a product \u2014 every enchant to 155 needs it.",
+      "confidence": "partial",
+      "note": "Wowhead marks this row unconfirmed until checked on a live realm: how a new enchanter comes by the first rod is not settled."
+    },
+    {
+      "from": 2,
+      "to": 20,
+      "recipe": "Disenchant green or better items",
+      "crafts": 0,
+      "learned": "Known",
+      "reagents": [],
+      "keep": "No craft and no cost here: each disenchant is a skill point, and the dust and essences it yields feed the bands below. Past 20 the chance falls away, and it stops giving skill at 60.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 20,
+      "to": 79,
+      "recipe": "Lesser Magic Wand",
+      "crafts": 59,
+      "learned": "Trainer",
+      "reagents": [
+        ["Simple Wood", 1],
+        ["Lesser Magic Essence", 1]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 79,
+      "to": 90,
+      "recipe": "Enchant Chest - Minor Absorption",
+      "crafts": 11,
+      "learned": "Trainer",
+      "reagents": [
+        ["Lesser Magic Essence", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 90,
+      "to": 100,
+      "recipe": "Enchant Bracer - Minor Stamina",
+      "crafts": 10,
+      "learned": "Trainer",
+      "reagents": [
+        ["Strange Dust", 2]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 100,
+      "to": 101,
+      "recipe": "Runed Silver Rod",
+      "crafts": 1,
+      "learned": "Trainer",
+      "reagents": [
+        ["Silver Rod", 1],
+        ["Strange Dust", 3],
+        ["Lesser Magic Essence", 4],
+        ["Shadowgem", 1]
+      ],
+      "keep": "A tool \u2014 the next bands will not cast without it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 101,
+      "to": 110,
+      "recipe": "Greater Magic Wand",
+      "crafts": 9,
+      "learned": "Trainer",
+      "reagents": [
+        ["Simple Wood", 1],
+        ["Lesser Magic Essence", 2]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 110,
+      "to": 135,
+      "recipe": "Enchant Cloak - Minor Agility",
+      "crafts": 25,
+      "learned": "Vendor: Dalria (Alliance), Kulwia (Horde)",
+      "reagents": [
+        ["Lesser Astral Essence", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 135,
+      "to": 155,
+      "recipe": "Enchant Bracer - Lesser Stamina",
+      "crafts": 20,
+      "learned": "Trainer",
+      "reagents": [
+        ["Soul Dust", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 155,
+      "to": 156,
+      "recipe": "Runed Golden Rod",
+      "crafts": 1,
+      "learned": "Trainer",
+      "reagents": [
+        ["Golden Rod", 1],
+        ["Iridescent Pearl", 1],
+        ["Greater Astral Essence", 1],
+        ["Soul Dust", 1]
+      ],
+      "keep": "A tool \u2014 the next bands will not cast without it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 156,
+      "to": 185,
+      "recipe": "Enchant Bracer - Lesser Strength",
+      "crafts": 36,
+      "learned": "Vendor: Dalria (Alliance), Kulwia (Horde)",
+      "reagents": [
+        ["Soul Dust", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 185,
+      "to": 200,
+      "recipe": "Enchant Bracer - Strength",
+      "crafts": 15,
+      "learned": "Trainer",
+      "reagents": [
+        ["Vision Dust", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 200,
+      "to": 201,
+      "recipe": "Runed Truesilver Rod",
+      "crafts": 1,
+      "learned": "Trainer",
+      "reagents": [
+        ["Truesilver Rod", 1],
+        ["Black Pearl", 1],
+        ["Greater Mystic Essence", 1],
+        ["Vision Dust", 1]
+      ],
+      "keep": "A tool \u2014 the next bands will not cast without it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 201,
+      "to": 220,
+      "recipe": "Enchant Bracer - Strength",
+      "crafts": 26,
+      "learned": "Trainer",
+      "reagents": [
+        ["Vision Dust", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced",
+      "note": "The same enchant as the band above it; Wowhead's table carries on with it rather than switching."
+    },
+    {
+      "from": 220,
+      "to": 225,
+      "recipe": "Enchant Cloak - Greater Defense",
+      "crafts": 5,
+      "learned": "Trainer",
+      "reagents": [
+        ["Vision Dust", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 225,
+      "to": 230,
+      "recipe": "Enchant Gloves - Agility",
+      "crafts": 5,
+      "learned": "Trainer",
+      "reagents": [
+        ["Vision Dust", 1]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 230,
+      "to": 235,
+      "recipe": "Enchant Boots - Stamina",
+      "crafts": 5,
+      "learned": "Trainer",
+      "reagents": [
+        ["Vision Dust", 2]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 235,
+      "to": 250,
+      "recipe": "Enchant Chest - Superior Stamina",
+      "crafts": 16,
+      "learned": "Trainer",
+      "reagents": [
+        ["Vision Dust", 3]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 250,
+      "to": 265,
+      "recipe": "Lesser Mana Oil",
+      "crafts": 15,
+      "learned": "Vendor: Kania (Alliance)",
+      "reagents": [
+        ["Dream Dust", 1],
+        ["Purple Lotus", 1],
+        ["Crystal Vial", 1, "vendor"]
+      ],
+      "confidence": "sourced"
+    },
+    {
+      "from": 265,
+      "to": 294,
+      "recipe": "Enchant Shield - Greater Stamina",
+      "crafts": 30,
+      "learned": "Vendor: Mythrin'dir (Alliance), Daniel Bartlett (Horde)",
+      "reagents": [
+        ["Dream Dust", 6]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it. The longest band in the route and the dearest: 180 Dream Dust.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 294,
+      "to": 295,
+      "recipe": "Runed Arcanite Rod",
+      "crafts": 1,
+      "learned": "Vendor: Lorelae Wintersong",
+      "reagents": [
+        ["Arcanite Rod", 1],
+        ["Golden Pearl", 1],
+        ["Illusion Dust", 10],
+        ["Greater Eternal Essence", 4],
+        ["Small Brilliant Shard", 4],
+        ["Large Brilliant Shard", 2]
+      ],
+      "keep": "A tool, and the single most expensive row in the route.",
+      "confidence": "sourced"
+    },
+    {
+      "from": 295,
+      "to": 300,
+      "recipe": "Enchant Cloak - Superior Defense",
+      "crafts": 5,
+      "learned": "Drop (formula)",
+      "reagents": [
+        ["Illusion Dust", 8]
+      ],
+      "keep": "An enchant on gear \u2014 there is no item at the end of it.",
+      "confidence": "sourced"
+    }
+  ]
+}

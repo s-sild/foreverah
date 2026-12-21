@@ -1273,17 +1273,33 @@ with tempfile.TemporaryDirectory() as tmp:
 # ------------------------------------------------------------------------------
 
 plans = fa.load_professions()
-check("the alchemy plan loads", [p["profession"] for p in plans], ["Alchemy"])
-alch = plans[0]
-check("it names its source", bool(alch["source"]["url"]), True)
-check("every step has a band, a count and reagents",
-      all(st["to"] > st["from"] and st["crafts"] > 0 and st["reagents"]
-          for st in alch["steps"]), True)
-check("the bands are contiguous from 1 to 300",
-      [alch["steps"][0]["from"], alch["steps"][-1]["to"]], [1, 300])
-check("no band skips or overlaps",
-      all(a["to"] == b["from"]
-          for a, b in zip(alch["steps"], alch["steps"][1:])), True)
+by_prof = {p["profession"]: p for p in plans}
+check("the plans load", sorted(by_prof), ["Alchemy", "Enchanting"])
+
+# Whatever professions the folder holds, each has to be a usable plan: the
+# checks below are the contract, not a list of the files that exist today.
+for name, plan in sorted(by_prof.items()):
+    check(f"{name} names its source", bool(plan["source"]["url"]), True)
+    check(f"{name} runs 1 to 300",
+          [plan["steps"][0]["from"], plan["steps"][-1]["to"]], [1, 300])
+    check(f"{name} has no band that skips or overlaps",
+          all(a["to"] == b["from"]
+              for a, b in zip(plan["steps"], plan["steps"][1:])), True)
+    check(f"{name} moves the skill on every band",
+          all(st["to"] > st["from"] for st in plan["steps"]), True)
+    # Enchanting's 2-20 band is disenchanting: Wowhead lists it with no
+    # recipe and no reagents, and it is a real part of the route rather
+    # than a hole in the file, so an empty band is allowed as long as it
+    # says why in its own keep line.
+    for st in plan["steps"]:
+        if st["crafts"] == 0 or not st["reagents"]:
+            check(f"{name}'s craftless band at {st['from']} explains itself",
+                  bool(st.get("keep") or st.get("note")), True)
+        else:
+            check(f"{name}'s band at {st['from']} has a count and reagents",
+                  st["crafts"] > 0 and bool(st["reagents"]), True)
+
+alch = by_prof["Alchemy"]
 
 # Pricing: one reagent listed, one absent. The absent one must make the step
 # unpriced rather than silently cheap.
