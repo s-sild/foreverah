@@ -109,7 +109,7 @@ jobs:
         working-directory: tracker
         run: |
           python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
-            tooltips --limit 400 \
+            tooltips --all --limit 1500 \
             || echo "tooltip fetch incomplete, continuing"
 
       - name: Resolve item names

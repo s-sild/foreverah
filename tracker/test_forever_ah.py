@@ -1444,6 +1444,39 @@ check("and leaves the market price alone, which is unit-weighted already",
 
 
 # ------------------------------------------------------------------------------
+# orphan lows: a stray lot named by its shape, since the book behind it is gone
+# ------------------------------------------------------------------------------
+
+def _pt(t, mn, mk):
+    return {"t": t, "min": mn, "market": mk, "median": mk,
+            "quantity": 100, "gone": None}
+
+# Falls far under a market that does not move, and is back the next hour.
+check("a lone lot that recovers is named",
+      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 1000), _pt(3, 970, 1000)]),
+      [1])
+# The market comes down with it and it stays down: a real fall.
+check("a real fall is left alone",
+      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 520), _pt(3, 490, 510)]),
+      [])
+check("a dip that does not recover is left alone",
+      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 1000), _pt(3, 510, 1000)]),
+      [])
+check("a shallow dip is not deep enough to judge",
+      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 900, 1000), _pt(3, 980, 1000)]),
+      [])
+# Nothing follows the last point, so nothing confirms it.
+check("the final point is never named, having no hour after it",
+      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 1000)]), [])
+check("several are all named",
+      fa.orphan_lows([_pt(1, 500, 1000), _pt(2, 980, 1000), _pt(3, 400, 1000),
+                      _pt(4, 975, 1000)]), [0, 2])
+check("a gap in the readings is not a stray lot",
+      fa.orphan_lows([_pt(1, None, 1000), _pt(2, 980, None), _pt(3, 980, 1000)]),
+      [])
+check("an empty history yields nothing", fa.orphan_lows([]), [])
+
+# ------------------------------------------------------------------------------
 # margin history: a recipe costed against every snapshot it can be costed in
 # ------------------------------------------------------------------------------
 

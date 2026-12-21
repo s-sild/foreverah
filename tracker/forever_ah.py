@@ -1200,6 +1200,17 @@ def item_quality(raw):
     return tip.get("quality") if tip else None
 
 
+def item_kind(raw):
+    """What an item is — "Trade Goods · Herb" — or None if not fetched yet.
+
+    Blizzard's own class and subclass, which is what makes a scanner
+    possible: a cooking reagent is not something a name can be matched
+    against, but it is something the item itself declares.
+    """
+    tip = tooltip_payload(raw)
+    return tip.get("kind") if tip else None
+
+
 def tooltip_payload(raw):
     """The few tooltip lines worth drawing, out of Blizzard's preview_item.
 
@@ -1268,7 +1279,18 @@ def cmd_tooltips(args):
     token = get_token(*credentials())
     ns = f"static-forever-{args.region}"
 
-    wanted = shown_item_ids(conn)
+    if getattr(args, "all", False):
+        # Everything on the board, not only what a view draws. A scanner
+        # filters by category, so an item with no tooltip is invisible to it
+        # however it is priced — the gap is the whole book, not a stray row.
+        # Paired with --limit this fills in over a few runs instead of asking
+        # for eight thousand items at once.
+        snap = latest_snapshot(conn)
+        wanted = [r["item_id"] for r in conn.execute(
+            "SELECT DISTINCT item_id FROM prices WHERE snapshot_id = ?",
+            (snap["id"],))] if snap else []
+    else:
+        wanted = shown_item_ids(conn)
     if not wanted:
         print("nothing drawn yet, so no tooltips to fetch")
         return
@@ -1800,6 +1822,7 @@ def item_rows(conn, snap, item_ids=None):
             "name": r["name"] or f"Item {r['item_id']}",
             "icon": r["icon"],
             "quality": item_quality(r["preview"]),
+            "kind": item_kind(r["preview"]),
             "min": r["min_unit_price"],
             "market": r["market_price"],
             "median": r["median_price"],
@@ -1946,6 +1969,45 @@ def history(conn, item_id, days, house_id=None):
         "market": r["market_price"], "median": r["median_price"],
         "quantity": r["quantity"], "gone": r["gone"],
     } for r in conn.execute(sql + " ORDER BY s.taken_at", params)]
+
+
+ORPHAN_GAP = 15.0      # per cent under market to be suspect at all
+ORPHAN_BACK = 8.0      # per cent the next hour must be within to confirm it
+
+
+def orphan_lows(hist):
+    """Points where the low was one stray lot rather than the price.
+
+    Only for history recorded before the pull learned to skip them. Those
+    hours cannot be recomputed — the order book that made them is pruned
+    long since — so the point is identified by its shape instead: the low
+    falls well under the same hour's market price, which does not move with
+    it, and the next hour is back to normal. A lot that one buyer takes and
+    nobody replaces leaves exactly that mark.
+
+    A real fall carries the market price down with it and stays down, so it
+    fails the second test and is left alone. Of 7,175 points across the
+    alchemy book 112 match this and 39 fall without recovering.
+
+    Returns the indices, for the reader to draw around. Nothing is
+    rewritten: the stored low is still what the house reported, and a
+    threshold moved later re-judges every point rather than inheriting
+    today's verdict.
+    """
+    def gap(h):
+        if not h or not h["min"] or not h["market"]:
+            return None
+        return (h["market"] - h["min"]) / h["market"] * 100
+
+    out = []
+    for i, h in enumerate(hist):
+        g = gap(h)
+        if g is None or g <= ORPHAN_GAP:
+            continue
+        nxt = gap(hist[i + 1]) if i + 1 < len(hist) else None
+        if nxt is not None and nxt < ORPHAN_BACK:
+            out.append(i)
+    return out
 
 
 def depth_rows(conn, snap, item_id):
@@ -2361,9 +2423,15 @@ def export_site(conn, out_dir, history_days=120):
     rows = item_rows(conn, snap)
     rows.sort(key=lambda r: -((r["quantity"] or 0) * (r["min"] or 0)))
 
+    # One pass to collect the categories present, so each row can carry an
+    # index instead of repeating "Trade Goods · Herb" a thousand times.
+    kinds = sorted({r["kind"] for r in rows if r["kind"]})
+    kind_ix = {k: i for i, k in enumerate(kinds)}
+
     # Short keys: this file is fetched on every page load and committed hourly,
     # so its size is both bandwidth and repo growth.
     write(os.path.join(out_dir, "latest.json"), {
+        "kinds": kinds,
         "items": [{
             "i": r["item_id"], "n": r["name"], "m": r["min"], "k": r["market"],
             "d": r["median"], "q": r["quantity"], "l": r["listings"],
@@ -2379,6 +2447,11 @@ def export_site(conn, out_dir, history_days=120):
             # Quality, so a name can carry its rarity colour. Same story as
             # the art: only where we have it.
             **({"ql": r["quality"]} if r["quality"] else {}),
+            # What the item is, for the scanner to filter on. Sent as an
+            # index into the categories list beside this one rather than the
+            # words: there are a few dozen of them across thousands of rows,
+            # and the strings would be most of the file.
+            **({"kd": kind_ix[r["kind"]]} if r["kind"] else {}),
         } for r in rows],
     })
 
@@ -2471,6 +2544,10 @@ def export_site(conn, out_dir, history_days=120):
             # running, and 0 is a real reading, not a gap.
             "history": [[h["t"], h["min"], h["market"], h["quantity"],
                          h["gone"]] for h in hist],
+            # Points whose low was one stray lot. Sent as indices rather
+            # than folded into the history, so the chart can draw around
+            # them while the reading itself stays readable in the tooltip.
+            **({"orphans": orph} if (orph := orphan_lows(hist)) else {}),
             # Said plainly rather than guessed from the spacing. Not
             # "daily": the recent week is hour by hour here too, and only
             # what is older has been collapsed.
@@ -2815,6 +2892,8 @@ def main(argv=None):
                                         "everything drawn")
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--all", action="store_true",
+                   help="every item on the board, not only what is drawn")
     p.set_defaults(func=cmd_tooltips)
 
     p = sub.add_parser("history", help="every snapshot for one item")

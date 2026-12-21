@@ -120,6 +120,7 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
    height it had: the text grew, the panel did not. */
 .tline{font-size:14px;line-height:1.36;color:var(--fg)}
 .tline.dim{color:var(--dim)}
+.readout .dim{color:var(--dim)}
 /* Use effects are green in game, and the colour is how the eye finds the
    line that says what the thing actually does. */
 .tline.use{color:var(--up);margin-top:4px}
@@ -260,6 +261,19 @@ th.sortable:hover{color:var(--fg)}
 /* Phones. The table keeps the columns that drive a decision — what it costs,
    which way it moved, how much is on the board — and drops the rest; the
    full set is on the item page. */
+/* The scanner's filter row. Wraps rather than scrolls, so a phone stacks
+   the boxes instead of hiding half of them off the right edge. */
+.scanbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.scanbar select,.scanbar input[type=number],.scanbar button{
+  background:var(--panel2);border:1px solid var(--line);color:var(--fg);
+  border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}
+.scanbar input[type=number]{-moz-appearance:textfield}
+.scanbar input::-webkit-outer-spin-button,
+.scanbar input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.scanbar button{cursor:pointer}
+.scanbar select:focus,.scanbar input:focus{outline:none;border-color:var(--accent)}
+.scanchk{display:flex;align-items:center;gap:6px;color:var(--dim);
+  font-size:13px;white-space:nowrap}
 @media (max-width:760px){
   header{flex-wrap:wrap;gap:10px;padding:10px 12px;position:static}
   h1{font-size:15px}
@@ -535,6 +549,7 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
       <button data-v="pos">Positions</button>
       <button data-v="prof">Professions</button>
       <button data-v="cons">Consumables</button>
+      <button data-v="scan">Scanner</button>
     </nav>
     <div style="position:relative">
       <input type="search" id="find" placeholder="Find an item…" autocomplete="off">
@@ -552,6 +567,7 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
   <div class="view" id="v-prof"></div>
   <div class="view" id="v-cons"></div>
   <div class="view" id="v-item"></div>
+  <div class="view" id="v-scan"></div>
   <div class="view" id="v-margin"></div>
 </main>
 
@@ -594,6 +610,9 @@ function ago(ts){
 
 let sortKey = "change_24h", sortAsc = true;
 let LATEST = null, META = null, BY_ID = new Map();
+// Every category present in this snapshot, in the order the export
+// listed them; rows carry an index into it rather than the words.
+let KINDS = [];
 
 // The site is static: there is no server to hold a watchlist, so it lives in
 // this browser. History is collected for the tradeable universe regardless,
@@ -864,6 +883,9 @@ function expand(o){
           // Only present for items whose tooltip has been fetched, so a name
           // without one simply keeps the ordinary text colour.
           quality:o.ql || null,
+          // An index into KINDS, present only once the tooltip that names
+          // the category has been fetched. The scanner filters on it.
+          kind:(o.kd == null ? null : KINDS[o.kd] || null),
           // Only sent when true: listed under what a vendor pays for it.
           vendor_floor:!!o.vf};
 }
@@ -879,6 +901,7 @@ async function load(){
 
   reconcileLocalEdits();
   const raw = await getJSON("data/latest.json");
+  KINDS = raw.kinds || [];
   LATEST = raw.items.map(expand);
   BY_ID = new Map(LATEST.map(r => [r.item_id, r]));
   // Age of the prices, not of our pull. Blizzard republishes the house
@@ -1670,6 +1693,9 @@ let chartRange = 0;        // hours shown; 0 is everything
 // True when the series is thinned: the last week hour by hour, a close a day
 // before that. Items the lists and the craft tables name keep every point.
 let histCoarse = false;
+// Timestamps whose low was one stray lot rather than the price. The export
+// works them out; the chart draws around them and the readout says so.
+let ORPHAN_T = new Set();
 
 // One vertical line tracked across both charts. Chart.js keeps hover state
 // per chart, so moving over either one has to drive the other explicitly.
@@ -1718,6 +1744,14 @@ function when(t){
 }
 
 function itemReadout(h){
+  // The reading is still shown when it was a stray lot — it happened — but
+  // labelled, so a low nobody could have filled in size is not read as the
+  // price that hour.
+  if (ORPHAN_T.has(h[0]))
+    return `${when(h[0])} &nbsp;·&nbsp; <span class="dim">one lot at</span> ` +
+      `<b>${money(h[1])}</b> &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
+      ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed` +
+      (h[4] == null ? "" : ` &nbsp;·&nbsp; <b>${fmtNum(h[4])}</b> gone`);
   return `${when(h[0])} &nbsp;·&nbsp; min <b>${money(h[1])}</b>` +
     ` &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
     ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed` +
@@ -1870,6 +1904,11 @@ async function showItem(itemId){
   // from the clock, so a late pull does not empty the 24h view.
   FULL_HIST = hist;
   histCoarse = !!(detail && detail.coarse);
+  // Kept by timestamp, not by position: the range buttons redraw a slice
+  // of the history and an index into the whole would point at the wrong
+  // hour there.
+  ORPHAN_T = new Set((detail && detail.orphans || [])
+    .map(i => hist[i] && hist[i][0]).filter(Boolean));
   wireRanges();
   drawCharts(sliceHist());
 }
@@ -1988,8 +2027,13 @@ function drawCharts(hist){
       type:"line",
       plugins:[crosshairPlugin],
       data:{labels, datasets:[
-        {label:"Min", data:hist.map(h=>h[1]/10000), borderColor:css("--accent"),
-         borderWidth:1.6, pointRadius:0, tension:.2},
+        // Points the export marked as one stray lot are left out of the
+        // line and bridged across, rather than dropped from the data: the
+        // reading is still in the history and still shown on hover, it
+        // just no longer sets the shape of the chart or the y axis.
+        {label:"Min", data:hist.map(h=>ORPHAN_T.has(h[0])?null:h[1]/10000),
+         borderColor:css("--accent"), borderWidth:1.6, pointRadius:0,
+         tension:.2, spanGaps:true},
         {label:"Market", data:hist.map(h=>h[2]/10000), borderColor:css("--gold"),
          borderWidth:1.6, pointRadius:0, tension:.2}]},
       options:{...common,
@@ -2053,6 +2097,170 @@ function drawCharts(hist){
       const el = $("#" + id);
       if (el) el.onmouseleave = () => syncCrosshair(null);
     }
+}
+
+// ----------------------------------------------------------------- scanner
+// A filter over the snapshot already in memory. Nothing is fetched: the whole
+// board arrives with latest.json, so a scan is instant and works offline.
+// The filter lives in the URL rather than in user.json, which would need a
+// push to change — a scan is a question, not a saved list.
+const SCAN_FIELDS = ["kind", "lo", "hi", "qty", "c24", "c7", "vf"];
+let SCAN = {kind:"", lo:"", hi:"", qty:"", c24:"", c7:"", vf:false};
+let scanSort = {k:"quantity", dir:-1};
+
+function readScanUrl(){
+  const p = new URLSearchParams(location.search);
+  for (const f of SCAN_FIELDS)
+    if (p.has("s_" + f)) SCAN[f] = f === "vf" ? p.get("s_" + f) === "1"
+                                              : p.get("s_" + f);
+}
+
+function writeScanUrl(){
+  const p = new URLSearchParams(location.search);
+  for (const f of SCAN_FIELDS){
+    const v = SCAN[f];
+    if (v === "" || v === false || v == null) p.delete("s_" + f);
+    else p.set("s_" + f, f === "vf" ? "1" : v);
+  }
+  const q = p.toString();
+  history.replaceState(null, "", q ? "?" + q : location.pathname);
+}
+
+function scanMatches(){
+  // Blank means "no opinion", so an empty box never excludes anything. The
+  // numbers are read as gold and per cent, which is how they are typed.
+  const lo = SCAN.lo === "" ? null : +SCAN.lo * 10000;
+  const hi = SCAN.hi === "" ? null : +SCAN.hi * 10000;
+  const qty = SCAN.qty === "" ? null : +SCAN.qty;
+  const c24 = SCAN.c24 === "" ? null : +SCAN.c24;
+  const c7 = SCAN.c7 === "" ? null : +SCAN.c7;
+  return (LATEST || []).filter(r => {
+    if (SCAN.kind && r.kind !== SCAN.kind) return false;
+    const price = r.market != null ? r.market : r.min;
+    if (lo != null && (price == null || price < lo)) return false;
+    if (hi != null && (price == null || price > hi)) return false;
+    if (qty != null && (r.quantity || 0) < qty) return false;
+    // A move filter is a floor on a fall and a ceiling on a rise, by sign:
+    // -20 asks for things down at least a fifth, 20 for things up that much.
+    if (c24 != null && !movePasses(r.change_24h, c24)) return false;
+    if (c7 != null && !movePasses(r.change_7d, c7)) return false;
+    if (SCAN.vf && !r.vendor_floor) return false;
+    return true;
+  });
+}
+
+function movePasses(change, want){
+  if (change == null) return false;
+  return want < 0 ? change <= want : change >= want;
+}
+
+function scanBar(){
+  const opts = ['<option value="">Any category</option>'].concat(
+    KINDS.map(k => `<option value="${esc(k)}"${
+      SCAN.kind === k ? " selected" : ""}>${esc(k)}</option>`)).join("");
+  const box = (f, ph, w) => `<input class="scanf" data-f="${f}" type="number"
+    inputmode="decimal" placeholder="${ph}" value="${esc(String(SCAN[f]))}"
+    style="width:${w}">`;
+  return `<div class="scanbar">
+    <select class="scanf" data-f="kind">${opts}</select>
+    ${box("lo", "min g", "78px")}${box("hi", "max g", "78px")}
+    ${box("qty", "min listed", "96px")}
+    ${box("c24", "24h % move", "104px")}${box("c7", "7d % move", "100px")}
+    <label class="scanchk"><input type="checkbox" class="scanf" data-f="vf"${
+      SCAN.vf ? " checked" : ""}> under vendor</label>
+    <button class="scanclear">Clear</button>
+  </div>`;
+}
+
+function renderScanner(){
+  readScanUrl();
+  const box = $("#v-scan");
+  if (!LATEST){ box.innerHTML = '<div class="empty">Loading…</div>'; return; }
+
+  const hits = scanMatches();
+  const known = LATEST.filter(r => r.kind).length;
+  const sorted = hits.slice().sort((a, b) => {
+    const k = scanSort.k;
+    const x = a[k], y = b[k];
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * scanSort.dir;
+  }).slice(0, 300);
+
+  const head = (k, label, cls) =>
+    `<th class="sortable${cls ? " " + cls : ""}" data-sk="${k}">${label}${
+      scanSort.k === k ? (scanSort.dir < 0 ? " \u25be" : " \u25b4") : ""}</th>`;
+
+  box.innerHTML = `<div class="panel">
+    <h2>Scanner</h2>
+    ${scanBar()}
+    <div class="sub" style="margin:2px 0 10px">
+      ${fmtNum(hits.length)} of ${fmtNum(LATEST.length)} items${
+        hits.length > 300 ? " \u00b7 showing the first 300" : ""}${
+        known < LATEST.length
+          ? ` \u00b7 categories known for ${fmtNum(known)} so far, the rest
+             fill in over the next few pulls`
+          : ""}</div>
+    ${!hits.length ? '<div class="empty">Nothing matches.</div>' : `
+    <table class="scantab"><thead><tr>
+      ${head("name", "Item")}${head("kind", "Category", "hide-sm")}
+      ${head("min", "Min", "num")}${head("market", "Market", "num")}
+      ${head("quantity", "Listed", "num")}
+      ${head("change_24h", "24h", "num")}${head("change_7d", "7d", "num")}
+    </tr></thead><tbody>${sorted.map(r => `
+      <tr class="click" data-id="${r.item_id}">
+        <td data-label="Item"><div class="rg-n">${ico(r)}<span class="${
+          qcls(r).trim()}">${esc(r.name)}</span></div></td>
+        <td class="sub hide-sm" data-label="Category">${esc(r.kind || "\u2013")}</td>
+        <td class="num" data-label="Min">${money(r.min)}</td>
+        <td class="num" data-label="Market">${money(r.market)}</td>
+        <td class="num" data-label="Listed">${fmtNum(r.quantity)}</td>
+        <td class="num" data-label="24h">${pct(r.change_24h)}</td>
+        <td class="num" data-label="7d">${pct(r.change_7d)}</td>
+      </tr>`).join("")}</tbody></table>`}
+  </div>`;
+
+  box.querySelectorAll(".scanf").forEach(el => {
+    const f = el.dataset.f;
+    const apply = () => {
+      SCAN[f] = el.type === "checkbox" ? el.checked : el.value.trim();
+      writeScanUrl();
+      renderScanner();
+      const again = $(`#v-scan .scanf[data-f="${f}"]`);
+      // Focus and caret survive the redraw, or typing a second digit would
+      // land somewhere else.
+      if (again && el.type !== "checkbox"){
+        again.focus();
+        const n = again.value.length;
+        try { again.setSelectionRange(n, n); } catch (e) {}
+      }
+    };
+    if (el.tagName === "SELECT" || el.type === "checkbox") el.onchange = apply;
+    else el.oninput = debounce(apply, 250);
+  });
+  const clear = box.querySelector(".scanclear");
+  if (clear) clear.onclick = () => {
+    SCAN = {kind:"", lo:"", hi:"", qty:"", c24:"", c7:"", vf:false};
+    writeScanUrl();
+    renderScanner();
+  };
+  box.querySelectorAll("th[data-sk]").forEach(th => {
+    th.onclick = () => {
+      const k = th.dataset.sk;
+      scanSort = k === scanSort.k ? {k, dir:-scanSort.dir}
+                                  : {k, dir: k === "name" ? 1 : -1};
+      renderScanner();
+    };
+  });
+  box.querySelectorAll("tr[data-id]").forEach(tr => {
+    tr.onclick = () => showItem(+tr.dataset.id);
+  });
+}
+
+function debounce(fn, ms){
+  let t;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 
 // ----------------------------------------------------------------- margins
@@ -2910,6 +3118,7 @@ document.querySelectorAll("nav button").forEach(b => {
     if (b.dataset.v === "pos") renderPositions();
     if (b.dataset.v === "prof") renderProfessions();
     if (b.dataset.v === "cons") renderConsumables();
+    if (b.dataset.v === "scan") renderScanner();
   };
 });
 
@@ -2956,8 +3165,16 @@ const merged = absorbLinkedWatchlist();
 const mergedPos = absorbLinkedPositions();
 
 wireSpark();
+// Read before load() clears the bar, since a scan link has to survive it.
+readScanUrl();
+const scanLink = SCAN_FIELDS.some(f => SCAN[f] !== "" && SCAN[f] !== false);
+
 load().then(() => {
-  history.replaceState(null, "", location.origin + location.pathname);
+  // The share links for a watchlist or a position are spent once absorbed
+  // and must not re-import on a refresh, so the bar is wiped — but a scan
+  // is a question, not an import, and it is the only way one is kept.
+  writeScanUrl();
+  if (scanLink){ show("scan"); renderScanner(); return; }
   renderWatch();
   if (merged) {
     const n = document.createElement("div");
