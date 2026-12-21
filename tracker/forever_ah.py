@@ -809,11 +809,11 @@ def cmd_report(args):
 
     def at(item_id, seconds_ago):
         row = conn.execute(
-            "SELECT p.min_unit_price FROM prices p JOIN snapshots s "
+            "SELECT p.market_price FROM prices p JOIN snapshots s "
             "ON s.id = p.snapshot_id WHERE p.item_id = ? AND s.taken_at <= ? "
             "ORDER BY s.taken_at DESC LIMIT 1",
             (item_id, latest["taken_at"] - seconds_ago)).fetchone()
-        return row["min_unit_price"] if row else None
+        return row["market_price"] if row else None
 
     print(f"snapshot {iso(latest['taken_at'])} UTC  house {latest['house_id']}  "
           f"{latest['item_count']:,} items\n")
@@ -833,6 +833,7 @@ def cmd_report(args):
             print(f"{item_id:>8}  {label:<30} {'not listed':>13}")
             continue
 
+        # Today's low against the market as it was then, as on the site.
         d1 = pct(row["min_unit_price"], at(item_id, 86400))
         d7 = pct(row["min_unit_price"], at(item_id, 7 * 86400))
         print(f"{item_id:>8}  {label:<30} {money(row['min_unit_price']):>13} "
@@ -1355,8 +1356,11 @@ def latest_snapshot(conn, house_id=None):
 
 
 def price_at(conn, item_id, before_ts, house_id=None):
-    """Lowest buyout at the most recent snapshot at or before a timestamp,
-    within one house."""
+    """The most recent reading at or before a timestamp, within one house.
+
+    Carries both the low and the market price; the change figures read the
+    market one.
+    """
     sql = ("SELECT p.min_unit_price, p.market_price FROM prices p "
            "JOIN snapshots s ON s.id = p.snapshot_id "
            "WHERE p.item_id = ? AND s.taken_at <= ?")
@@ -1811,8 +1815,15 @@ def item_rows(conn, snap, item_ids=None):
                 "short": r["tl_short"], "medium": r["tl_medium"],
                 "long": r["tl_long"], "very_long": r["tl_very_long"],
             },
-            "change_24h": pct(r["min_unit_price"], d1["min_unit_price"] if d1 else None),
-            "change_7d": pct(r["min_unit_price"], d7["min_unit_price"] if d7 else None),
+            # Today's lowest buyout against what the market was then. Not
+            # like against like on purpose: it asks what the cheapest thing
+            # on the shelf now is worth against the going rate a day or a
+            # week ago, which is the question when you are deciding whether
+            # to buy. Measuring the low against the old low would compare
+            # one seller with one seller and read their undercutting rather
+            # than the item's.
+            "change_24h": pct(r["min_unit_price"], d1["market_price"] if d1 else None),
+            "change_7d": pct(r["min_unit_price"], d7["market_price"] if d7 else None),
         })
     return out
 
