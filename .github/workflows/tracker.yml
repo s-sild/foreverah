@@ -105,6 +105,7 @@ jobs:
       # are touched and a second pass finds nothing, so this is a no-op once
       # the damaged hours are mended and can come out then.
       - name: Repair lowest buyouts against the stored order book
+        working-directory: tracker
         run: |
           python forever_ah.py --db forever_ah.sqlite3 repair
 
