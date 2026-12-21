@@ -1453,8 +1453,9 @@ with tempfile.TemporaryDirectory() as tmp:
     sid = fa.store_snapshot(conn, 110, "eu", rows, None)
     conn.commit()
 
-    fixed, checked, snaps = fa.repair_min_from_depth(conn)
+    fixed, cleared, checked, snaps = fa.repair_min_from_depth(conn)
     check("only the reading that disagreed was touched", fixed, 1)
+    check("nothing needed clearing while the book was there", cleared, 0)
     check("both readings were checked", checked, 2)
     check("it reports the snapshots it could reach", snaps, 1)
     got = dict(conn.execute(
@@ -1464,7 +1465,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a correct low is left alone", got[32], 500)
 
     # Safe to run again, which is what makes it safe to leave in the pull.
-    check("a second pass finds nothing", fa.repair_min_from_depth(conn)[0], 0)
+    check("a second pass finds nothing", fa.repair_min_from_depth(conn)[:2], (0, 0))
 
     # A snapshot whose book has been pruned cannot be reached, and must not
     # be mangled on the strength of a book that is no longer there.
@@ -1474,10 +1475,18 @@ with tempfile.TemporaryDirectory() as tmp:
          "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
          "depth": [], "auction_ids": []}], None)
     conn.commit()
-    fa.repair_min_from_depth(conn)
-    check("a reading with no book left is not guessed at",
+    _, cleared, _, _ = fa.repair_min_from_depth(conn)
+    check("a low no book can vouch for is cleared, not guessed at",
           conn.execute("SELECT min_unit_price FROM prices WHERE snapshot_id = ?",
-                       (bare,)).fetchone()["min_unit_price"], 999999)
+                       (bare,)).fetchone()["min_unit_price"], None)
+    check("and it is counted as cleared", cleared, 1)
+    # Cleared means the point leaves the history rather than reading as zero.
+    check("a point with no low is not in the history",
+          [h["t"] for h in fa.history(conn, 31, days=30, house_id=110)
+           if h["min"] is None], [])
+    check("the market price it sat beside is still there",
+          conn.execute("SELECT market_price FROM prices WHERE snapshot_id = ?",
+                       (bare,)).fetchone()["market_price"], 2400)
     conn.close()
 
 

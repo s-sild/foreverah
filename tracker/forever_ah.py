@@ -1934,7 +1934,13 @@ def history(conn, item_id, days, house_id=None):
     sql = ("SELECT s.taken_at, p.min_unit_price, p.market_price, "
            "p.median_price, p.quantity, p.gone FROM prices p "
            "JOIN snapshots s ON s.id = p.snapshot_id "
-           "WHERE p.item_id = ? AND s.taken_at >= ?")
+           # A reading with no low is not a price point. The only ones are
+           # the hours a since-removed filter wrote over, where the order
+           # book that would prove the real low has already been pruned, so
+           # the figure cannot be recovered and is not worth inventing. The
+           # row stays: its market price and quantity were never touched.
+           "WHERE p.item_id = ? AND s.taken_at >= ? "
+           "AND p.min_unit_price IS NOT NULL")
     params = [item_id, since]
     if house_id is not None:
         sql += " AND s.house_id = ?"
@@ -1962,8 +1968,13 @@ def repair_min_from_depth(conn):
     back off it. Only rows that disagree are touched, which makes this safe
     to run again: once every low matches its book, it does nothing.
 
-    Returns (fixed, checked, snapshots) and cannot reach snapshots whose
-    depth has already been pruned.
+    Where the book has already been pruned the low cannot be read back at
+    all. Those are recognisable all the same — a low above the market price
+    is arithmetic that cannot happen — and they are cleared rather than
+    guessed at, which drops the point from the history and leaves the
+    market price and quantity beside it, neither of which was touched.
+
+    Returns (fixed, cleared, checked, snapshots).
     """
     rows = list(conn.execute(
         "SELECT p.snapshot_id, p.item_id, p.min_unit_price AS stored, "
@@ -1977,23 +1988,37 @@ def repair_min_from_depth(conn):
         "WHERE snapshot_id = ? AND item_id = ?",
         [(r["actual"], r["snapshot_id"], r["item_id"]) for r in rows])
     conn.commit()
+    # Whatever the order book can no longer vouch for. With the filter gone
+    # the low is the cheapest listing, and the market price averages a slice
+    # of the book that the cheapest listing belongs to, so a low above it is
+    # arithmetic that cannot happen — it is damage, and only from those same
+    # hours. Where the book is gone the true figure cannot be read back, so
+    # the low is cleared rather than guessed at and the point drops out of
+    # the history. The market price and the quantity beside it were never
+    # touched and stay.
+    cleared = conn.execute(
+        "UPDATE prices SET min_unit_price = NULL "
+        "WHERE min_unit_price > market_price").rowcount
+    conn.commit()
+
     checked = conn.execute(
         "SELECT COUNT(*) n FROM (SELECT 1 FROM prices p JOIN depth d "
         "ON d.snapshot_id = p.snapshot_id AND d.item_id = p.item_id "
         "GROUP BY p.snapshot_id, p.item_id)").fetchone()["n"]
     snaps = conn.execute(
         "SELECT COUNT(DISTINCT snapshot_id) n FROM depth").fetchone()["n"]
-    return len(rows), checked, snaps
+    return len(rows), cleared, checked, snaps
 
 
 def cmd_repair(args):
     conn = open_db(args.db)
-    fixed, checked, snaps = repair_min_from_depth(conn)
+    fixed, cleared, checked, snaps = repair_min_from_depth(conn)
     print(f"checked {checked:,} readings across {snaps} snapshots still "
           f"holding their order book")
     print(f"put back {fixed:,} lowest buyouts that did not match it")
-    if not fixed:
-        print("nothing to repair: every low already matches its own book")
+    print(f"cleared {cleared:,} that no book can vouch for any more")
+    if not fixed and not cleared:
+        print("nothing to repair: every low is one the book agrees with")
     conn.close()
 
 
