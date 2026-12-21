@@ -98,6 +98,16 @@ jobs:
             icons --limit 400 \
             || echo "icon fetch incomplete, continuing"
 
+      # A filter on the stored lowest buyout, since removed, wrote a lone
+      # dear lot as the low for about a thousand cheap items that sell one
+      # at a time. The order book kept beside the prices says what the low
+      # really was, so it is read back from there. Only rows that disagree
+      # are touched and a second pass finds nothing, so this is a no-op once
+      # the damaged hours are mended and can come out then.
+      - name: Repair lowest buyouts against the stored order book
+        run: |
+          python forever_ah.py --db forever_ah.sqlite3 repair
+
       # Same scope as the icons above: only what a view draws. These change
       # when the server is retuned, so a stored one is refreshed rather than
       # kept for good — see TOOLTIP_MAX_AGE.

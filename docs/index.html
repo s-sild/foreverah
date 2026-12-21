@@ -120,7 +120,6 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
    height it had: the text grew, the panel did not. */
 .tline{font-size:14px;line-height:1.36;color:var(--fg)}
 .tline.dim{color:var(--dim)}
-.readout .dim{color:var(--dim)}
 /* Use effects are green in game, and the colour is how the eye finds the
    line that says what the thing actually does. */
 .tline.use{color:var(--up);margin-top:4px}
@@ -1693,9 +1692,6 @@ let chartRange = 0;        // hours shown; 0 is everything
 // True when the series is thinned: the last week hour by hour, a close a day
 // before that. Items the lists and the craft tables name keep every point.
 let histCoarse = false;
-// Timestamps whose low was one stray lot rather than the price. The export
-// works them out; the chart draws around them and the readout says so.
-let ORPHAN_T = new Set();
 
 // One vertical line tracked across both charts. Chart.js keeps hover state
 // per chart, so moving over either one has to drive the other explicitly.
@@ -1744,14 +1740,6 @@ function when(t){
 }
 
 function itemReadout(h){
-  // The reading is still shown when it was a stray lot — it happened — but
-  // labelled, so a low nobody could have filled in size is not read as the
-  // price that hour.
-  if (ORPHAN_T.has(h[0]))
-    return `${when(h[0])} &nbsp;·&nbsp; <span class="dim">one lot at</span> ` +
-      `<b>${money(h[1])}</b> &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
-      ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed` +
-      (h[4] == null ? "" : ` &nbsp;·&nbsp; <b>${fmtNum(h[4])}</b> gone`);
   return `${when(h[0])} &nbsp;·&nbsp; min <b>${money(h[1])}</b>` +
     ` &nbsp;·&nbsp; market <b>${money(h[2])}</b>` +
     ` &nbsp;·&nbsp; <b>${fmtNum(h[3])}</b> listed` +
@@ -1904,11 +1892,6 @@ async function showItem(itemId){
   // from the clock, so a late pull does not empty the 24h view.
   FULL_HIST = hist;
   histCoarse = !!(detail && detail.coarse);
-  // Kept by timestamp, not by position: the range buttons redraw a slice
-  // of the history and an index into the whole would point at the wrong
-  // hour there.
-  ORPHAN_T = new Set((detail && detail.orphans || [])
-    .map(i => hist[i] && hist[i][0]).filter(Boolean));
   wireRanges();
   drawCharts(sliceHist());
 }
@@ -2027,13 +2010,8 @@ function drawCharts(hist){
       type:"line",
       plugins:[crosshairPlugin],
       data:{labels, datasets:[
-        // Points the export marked as one stray lot are left out of the
-        // line and bridged across, rather than dropped from the data: the
-        // reading is still in the history and still shown on hover, it
-        // just no longer sets the shape of the chart or the y axis.
-        {label:"Min", data:hist.map(h=>ORPHAN_T.has(h[0])?null:h[1]/10000),
-         borderColor:css("--accent"), borderWidth:1.6, pointRadius:0,
-         tension:.2, spanGaps:true},
+        {label:"Min", data:hist.map(h=>h[1]/10000), borderColor:css("--accent"),
+         borderWidth:1.6, pointRadius:0, tension:.2},
         {label:"Market", data:hist.map(h=>h[2]/10000), borderColor:css("--gold"),
          borderWidth:1.6, pointRadius:0, tension:.2}]},
       options:{...common,

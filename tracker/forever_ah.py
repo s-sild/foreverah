@@ -194,32 +194,6 @@ def market_price(units):
 TIME_LEFT_BUCKETS = ("SHORT", "MEDIUM", "LONG", "VERY_LONG")
 
 
-SINGLE_UNIT_FLOOR = 10000     # 1g
-
-
-def lowest_price(units):
-    """The cheapest unit price worth charting.
-
-    A lone unit listed far under the market moves no volume but owns the
-    line, because the lowest buyout is by definition one listing. On a herb
-    at forty silver these throwaway lots put a spike in the chart roughly
-    one hour in twenty, straight down and straight back the next hour,
-    while the market price beside it does not move at all.
-
-    So a stack of one is passed over — but only under a gold. Above that,
-    single units are the market rather than noise: lotuses, recipes and
-    epics are listed one at a time, and a rule that skipped them would read
-    the second-cheapest lotus as the price of the first.
-
-    Falls back to the raw lowest when every lot is a cheap single, since a
-    price that exists is better than none.
-    """
-    if not units:
-        return None
-    real = [p for p, q in units if q > 1 or p >= SINGLE_UNIT_FLOOR]
-    return min(real) if real else min(p for p, _ in units)
-
-
 def _blank():
     return {
         "units": [],          # (unit_price, quantity) per priced auction
@@ -376,10 +350,11 @@ def finalise(per_item, levels=DEPTH_LEVELS):
     """Turn raw per-item rows into the values we store."""
     rows = []
     for item_id, row in per_item.items():
+        prices = [p for p, _ in row["units"]]
         tl = row.get("time_left", {})
         rows.append({
             "item_id": item_id,
-            "min_unit_price": lowest_price(row["units"]),
+            "min_unit_price": min(prices) if prices else None,
             "market_price": market_price(row["units"]),
             "median_price": median_price(row["units"]),
             "quantity": row["quantity"],
@@ -1971,43 +1946,55 @@ def history(conn, item_id, days, house_id=None):
     } for r in conn.execute(sql + " ORDER BY s.taken_at", params)]
 
 
-ORPHAN_GAP = 15.0      # per cent under market to be suspect at all
-ORPHAN_BACK = 8.0      # per cent the next hour must be within to confirm it
+def repair_min_from_depth(conn):
+    """Put back the lowest buyout the house actually reported.
 
+    For a while the stored low was filtered: lone lots under a gold were
+    skipped so a stray cheap one would not spike the chart. It judged a lot
+    by its own asking price, so for about a thousand cheap things that sell
+    one at a time it threw away every real lot and kept whatever single
+    cleared the floor — a twenty-silver oil came out at eighty gold. The
+    filter is gone, but the hours it wrote are in the table.
 
-def orphan_lows(hist):
-    """Points where the low was one stray lot rather than the price.
+    They do not have to be guessed at. The order book is kept beside the
+    prices for the last twelve snapshots, and its cheapest level is the raw
+    lowest buyout by construction, so the true figure can be read straight
+    back off it. Only rows that disagree are touched, which makes this safe
+    to run again: once every low matches its book, it does nothing.
 
-    Only for history recorded before the pull learned to skip them. Those
-    hours cannot be recomputed — the order book that made them is pruned
-    long since — so the point is identified by its shape instead: the low
-    falls well under the same hour's market price, which does not move with
-    it, and the next hour is back to normal. A lot that one buyer takes and
-    nobody replaces leaves exactly that mark.
-
-    A real fall carries the market price down with it and stays down, so it
-    fails the second test and is left alone. Of 7,175 points across the
-    alchemy book 112 match this and 39 fall without recovering.
-
-    Returns the indices, for the reader to draw around. Nothing is
-    rewritten: the stored low is still what the house reported, and a
-    threshold moved later re-judges every point rather than inheriting
-    today's verdict.
+    Returns (fixed, checked, snapshots) and cannot reach snapshots whose
+    depth has already been pruned.
     """
-    def gap(h):
-        if not h or not h["min"] or not h["market"]:
-            return None
-        return (h["market"] - h["min"]) / h["market"] * 100
+    rows = list(conn.execute(
+        "SELECT p.snapshot_id, p.item_id, p.min_unit_price AS stored, "
+        "       MIN(d.unit_price) AS actual "
+        "FROM prices p JOIN depth d "
+        "  ON d.snapshot_id = p.snapshot_id AND d.item_id = p.item_id "
+        "GROUP BY p.snapshot_id, p.item_id "
+        "HAVING p.min_unit_price IS NOT actual"))
+    conn.executemany(
+        "UPDATE prices SET min_unit_price = ? "
+        "WHERE snapshot_id = ? AND item_id = ?",
+        [(r["actual"], r["snapshot_id"], r["item_id"]) for r in rows])
+    conn.commit()
+    checked = conn.execute(
+        "SELECT COUNT(*) n FROM (SELECT 1 FROM prices p JOIN depth d "
+        "ON d.snapshot_id = p.snapshot_id AND d.item_id = p.item_id "
+        "GROUP BY p.snapshot_id, p.item_id)").fetchone()["n"]
+    snaps = conn.execute(
+        "SELECT COUNT(DISTINCT snapshot_id) n FROM depth").fetchone()["n"]
+    return len(rows), checked, snaps
 
-    out = []
-    for i, h in enumerate(hist):
-        g = gap(h)
-        if g is None or g <= ORPHAN_GAP:
-            continue
-        nxt = gap(hist[i + 1]) if i + 1 < len(hist) else None
-        if nxt is not None and nxt < ORPHAN_BACK:
-            out.append(i)
-    return out
+
+def cmd_repair(args):
+    conn = open_db(args.db)
+    fixed, checked, snaps = repair_min_from_depth(conn)
+    print(f"checked {checked:,} readings across {snaps} snapshots still "
+          f"holding their order book")
+    print(f"put back {fixed:,} lowest buyouts that did not match it")
+    if not fixed:
+        print("nothing to repair: every low already matches its own book")
+    conn.close()
 
 
 def depth_rows(conn, snap, item_id):
@@ -2544,10 +2531,6 @@ def export_site(conn, out_dir, history_days=120):
             # running, and 0 is a real reading, not a gap.
             "history": [[h["t"], h["min"], h["market"], h["quantity"],
                          h["gone"]] for h in hist],
-            # Points whose low was one stray lot. Sent as indices rather
-            # than folded into the history, so the chart can draw around
-            # them while the reading itself stays readable in the tooltip.
-            **({"orphans": orph} if (orph := orphan_lows(hist)) else {}),
             # Said plainly rather than guessed from the spacing. Not
             # "daily": the recent week is hour by hour here too, and only
             # what is older has been collapsed.
@@ -2940,6 +2923,11 @@ def main(argv=None):
 
     p = sub.add_parser("status", help="database summary")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("repair",
+                       help="put back lowest buyouts that disagree with the "
+                            "stored order book")
+    p.set_defaults(func=cmd_repair)
 
     args = ap.parse_args(argv)
     try:

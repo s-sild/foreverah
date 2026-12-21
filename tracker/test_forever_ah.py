@@ -1427,70 +1427,59 @@ check("and is named", got["unpriced"], ["Icecap"])
 
 
 # ------------------------------------------------------------------------------
-# the lowest price worth charting: cheap singles skipped, dear ones kept
+# repairing lowest buyouts against the order book kept beside them
 # ------------------------------------------------------------------------------
 
-check("a cheap lone unit under the market is passed over",
-      fa.lowest_price([(2000, 1), (4000, 50), (4100, 30)]), 4000)
-check("a cheap pair is not a lone unit and counts",
-      fa.lowest_price([(2000, 2), (4000, 50)]), 2000)
-check("above a gold a single unit is the market, not noise",
-      fa.lowest_price([(80000, 1), (95000, 10)]), 80000)
-check("the floor is inclusive, so a single at exactly 1g counts",
-      fa.lowest_price([(10000, 1), (20000, 5)]), 10000)
-check("a single just under the floor does not",
-      fa.lowest_price([(9999, 1), (20000, 5)]), 20000)
-check("when every lot is a cheap single, a price beats no price",
-      fa.lowest_price([(2000, 1), (3000, 1)]), 2000)
-check("nothing listed stays None", fa.lowest_price([]), None)
-check("order does not matter",
-      fa.lowest_price([(4100, 30), (2000, 1), (4000, 50)]), 4000)
-check("a cheap single is skipped even when several of them undercut",
-      fa.lowest_price([(1000, 1), (2000, 1), (4000, 9)]), 4000)
+with tempfile.TemporaryDirectory() as tmp:
+    conn = fa.open_db(os.path.join(tmp, "rep.sqlite3"))
 
-# The reduction has to carry it through, or the rule only exists in a helper.
-_lp = fa.finalise({7: {"units": [(2000, 1), (4000, 50)], "listings": 2,
-                       "quantity": 51, "bid_only": 0,
-                       "time_left": {b: 0 for b in fa.TIME_LEFT_BUCKETS},
-                       "auction_ids": []}})[0]
-check("finalise stores the charted low, not the raw one",
-      _lp["min_unit_price"], 4000)
-check("and leaves the market price alone, which is unit-weighted already",
-      _lp["market_price"], fa.market_price([(2000, 1), (4000, 50)]))
+    # Lesser Mana Oil's shape: a cheap thing sold one at a time with a lone
+    # lot far up the book. The filter that used to run here stored that lone
+    # lot as the low; the order book beside it says otherwise.
+    units = [(2299, 1)] + [(2398, 1)] * 95 + [(799900, 1)]
+    rows = [{"item_id": 31, "min_unit_price": 799900,
+             "market_price": fa.market_price(units),
+             "median_price": 2398, "quantity": 97, "listings": 97,
+             "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+             "tl_very_long": 0, "depth": [(2299, 1, 1), (2398, 95, 96),
+                                          (799900, 1, 97)],
+             "auction_ids": []},
+            # A row that is already right must come through untouched.
+            {"item_id": 32, "min_unit_price": 500, "market_price": 600,
+             "median_price": 600, "quantity": 40, "listings": 2,
+             "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+             "tl_very_long": 0, "depth": [(500, 20, 20), (700, 20, 40)],
+             "auction_ids": []}]
+    sid = fa.store_snapshot(conn, 110, "eu", rows, None)
+    conn.commit()
 
+    fixed, checked, snaps = fa.repair_min_from_depth(conn)
+    check("only the reading that disagreed was touched", fixed, 1)
+    check("both readings were checked", checked, 2)
+    check("it reports the snapshots it could reach", snaps, 1)
+    got = dict(conn.execute(
+        "SELECT item_id, min_unit_price FROM prices WHERE snapshot_id = ?",
+        (sid,)).fetchall())
+    check("the low is the cheapest the book actually holds", got[31], 2299)
+    check("a correct low is left alone", got[32], 500)
 
-# ------------------------------------------------------------------------------
-# orphan lows: a stray lot named by its shape, since the book behind it is gone
-# ------------------------------------------------------------------------------
+    # Safe to run again, which is what makes it safe to leave in the pull.
+    check("a second pass finds nothing", fa.repair_min_from_depth(conn)[0], 0)
 
-def _pt(t, mn, mk):
-    return {"t": t, "min": mn, "market": mk, "median": mk,
-            "quantity": 100, "gone": None}
+    # A snapshot whose book has been pruned cannot be reached, and must not
+    # be mangled on the strength of a book that is no longer there.
+    bare = fa.store_snapshot(conn, 110, "eu", [
+        {"item_id": 31, "min_unit_price": 999999, "market_price": 2400,
+         "median_price": 2400, "quantity": 5, "listings": 5, "bid_only": 0,
+         "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
+         "depth": [], "auction_ids": []}], None)
+    conn.commit()
+    fa.repair_min_from_depth(conn)
+    check("a reading with no book left is not guessed at",
+          conn.execute("SELECT min_unit_price FROM prices WHERE snapshot_id = ?",
+                       (bare,)).fetchone()["min_unit_price"], 999999)
+    conn.close()
 
-# Falls far under a market that does not move, and is back the next hour.
-check("a lone lot that recovers is named",
-      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 1000), _pt(3, 970, 1000)]),
-      [1])
-# The market comes down with it and it stays down: a real fall.
-check("a real fall is left alone",
-      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 520), _pt(3, 490, 510)]),
-      [])
-check("a dip that does not recover is left alone",
-      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 1000), _pt(3, 510, 1000)]),
-      [])
-check("a shallow dip is not deep enough to judge",
-      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 900, 1000), _pt(3, 980, 1000)]),
-      [])
-# Nothing follows the last point, so nothing confirms it.
-check("the final point is never named, having no hour after it",
-      fa.orphan_lows([_pt(1, 980, 1000), _pt(2, 500, 1000)]), [])
-check("several are all named",
-      fa.orphan_lows([_pt(1, 500, 1000), _pt(2, 980, 1000), _pt(3, 400, 1000),
-                      _pt(4, 975, 1000)]), [0, 2])
-check("a gap in the readings is not a stray lot",
-      fa.orphan_lows([_pt(1, None, 1000), _pt(2, 980, None), _pt(3, 980, 1000)]),
-      [])
-check("an empty history yields nothing", fa.orphan_lows([]), [])
 
 # ------------------------------------------------------------------------------
 # margin history: a recipe costed against every snapshot it can be costed in
