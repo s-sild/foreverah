@@ -1279,7 +1279,11 @@ def cmd_tooltips(args):
     if not wanted:
         print("nothing drawn yet, so no tooltips to fetch")
         return
-    stale = int(time.time()) - TOOLTIP_MAX_AGE
+    # --force drops the age check, so items that already carry a current
+    # tooltip are fetched again. Wanted when the stored shape has changed
+    # and the refresh window would otherwise take a fortnight to come round.
+    stale = int(time.time()) - (0 if getattr(args, "force", False)
+                                else TOOLTIP_MAX_AGE)
     marks = ",".join("?" * len(wanted))
     missing = [r["item_id"] for r in conn.execute(
         f"SELECT item_id FROM items WHERE item_id IN ({marks}) "
@@ -2928,6 +2932,8 @@ def main(argv=None):
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--all", action="store_true",
                    help="every item on the board, not only what is drawn")
+    p.add_argument("--force", action="store_true",
+                   help="refetch even items whose tooltip is still current")
     p.set_defaults(func=cmd_tooltips)
 
     p = sub.add_parser("history", help="every snapshot for one item")

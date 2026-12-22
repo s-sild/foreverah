@@ -22,6 +22,9 @@ on:
         description: "Store a snapshot even if unchanged"
         type: boolean
         default: false
+      refetch_tooltips:
+        description: "Refetch this many tooltips regardless of age (blank = off)"
+        required: false
 
 # One pull at a time. Two runs committing to the same branch race each other. Editing a comment.
 concurrency:
@@ -117,11 +120,18 @@ jobs:
           BNET_CLIENT_ID: ${{ secrets.BNET_CLIENT_ID }}
           BNET_CLIENT_SECRET: ${{ secrets.BNET_CLIENT_SECRET }}
           REGION: ${{ vars.REGION || 'eu' }}
+          REFETCH: ${{ github.event.inputs.refetch_tooltips }}
         working-directory: tracker
         run: |
-          python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
-            tooltips --all --limit 1500 \
-            || echo "tooltip fetch incomplete, continuing"
+          if [ -n "$REFETCH" ]; then
+            python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
+              tooltips --all --force --limit "$REFETCH" \
+              || echo "tooltip refetch incomplete, continuing"
+          else
+            python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
+              tooltips --all --limit 1500 \
+              || echo "tooltip fetch incomplete, continuing"
+          fi
 
       - name: Resolve item names
         env:
