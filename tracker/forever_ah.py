@@ -500,6 +500,10 @@ MIGRATIONS = [
     # currently does, and scoped, like icons, to items a view draws.
     ("items", "preview", "TEXT"),
     ("items", "preview_checked_at", "INTEGER"),
+    # Item level, which sits at the top of the item response rather than
+    # inside preview_item, so it has to be kept separately. It is the key
+    # a disenchant table is read by, together with quality and class.
+    ("items", "ilvl", "INTEGER"),
     # Listings that vanished since the previous snapshot, and new ones that
     # appeared. A vanished auction either sold or expired, which cannot be
     # told apart one by one, but in aggregate this is the only demand signal
@@ -1187,12 +1191,15 @@ def item_kind(raw):
     return tip.get("kind") if tip else None
 
 
-def tooltip_payload(raw):
+def tooltip_payload(raw, ilvl=None):
     """The few tooltip lines worth drawing, out of Blizzard's preview_item.
 
     The raw block is kept in the database; this is what the site is given.
     Anything absent is simply left out, so an item with no use effect — a
     herb, an ore — carries only its quality and kind.
+
+    Item level comes in separately because Blizzard puts it beside
+    preview_item rather than inside it.
     """
     if not raw:
         return None
@@ -1216,6 +1223,8 @@ def tooltip_payload(raw):
         # \u00b7 Flasks" is the line that says what the thing is, and it is the
         # same split the Consumables tab groups by.
         out["kind"] = " \u00b7 ".join(kind)
+    if isinstance(ilvl, int):
+        out["ilvl"] = ilvl
     binding = (pv.get("binding") or {}).get("name")
     if binding:
         out["binding"] = binding
@@ -1298,35 +1307,39 @@ def cmd_tooltips(args):
                                  token, args.region, ns)
             pv = payload.get("preview_item")
             raw = json.dumps(pv, separators=(",", ":")) if pv else None
-            return item_id, raw, "ok" if raw else "absent"
+            lvl = payload.get("level")
+            lvl = lvl if isinstance(lvl, int) else None
+            return item_id, raw, lvl, "ok" if raw else "absent"
         except TransientError:
             # The socket dropped, so the server said nothing about this item.
-            return item_id, None, "transient"
+            return item_id, None, None, "transient"
         except ApiError:
-            return item_id, None, "absent"
+            return item_id, None, None, "absent"
         except Exception as exc:                            # noqa: BLE001
             print(f"  item {item_id}: {exc!r}")
-            return item_id, None, "transient"
+            return item_id, None, None, "transient"
 
-    ok = gaps = dropped = 0
+    ok = gaps = dropped = levels = 0
     rows = []
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for item_id, raw, outcome in pool.map(lookup, missing):
+        for item_id, raw, lvl, outcome in pool.map(lookup, missing):
             if outcome == "transient":
                 dropped += 1
                 continue
-            rows.append((item_id, raw, now))
+            rows.append((item_id, raw, lvl, now))
             ok += outcome == "ok"
             gaps += outcome == "absent"
+            levels += lvl is not None
 
     conn.executemany(
-        "INSERT INTO items(item_id, preview, preview_checked_at) "
-        "VALUES(?, ?, ?) "
+        "INSERT INTO items(item_id, preview, ilvl, preview_checked_at) "
+        "VALUES(?, ?, ?, ?) "
         "ON CONFLICT(item_id) DO UPDATE SET "
         "  preview = COALESCE(excluded.preview, items.preview), "
+        "  ilvl = COALESCE(excluded.ilvl, items.ilvl), "
         "  preview_checked_at = excluded.preview_checked_at", rows)
     conn.commit()
-    print(f"tooltips {ok:,}, none published {gaps:,}"
+    print(f"tooltips {ok:,}, none published {gaps:,}, item levels {levels:,}"
           + (f", {dropped:,} left for next run (connection)" if dropped else ""))
 
 
@@ -1779,7 +1792,7 @@ def vendor_floor(row):
 def item_rows(conn, snap, item_ids=None):
     """Current line per item, with 24h and 7d change against lowest buyout."""
     sql = ("SELECT p.*, i.name, i.purchase_price, i.sell_price, i.stack, "
-           "i.icon, i.preview "
+           "i.icon, i.preview, i.ilvl "
            "FROM prices p "
            "LEFT JOIN items i ON i.item_id = p.item_id "
            "WHERE p.snapshot_id = ?")
@@ -1802,6 +1815,7 @@ def item_rows(conn, snap, item_ids=None):
             "icon": r["icon"],
             "quality": item_quality(r["preview"]),
             "kind": item_kind(r["preview"]),
+            "ilvl": r["ilvl"],
             "min": r["min_unit_price"],
             "market": r["market_price"],
             "median": r["median_price"],
@@ -2498,7 +2512,7 @@ def export_site(conn, out_dir, history_days=120):
         keep |= {r["item_id"] for r in rows[:HISTORY_ITEM_CAP]}
 
     static = {r["item_id"]: r for r in conn.execute(
-        "SELECT item_id, purchase_price, sell_price, stack, preview "
+        "SELECT item_id, purchase_price, sell_price, stack, preview, ilvl "
         "FROM items")}
 
     # Profession plans price against the current book. Names are matched
@@ -2560,7 +2574,8 @@ def export_site(conn, out_dir, history_days=120):
             "vendor_buy": s["purchase_price"] if s else None,
             "vendor_sell": s["sell_price"] if s else None,
             "stack": s["stack"] if s else None,
-            **({"tooltip": tip} if s and (tip := tooltip_payload(s["preview"]))
+            **({"tooltip": tip} if s and (tip := tooltip_payload(
+                   s["preview"], s["ilvl"]))
                else {}),
             # Fifth slot is listings that vanished in the hour before this
             # point: null until the ids have been collected for two snapshots

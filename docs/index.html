@@ -866,6 +866,8 @@ function tooltipBlock(t){
   const rows = [];
   if (t.binding) rows.push(`<div class="tline">${esc(t.binding)}</div>`);
   if (t.kind) rows.push(`<div class="tline dim">${esc(t.kind)}</div>`);
+  if (t.ilvl != null)
+    rows.push(`<div class="tline dim">Item Level ${t.ilvl}</div>`);
   for (const st of t.stats || [])
     rows.push(`<div class="tline">${esc(st)}</div>`);
   if (t.requires) rows.push(`<div class="tline dim">${esc(t.requires)}</div>`);
