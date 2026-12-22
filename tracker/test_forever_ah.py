@@ -1842,6 +1842,89 @@ check("the band is reported", _out[0]["band"], "56-60")
 check("no table is no rows", fa.disenchant_rows(None, _rows, _by), [])
 
 
+# ------------------------------------------------------------------------------
+# judging a material's reading before an expected value is built on it
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    _c = fa.open_db(os.path.join(tmp, "de.sqlite3"))
+
+    def _hist(item_id, series, t0=1_700_000_000):
+        """series: [(min_unit_price, listings), ...] oldest first."""
+        for n, (mn, lots) in enumerate(series):
+            _c.execute("INSERT INTO snapshots(house_id, region, taken_at, "
+                       "  item_count) VALUES(?, ?, ?, ?)",
+                       (113, "eu", t0 + n * 3600, 1))
+            sid = _c.execute("SELECT id FROM snapshots ORDER BY id DESC "
+                             "LIMIT 1").fetchone()["id"]
+            _c.execute("INSERT INTO prices(snapshot_id, item_id, "
+                       "  min_unit_price, market_price, median_price, "
+                       "  quantity, listings) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                       (sid, item_id, mn, mn, mn, lots * 10, lots))
+        _c.commit()
+        return fa.latest_snapshot(_c)
+
+    # Steady for a day, then the book empties and the low jumps with it.
+    _snap = _hist(1, [(2300, 200)] * 23 + [(9891, 63)])
+    _j = fa.de_material_prices(_c, [1], _snap)[1]
+    check("a refill is recognised", _j["suspect"], True)
+    check("and the median stands in for it", _j["price"], 2300)
+    check("the reading itself is still reported", _j["latest"], 9891)
+    check("along with what the book usually is", _j["median_lots"], 200)
+
+    # A real move: the price runs up but the book is as deep as ever. That
+    # must come through, or the view would lag every genuine rally.
+    _snap = _hist(2, [(2300, 200)] * 23 + [(9891, 200)])
+    _j = fa.de_material_prices(_c, [2], _snap)[2]
+    check("a real move is not set aside", _j["suspect"], False)
+    check("and the new price is used", _j["price"], 9891)
+
+    # A quiet hour: the book thins but the price holds. Also fine.
+    _snap = _hist(3, [(2300, 200)] * 23 + [(2350, 40)])
+    _j = fa.de_material_prices(_c, [3], _snap)[3]
+    check("a thin book alone is not enough", _j["suspect"], False)
+    check("and its price is used", _j["price"], 2350)
+
+    # A collapse is as wrong as a spike, and in the direction that makes a
+    # row look like a bargain rather than a fortune.
+    _snap = _hist(4, [(2300, 200)] * 23 + [(400, 50)])
+    _j = fa.de_material_prices(_c, [4], _snap)[4]
+    check("a collapse is recognised too", _j["suspect"], True)
+    check("and is replaced by the median", _j["price"], 2300)
+
+    # Too little history to judge against: take the reading as it comes
+    # rather than invent a verdict from three points.
+    _snap = _hist(5, [(2300, 200)] * 2 + [(9891, 20)])
+    _j = fa.de_material_prices(_c, [5], _snap)[5]
+    check("too few readings to judge", _j["suspect"], False)
+    check("so the reading stands", _j["price"], 9891)
+    check("and it says how little it had", _j["readings"], 3)
+
+    check("an item with no history at all is absent",
+          fa.de_material_prices(_c, [999], _snap), {})
+    check("nothing asked for is nothing judged",
+          fa.de_material_prices(_c, [], _snap), {})
+
+# The judged price flows into the expected value, and the row says which
+# material it had to set aside rather than swapping it silently.
+_ys, _nd = fa.disenchant_yields(_de, "UNCOMMON", "Armor", 58)
+_judged = {
+    16204: {"price": 2300, "latest": 9891, "suspect": True},
+    16203: {"price": 20000, "latest": 20000, "suspect": False},
+    14344: {"price": 100000, "latest": 100000, "suspect": False},
+}
+_gev = fa.disenchant_ev(_ys, _nd, _judged)
+check("the stood-in price is the one used",
+      _gev["yields"][0]["unit"], 2300)
+check("the row names what it set aside", _gev["set_aside"], ["Illusion Dust"])
+check("and keeps the reading it rejected",
+      _gev["yields"][0]["latest"], 9891)
+check("a material it trusted is not flagged",
+      "suspect" in _gev["yields"][1], False)
+check("nothing set aside reads empty",
+      fa.disenchant_ev(_ys, _nd, _by)["set_aside"], [])
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

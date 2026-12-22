@@ -1833,6 +1833,83 @@ def disenchant_yields(table, quality, item_class, ilvl, item_id=None,
     return out, need
 
 
+# How a material's latest lowest buyout is judged before an expected value
+# is built on it. Nothing here writes: the stored price stands as it was
+# recorded, and only what the Disenchanting view reads is affected.
+#
+# The house empties and refills an item's book from time to time. Caught
+# mid-refill, the cheap lots are simply not there yet, and the lowest buyout
+# reads several times its real level — Illusion Dust at 98s against a
+# standing 23s. Multiplied by the units a disenchant returns, that turns a
+# losing row into an apparent fortune, which is the dangerous direction.
+#
+# One signal is not enough to act on. A price far off its median is often a
+# real move, and a thin book is often a quiet hour. Both at once is the
+# refill: the cheap end gone and the price jumping because of it. Only then
+# is the reading set aside for the median of the window, and the row says so.
+DE_WINDOW = 24
+DE_PRICE_RATIO = 2.0
+DE_LOT_SHARE = 0.4
+DE_MIN_READINGS = 6
+
+
+def _median(xs):
+    xs = sorted(x for x in xs if x is not None)
+    if not xs:
+        return None
+    mid = len(xs) // 2
+    return xs[mid] if len(xs) % 2 else (xs[mid - 1] + xs[mid]) / 2
+
+
+def de_material_prices(conn, item_ids, snap, window=DE_WINDOW):
+    """A price per material worth building an expected value on.
+
+    For each one: its latest lowest buyout, the median of the window behind
+    it, and which of the two to use. Returns {item_id: {...}} carrying both
+    figures and why, so the view can show that it set a reading aside rather
+    than quietly swapping it.
+    """
+    out = {}
+    if not item_ids:
+        return out
+    marks = ",".join("?" * len(item_ids))
+    # snap is a sqlite3.Row, which has keys() but no get().
+    house = snap["house_id"] if "house_id" in snap.keys() else None
+    hist = {}
+    for r in conn.execute(
+            f"SELECT p.item_id, p.min_unit_price AS mn, p.listings AS lots, "
+            f"       s.taken_at "
+            f"FROM prices p JOIN snapshots s ON s.id = p.snapshot_id "
+            f"WHERE p.item_id IN ({marks}) AND s.taken_at <= ? "
+            + ("AND s.house_id = ? " if house else "") +
+            "ORDER BY s.taken_at DESC",
+            (*item_ids, snap["taken_at"], *((house,) if house else ()))):
+        rows = hist.setdefault(r["item_id"], [])
+        if len(rows) < window:
+            rows.append((r["mn"], r["lots"]))
+
+    for item_id in item_ids:
+        rows = hist.get(item_id) or []
+        if not rows:
+            continue
+        latest, lots = rows[0]
+        med = _median([m for m, _ in rows])
+        med_lots = _median([l for _, l in rows])
+        suspect = False
+        if (len(rows) >= DE_MIN_READINGS and latest is not None
+                and med and med_lots):
+            off = latest / med >= DE_PRICE_RATIO or latest / med <= 1 / DE_PRICE_RATIO
+            thin = lots is not None and lots < med_lots * DE_LOT_SHARE
+            suspect = bool(off and thin)
+        price = int(round(med)) if (suspect and med) else latest
+        out[item_id] = {"price": price, "latest": latest,
+                        "median": None if med is None else int(round(med)),
+                        "lots": lots,
+                        "median_lots": None if med_lots is None else int(med_lots),
+                        "readings": len(rows), "suspect": suspect}
+    return out
+
+
 def disenchant_ev(yields, need, by_id, cut=0.05):
     """What one disenchant is worth here, right now.
 
@@ -1847,22 +1924,33 @@ def disenchant_ev(yields, need, by_id, cut=0.05):
     """
     if not yields:
         return None
-    out, gross, missing = [], 0.0, []
+    out, gross, missing, set_aside = [], 0.0, [], []
     for i, y in enumerate(yields):
-        row = by_id.get(y["id"])
-        unit = row["min"] if row else None
+        entry = by_id.get(y["id"])
+        # Either a judged price from de_material_prices, or a plain row.
+        if entry is None:
+            unit, suspect, latest = None, False, None
+        elif "price" in entry:
+            unit, suspect = entry["price"], entry.get("suspect", False)
+            latest = entry.get("latest")
+        else:
+            unit, suspect, latest = entry.get("min"), False, None
         value = None if unit is None else y["p"] * y["qty"] * unit
         if unit is None:
             if i < need:
                 missing.append(y.get("name") or f"item {y['id']}")
         else:
             gross += value
+        if suspect:
+            set_aside.append(y.get("name") or f"item {y['id']}")
         out.append({"name": y.get("name") or f"item {y['id']}", "id": y["id"],
                     "p": y["p"], "qty": y["qty"], "unit": unit,
-                    "value": None if value is None else int(round(value))})
+                    "value": None if value is None else int(round(value)),
+                    **({"suspect": True, "latest": latest} if suspect else {})})
     return {"yields": out, "gross": int(round(gross)),
             "net": int(round(gross * (1 - cut))),
-            "unpriced": sorted(set(missing))}
+            "unpriced": sorted(set(missing)),
+            "set_aside": sorted(set(set_aside))}
 
 
 def disenchant_rows(table, rows, by_id, cut=0.05):
@@ -1898,7 +1986,8 @@ def disenchant_rows(table, rows, by_id, cut=0.05):
             "quality": r["quality"], "class": cls, "ilvl": r["ilvl"],
             "band": f"{band['lo']}-{min(band['hi'], 65)}" if band else None,
             "yields": ev["yields"], "gross": ev["gross"], "net": ev["net"],
-            "unpriced": ev["unpriced"], "ask": ask, "profit": profit,
+            "unpriced": ev["unpriced"], "set_aside": ev["set_aside"],
+            "ask": ask, "profit": profit,
             "margin": None if (profit is None or not ask) else
                       round(100 * profit / ask, 1),
             "listed": r.get("quantity"), "listings": r.get("listings"),
@@ -2764,10 +2853,27 @@ def export_site(conn, out_dir, history_days=120):
     # What the board is worth to an enchanter. Derived from prices already
     # here plus the shared table, so it costs no extra fetching.
     de_table = load_disenchant_table()
+    de_rows, de_prices = [], {}
+    if de_table:
+        # Judge each material's latest reading before anything is built on
+        # it. Read-only: what is stored stays exactly as it was recorded.
+        mats = sorted({y["id"] for q, c in (("UNCOMMON", "Armor"),
+                                            ("UNCOMMON", "Weapon"),
+                                            ("RARE", "Armor"), ("EPIC", "Armor"))
+                       for lv in range(de_table.get("min_ilvl", 5), 66)
+                       for y in (disenchant_yields(de_table, q, c, lv)[0] or ())})
+        judged = de_material_prices(conn, mats, snap)
+        de_prices = {str(k): v for k, v in judged.items() if v.get("suspect")}
+        priced = {k: (judged.get(k) or {"min": v["min"]})
+                  for k, v in by_id.items()}
+        priced.update({k: v for k, v in judged.items()})
+        de_rows = disenchant_rows(de_table, rows, priced)
     write(os.path.join(out_dir, "disenchant.json"), {
         "source": (de_table or {}).get("source"),
         "salvager": (de_table or {}).get("salvager"),
-        "rows": disenchant_rows(de_table, rows, by_id) if de_table else [],
+        "guard": {"window": DE_WINDOW, "ratio": DE_PRICE_RATIO,
+                  "lot_share": DE_LOT_SHARE, "set_aside": de_prices},
+        "rows": de_rows,
     })
     books = load_recipe_books()
     write(os.path.join(out_dir, "recipebook.json"),

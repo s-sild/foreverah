@@ -449,6 +449,11 @@ td.mats,td.craftcell{text-align:left;vertical-align:middle}
 .mat b{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .mat.miss{opacity:.5}
 .mat.miss b::after{content:" ?";color:var(--down)}
+/* A material whose latest low was set aside: the figure beside it is the
+   day's median, not this hour's reading. Marked rather than swapped
+   quietly, so a row that reads oddly can be traced to the reason. */
+.mat.held b::after{content:" \00b7";color:var(--gold)}
+.mat.held img,.mat.held .ibox{outline:1px dashed var(--gold);outline-offset:1px}
 .viadot{width:5px;height:5px;border-radius:50%;background:var(--gold);
   margin-left:3px;display:inline-block}
 .craftcell b{font-size:12px}
@@ -2958,10 +2963,12 @@ async function renderDisenchant(){
   const body = sortDe(rows).map(r => {
     const cls = r.profit === null ? "" : (r.profit > 0 ? "up" : "down");
     const yields = `<div class="matrow">` + r.yields.map(y =>
-      `<span class="mat${y.unit === null ? " miss" : ""}"`
+      `<span class="mat${y.unit === null ? " miss" : ""}${
+          y.suspect ? " held" : ""}"`
       + ` data-price="${y.id || ""}" data-qty="${y.qty}"`
-      + ` title="${Math.round(y.p * 1000) / 10}% chance of ${
-          fmtNum(y.qty)}">`
+      + ` title="${Math.round(y.p * 1000) / 10}% chance of ${fmtNum(y.qty)}${
+          y.suspect ? ` \u2014 its book was refilling, so the latest low is `
+            + `set aside for the day's median` : ""}">`
       + `${ico(y.id, 26)}<b>${Math.round(y.p * 100)}%</b></span>`).join("")
       + `</div>`;
     return `<tr class="click" data-de="${r.id}">
@@ -3008,6 +3015,14 @@ async function renderDisenchant(){
       means taking one lot rather than clearing several. A wide spread on a
       crowded row is a warning: selling what it returns into a thin market
       moves the price you were counting on.
+      A material whose book was caught refilling is marked with a dashed
+      ring: the house empties and refills an item from time to time, and
+      caught mid-refill its lowest buyout reads several times its real
+      level, which would turn a losing row into an apparent fortune. Where
+      the price is far off its ${(DE.guard || {}).window || 24}-reading
+      median <em>and</em> the book has collapsed with it, that reading is
+      set aside for the median. Only this view does that; nothing stored is
+      altered, so the price charts still show exactly what was recorded.
       ${(DE.salvager || {}).note ? esc(DE.salvager.note) + " " : ""}
       ${DE.source ? "Yields via " + esc(DE.source.via || "") + ", from "
         + esc(DE.source.from || "") + "." : ""}</div>
