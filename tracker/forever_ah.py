@@ -36,6 +36,7 @@ import http.client
 import io
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -1708,102 +1709,196 @@ def load_disenchant_table(path=DISENCHANT_FILE):
         return json.load(fh)
 
 
-# Only worn and wielded gear disenchants. Everything else is excluded by
-# the slot it declares rather than by guessing from its name: a recipe, a
-# bag and a stack of arrows all carry a quality and an item level, and the
-# rare and epic tables apply to any class, so without this gate a Pattern
-# priced at two silver reads as a fifty-seven gold Nexus Crystal. Shirts
-# and tabards equip but cannot be disenchanted.
-DE_CLASSES = ("Armor", "Weapon")
-DE_SKIP_SLOTS = frozenset({"NON_EQUIP", "AMMO", "BAG", "SHIRT", "TABARD"})
+def de_id_set(spec):
+    """The toolkit's comma list of ids and ranges, as a set."""
+    out = set()
+    for a, b in re.findall(r"(\d+)-?(\d*),", spec or ""):
+        lo = int(a)
+        for i in range(lo, (int(b) if b else lo) + 1):
+            out.add(i)
+    return out
 
 
-def disenchant_band(table, quality, item_class, ilvl, slot=None):
-    """The band an item falls in, or None if the table does not cover it.
-
-    A table either names a class — armour and weapons disenchant quite
-    differently at uncommon — or applies to both with "*", which is how
-    rares and epics work. The "*" is why the class and slot are checked
-    here first rather than left to the table to filter.
-    """
-    if table is None or ilvl is None or quality is None:
-        return None
-    if item_class not in DE_CLASSES:
-        return None
-    if slot is None or slot in DE_SKIP_SLOTS:
-        return None
-    for t in table.get("tables", []):
-        if t.get("quality") != quality:
-            continue
-        if t.get("class") not in ("*", item_class):
-            continue
-        for b in t.get("bands", []):
-            if b["lo"] <= ilvl <= b["hi"]:
-                return b
+def de_tier(bands, ilvl):
+    for b in bands:
+        if b["lo"] <= ilvl <= b["hi"]:
+            return b
     return None
 
 
-def disenchant_ev(band, by_name, cut=0.05):
-    """What one disenchant is worth, at this house, right now.
+def can_disenchant(table, quality, item_class, subclass, ilvl, slot, item_id,
+                   blocked=None):
+    """Whether the game disenchants such an item at all.
 
-    Expected value, not a promise: a single green returns one of the
-    outcomes below, and only the average over many converges on this.
+    Follows the client's own rule rather than guessing from the name: green
+    to purple armour and weapons of an item level there is a band for, never
+    a fishing pole, a cosmetic, a shirt or a tabard, and never one of the
+    two and a half thousand items the client simply refuses.
 
-    Materials are valued at the lowest buyout rather than at market,
-    because selling them means undercutting whoever is currently cheapest,
-    and net of the auction cut, because that is what actually arrives. The
-    quantity is the midpoint of the range the band gives.
-
-    An unpriced material contributes nothing and is named instead, so a
-    row built on a thin market says so rather than quietly reading low.
+    The refusals are not a detail. Wands sit in that list, and so do relics,
+    and both carry a quality and an item level that would otherwise read as
+    a perfectly good disenchant.
     """
-    if not band:
+    if not table or ilvl is None or quality is None:
+        return False
+    if item_class not in ("Armor", "Weapon"):
+        return False
+    if quality not in ("UNCOMMON", "RARE", "EPIC"):
+        return False
+    floor = (table["epic"][0]["lo"] if quality == "EPIC"
+             else table.get("min_ilvl", 5))
+    if ilvl < floor:
+        return False
+    if subclass in (table.get("exclude_subclass", {}).get(item_class) or ()):
+        return False
+    if slot is None or slot in (table.get("exclude_slot") or ()):
+        return False
+    if item_id is not None and blocked is not None and item_id in blocked:
+        return False
+    return True
+
+
+def _green_yields(band, item_class):
+    """Dust, essence and maybe a shard, as the class takes them.
+
+    Armour is mostly dust and a weapon of the same level mostly essence,
+    and in two bands they are not even the same essence.
+    """
+    sh = band["weapon_shares"] if item_class == "Weapon" else band["armor_shares"]
+    ess = band["essence"]
+    if item_class == "Weapon" and band.get("weapon_essence"):
+        we = band["weapon_essence"]
+        ess = {"id": we["id"], "name": we.get("name"),
+               "min": ess["min"], "max": ess["max"]}
+    out = [
+        {"id": band["dust"]["id"], "name": band["dust"].get("name"),
+         "p": sh[0], "qty": (band["dust"]["min"] + band["dust"]["max"]) / 2},
+        {"id": ess["id"], "name": ess.get("name"),
+         "p": sh[1], "qty": (ess["min"] + ess["max"]) / 2},
+    ]
+    need = 2
+    if band.get("shard") and sh[2] > 0:
+        out.append({"id": band["shard"]["id"], "name": band["shard"].get("name"),
+                    "p": sh[2], "qty": 1})
+    return out, need
+
+
+def disenchant_yields(table, quality, item_class, ilvl, item_id=None,
+                      nature=None):
+    """What one disenchant gives on average, or None if it gives nothing.
+
+    Each entry is the chance of that outcome and the units it brings when
+    it comes up. `need` is how many of them must have a price before the
+    total means anything: a green's shard is rare enough that an unpriced
+    one can be counted as nothing, but an unpriced dust cannot.
+    """
+    if not table:
+        return None, 0
+    if quality == "UNCOMMON":
+        band = de_tier(table["green"], ilvl)
+        if not band:
+            return None, 0
+        out, need = _green_yields(band, item_class)
+    elif quality == "RARE":
+        band = de_tier(table["blue"], ilvl)
+        if not band:
+            return None, 0
+        if band.get("like_green"):
+            green = de_tier(table["green"], ilvl)
+            if not green:
+                return None, 0
+            out, need = _green_yields(green, item_class)
+        else:
+            out = [{"id": band["shard"]["id"], "name": band["shard"].get("name"),
+                    "p": 1.0, "qty": 1}]
+            need = 1
+    else:
+        band = de_tier(table["epic"], ilvl)
+        if not band:
+            return None, 0
+        chance = band.get("chance", 1.0)
+        out = [{"id": band["main"]["id"], "name": band["main"].get("name"),
+                "p": chance,
+                "qty": (band["main"]["min"] + band["main"]["max"]) / 2}]
+        need = 1
+        if band.get("alt"):
+            a = band["alt"]
+            out.append({"id": a["id"], "name": a.get("name"),
+                        "p": round(1 - chance, 6),
+                        "qty": (a["min"] + a["max"]) / 2})
+    nat = table.get("nature") or {}
+    if item_id is not None and nature and item_id in nature:
+        out.append({"id": nat.get("id"), "name": nat.get("name"),
+                    "p": nat.get("chance", 1.0), "qty": 1})
+    return out, need
+
+
+def disenchant_ev(yields, need, by_id, cut=0.05):
+    """What one disenchant is worth here, right now.
+
+    Expected value, not a promise: a single green returns one of these
+    outcomes and only an average over many lands on this figure.
+
+    Materials are valued at the lowest buyout, because selling them means
+    undercutting whoever is cheapest, and net of the auction cut, because
+    that is what arrives. An unpriced material past `need` counts as
+    nothing; an unpriced one inside it makes the whole row unpriceable,
+    which is said rather than quietly read low.
+    """
+    if not yields:
         return None
     out, gross, missing = [], 0.0, []
-    for y in band["yields"]:
-        row = by_name.get(y["item"].lower())
+    for i, y in enumerate(yields):
+        row = by_id.get(y["id"])
         unit = row["min"] if row else None
-        qty = (y["min"] + y["max"]) / 2
-        value = None if unit is None else y["p"] * qty * unit
+        value = None if unit is None else y["p"] * y["qty"] * unit
         if unit is None:
-            missing.append(y["item"])
+            if i < need:
+                missing.append(y.get("name") or f"item {y['id']}")
         else:
             gross += value
-        out.append({"name": y["item"], "p": y["p"], "qty": qty,
-                    "unit": unit,
-                    "value": None if value is None else int(round(value)),
-                    "id": row["item_id"] if row else None})
-    return {"band": f"{band['lo']}-{band['hi']}", "yields": out,
-            "gross": int(round(gross)),
+        out.append({"name": y.get("name") or f"item {y['id']}", "id": y["id"],
+                    "p": y["p"], "qty": y["qty"], "unit": unit,
+                    "value": None if value is None else int(round(value))})
+    return {"yields": out, "gross": int(round(gross)),
             "net": int(round(gross * (1 - cut))),
             "unpriced": sorted(set(missing))}
 
 
-def disenchant_rows(table, rows, by_name, cut=0.05):
-    """Every listed item worth disenchanting, dearest spread first.
+def disenchant_rows(table, rows, by_id, cut=0.05):
+    """Every listed item worth disenchanting, widest spread first.
 
-    One row per item currently on the board that the table covers. The
-    cost is the lowest buyout, because buying a green means taking the
+    The cost is the lowest buyout, because buying a green means taking the
     cheapest lot rather than clearing several, which is what makes this
     different from buying reagents in bulk.
     """
+    if not table:
+        return []
+    blocked = de_id_set(table.get("blocked"))
+    nature = de_id_set((table.get("nature") or {}).get("ids"))
     out = []
     for r in rows:
-        kind = (r.get("kind") or "").split(" \u00b7 ")[0]
-        band = disenchant_band(table, r.get("quality"), kind, r.get("ilvl"),
-                               r.get("slot"))
-        if not band:
+        kind = (r.get("kind") or "").split(" \u00b7 ")
+        cls, sub = kind[0], (kind[1] if len(kind) > 1 else None)
+        if not can_disenchant(table, r.get("quality"), cls, sub, r.get("ilvl"),
+                              r.get("slot"), r["item_id"], blocked):
             continue
-        ev = disenchant_ev(band, by_name, cut)
+        ys, need = disenchant_yields(table, r["quality"], cls, r["ilvl"],
+                                     r["item_id"], nature)
+        ev = disenchant_ev(ys, need, by_id, cut)
+        if ev is None:
+            continue
         ask = r.get("min")
         profit = None if (ask is None or ev["unpriced"]) else ev["net"] - ask
+        band = de_tier(table["green" if r["quality"] == "UNCOMMON"
+                             else "blue" if r["quality"] == "RARE"
+                             else "epic"], r["ilvl"])
         out.append({
             "id": r["item_id"], "name": r["name"], "icon": r.get("icon"),
-            "quality": r.get("quality"), "class": kind, "ilvl": r.get("ilvl"),
-            "band": ev["band"], "yields": ev["yields"],
-            "gross": ev["gross"], "net": ev["net"],
-            "unpriced": ev["unpriced"],
-            "ask": ask, "profit": profit,
+            "quality": r["quality"], "class": cls, "ilvl": r["ilvl"],
+            "band": f"{band['lo']}-{min(band['hi'], 65)}" if band else None,
+            "yields": ev["yields"], "gross": ev["gross"], "net": ev["net"],
+            "unpriced": ev["unpriced"], "ask": ask, "profit": profit,
             "margin": None if (profit is None or not ask) else
                       round(100 * profit / ask, 1),
             "listed": r.get("quantity"), "listings": r.get("listings"),
@@ -2659,6 +2754,9 @@ def export_site(conn, out_dir, history_days=120):
         key = r["name"].lower()
         if key not in by_name or r["quantity"] > by_name[key]["quantity"]:
             by_name[key] = r
+    # Disenchant yields name their materials by id, which is steadier than
+    # a name: the table comes from the client, not from this board.
+    by_id = {r["item_id"]: r for r in rows}
     professions = [price_profession(p, by_name, static)
                    for p in load_professions()]
     write(os.path.join(out_dir, "professions.json"), professions)
@@ -2667,9 +2765,9 @@ def export_site(conn, out_dir, history_days=120):
     # here plus the shared table, so it costs no extra fetching.
     de_table = load_disenchant_table()
     write(os.path.join(out_dir, "disenchant.json"), {
-        "verified": bool(de_table and de_table.get("verified_against_forever")),
         "source": (de_table or {}).get("source"),
-        "rows": disenchant_rows(de_table, rows, by_name) if de_table else [],
+        "salvager": (de_table or {}).get("salvager"),
+        "rows": disenchant_rows(de_table, rows, by_id) if de_table else [],
     })
     books = load_recipe_books()
     write(os.path.join(out_dir, "recipebook.json"),

@@ -2982,10 +2982,13 @@ async function renderDisenchant(){
   const wins = rows.filter(r => r.profit !== null && r.profit > 0).length;
   box.innerHTML = `<div class="panel">
     <h2>Disenchanting</h2>
-    ${DE.verified ? "" : `<div class="warn">These yields are not yet checked
-      against this server. The table is the one the wikis publish for item
-      levels up to 65; a retuned probability or quantity would move every
-      figure below. Disenchant a few and see.</div>`}
+    <div class="warn">Bands and quantities are this client's own
+      (<code>ItemDisenchantLoot</code>). The chances beside them were counted
+      over ${fmtNum((DE.source || {}).shares_counted_over)} greens, so they
+      carry a few points of sampling error, and the split on epics between a
+      crystal and shards was inferred from observed counts rather than read
+      out of the client &mdash; that one decides whether breaking a crafted
+      epic pays, so treat a thin margin there as a coin toss.</div>
     <table class="rectab"><thead><tr>
       ${deHead("name", "Item")}${deHead("ilvl", "Item lvl", "num")}
       <th>Returns</th>
@@ -3005,7 +3008,9 @@ async function renderDisenchant(){
       means taking one lot rather than clearing several. A wide spread on a
       crowded row is a warning: selling what it returns into a thin market
       moves the price you were counting on.
-      ${DE.source ? "Yields from " + esc(DE.source) + "." : ""}</div>
+      ${(DE.salvager || {}).note ? esc(DE.salvager.note) + " " : ""}
+      ${DE.source ? "Yields via " + esc(DE.source.via || "") + ", from "
+        + esc(DE.source.from || "") + "." : ""}</div>
   </div>`;
 
   box.querySelectorAll("tr[data-de]").forEach(tr => {

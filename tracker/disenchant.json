@@ -1,165 +1,559 @@
 {
   "_": [
-    "What an item disenchants into. Not per-item data: the game reads one",
-    "shared table keyed on quality, whether the thing is armour or a weapon,",
-    "and item level. So the whole board is covered by the bands below plus",
-    "the ilvl and quality Blizzard publishes on every item.",
+    "What an item disenchants into on this server. Built by",
+    "tools/build_disenchant.py out of the toolkit's shared Skin.lua,",
+    "never edited by hand.",
     "",
-    "Keyed on ITEM level, not required level. The two differ by about five",
-    "for most gear — a green chest at ilvl 65 requires level 60 — which is a",
-    "whole band, so this distinction decides every number downstream.",
+    "Three kinds of number, and they are not equally solid:",
+    "  bands, quantities and material ids come from the client's own",
+    "    ItemDisenchantLoot, so they are as good as the game;",
+    "  the shares were counted over 3,954 greens in Forever, so they",
+    "    carry a sampling error of a few points per band;",
+    "  the split on epics was inferred from Wowhead's Forever counts,",
+    "    and is the softest number here. It decides whether a crafted",
+    "    epic is worth breaking, so it is the one to re-derive first",
+    "    if a row ever looks wrong.",
     "",
-    "Taken from the Warcraft Wiki disenchanting tables, which cover every",
-    "expansion; only the bands up to ilvl 65 are kept here, those being the",
-    "ones that exist in this game. NOT YET VERIFIED AGAINST FOREVER: the",
-    "server has been retuned before, and a changed probability or quantity",
-    "here moves every expected value on the Disenchanting view. Check a few",
-    "rows against the game before trusting the numbers.",
+    "Keyed on ITEM level. Guides key on required level instead, which",
+    "runs about five lower, because the game mostly hides item level",
+    "outside the auction house. Same table, shifted.",
     "",
-    "Probabilities in a band sum to 1. Quantities are inclusive ranges, so",
-    "the expected count is the midpoint. Shards and crystals come one at a",
-    "time except from epics."
+    "Quantities are the midpoint of the range. That is right rather",
+    "than lazy: Wowhead's stack percentages are shares of all",
+    "disenchants, not of the ones that gave that material, and",
+    "dividing them through lands on the midpoint."
   ],
   "keyed_on": "item_level",
-  "verified_against_forever": false,
-  "source": "Warcraft Wiki, Disenchanting tables",
-  "tables": [
+  "min_ilvl": 5,
+  "source": {
+    "via": "gulliby-development/gulli-toolkit, Gulli-Fishing/Skin.lua",
+    "from": "DustFlip (koenma-studio/DustFlip), MIT",
+    "client_table": "ItemDisenchantLoot",
+    "shares_counted_over": 3954
+  },
+  "salvager": {
+    "bonus": 0.5,
+    "note": "The Arcane Salvager's buff adds at most one unit of dust or essence, half a unit on average. Shards are unaffected. Off by default: it is a buff, not the base rate."
+  },
+  "nature": {
+    "id": 274030,
+    "name": "Malleable Essence of Nature",
+    "chance": 0.95,
+    "ids": "278202-278222,278226-278227,278229,278236-278240,278247-278248,278250-278251,278253-278260,278263-278264,278266-278275,278277-278278,278280,278294-278307,278309-278315,278317-278322,278389-278390,278394,278405,278407,278409-278410,278412-278414,278416-278422,278424-278427,278429,278443,278445,278447,278449-278450,278453-278454,278456-278457,278464,278473-278475,278480-278481,278496-278497,278501,278503,278505,278508-278511,278513-278514,278519-278520,278524,278526,278537-278539,278541-278542,278544,278546-278547,278555,278607,278611,278614-278616,278656-278664,278666-278669,278914,278918-278921,278927-278936,278938-278939,278942,278947,278958-278963,278991-278992,279482,279484-279489,279493-279497,279511-279519,280207,291869,",
+    "note": "Hyjal Summit and Barrow Deeps epics give this too."
+  },
+  "blocked": "4614,5387,11287-11290,12185,12584,13209,15200,16315,16335-16337,16341-16342,16345,16367,16369-16370,16391-16407,16409-16580,17562-17625,17690-17691,17900-17909,18348,18427-18430,18432,18434-18438,18440-18445,18447-18449,18452-18457,18461,18713,18715,18747,18825-18828,18830-18831,18833-18838,18840,18843-18860,18862-18869,18871,18873-18874,18876-18877,19083-19104,19308-19312,19315,19321,19323-19325,19510-19621,19812,19822-19836,19838-19849,19972,20033-20034,20041-20061,20068-20073,20088-20129,20145,20150-20212,20214,20220,20241,20283,20406-20408,20425-20431,20434,20437-20444,20487-20488,21115-21120,21189-21190,21196-21210,21326,21392-21418,21563,21565-21568,22651,22672-22673,22676,22740-22745,22747-22750,22752-22753,22843,22852,22855-22860,22862-22865,22867-22870,22872-22887,23206-23207,23243-23244,23251-23264,23272-23319,23451-23456,23464-23469,23558,23570,44803,49715,205420,206381-206382,206386-206388,206954,208196,208414,208484,208689,208849,208851,209420,209611-209626,210195,210534,210696,211472,211500,211856-211857,212580-212590,213087-213088,215371,216495-216513,216516-216522,216607,216615,216620-216623,216698-216707,216884,216938-216939,216941,217287,219022-219024,219135-219137,219223,219326,219343,219345,220173,220536,220621,220649,220794-220801,220803-220804,220806-220909,220915,221193,221344,221369,221374,221376-221417,221419-221427,221429-221432,221434-221443,221446-221448,221450-221460,221462-221469,223073-223078,223164,223167,223169,223172,223186,223192-223197,224004-224006,224281-224282,225838,225893,227042-227207,227444,227915,227923,228172,228184,228332,228334,228410,228432,228498,228679,230002,231316-231343,231346-231353,231530-231541,231543-231549,231551-231555,231557-231558,231560-231624,231626-231628,231630-231635,231639-231641,231643,231645-231706,233417-233443,233627-233628,233724-233728,233741-233790,234016-234035,234198-234202,234436-234440,234463,234542-234543,234545-234571,234574,234576,234578-234590,234614,234761,234819,234964-234968,235005-235013,235044,235473-235474,235476-235481,236351-236352,237278-237283,237285-237289,237814-237815,237817-237826,242314-242317,249144,249232,249234,249237,249385,266151-266152,268484,268873,270084,271720,271903-271906,271908-271911,271913-271920,271940-271941,271945-271946,271955,272059-272062,272064-272075,272095-272098,272105,272451-272459,272461-272465,272467-272481,272483-272490,272492,272494-272545,272548-272582,272589,272591-272604,272606,272608-272609,272611,272614,272617,272619,272625-272627,272630,272634,272636-272637,272640-272643,272647-272650,272656-272657,272663,272669-272671,272677-272678,272680-272686,272693,272698-272713,272715-272797,272800-272825,272828,272830,272834-272835,272838-272859,273324-273325,273327-273334,273336-273353,273355-273375,273377-273436,273443-273445,273447-273450,274021-274024,274027,274176-274190,274192-274215,274217-274241,274244-274259,274417-274420,274444-274445,274740-274761,274968-274969,275229,275238-275244,275437,275968-275977,275979-275984,276199-276204,276274,278157-278158,278468-278469,281685-281725,281727-281733,285352-285353,287620-287628,287648,289303,",
+  "exclude_subclass": {
+    "Weapon": [
+      "Fishing Pole"
+    ],
+    "Armor": [
+      "Cosmetic"
+    ]
+  },
+  "exclude_slot": [
+    "NON_EQUIP",
+    "SHIRT",
+    "TABARD",
+    "BAG",
+    "AMMO"
+  ],
+  "green": [
     {
-      "quality": "UNCOMMON",
-      "class": "Armor",
-      "bands": [
-        {"lo": 5, "hi": 15, "yields": [
-          {"item": "Strange Dust", "p": 0.80, "min": 1, "max": 2},
-          {"item": "Lesser Magic Essence", "p": 0.20, "min": 1, "max": 2}]},
-        {"lo": 16, "hi": 20, "yields": [
-          {"item": "Strange Dust", "p": 0.75, "min": 2, "max": 3},
-          {"item": "Greater Magic Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Small Glimmering Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 21, "hi": 25, "yields": [
-          {"item": "Strange Dust", "p": 0.75, "min": 4, "max": 6},
-          {"item": "Lesser Astral Essence", "p": 0.15, "min": 1, "max": 2},
-          {"item": "Small Glimmering Shard", "p": 0.10, "min": 1, "max": 1}]},
-        {"lo": 26, "hi": 30, "yields": [
-          {"item": "Soul Dust", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Greater Astral Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Large Glimmering Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 31, "hi": 35, "yields": [
-          {"item": "Soul Dust", "p": 0.75, "min": 2, "max": 5},
-          {"item": "Lesser Mystic Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Small Glowing Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 36, "hi": 40, "yields": [
-          {"item": "Vision Dust", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Greater Mystic Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Large Glowing Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 41, "hi": 45, "yields": [
-          {"item": "Vision Dust", "p": 0.75, "min": 2, "max": 5},
-          {"item": "Lesser Nether Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Small Radiant Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 46, "hi": 50, "yields": [
-          {"item": "Dream Dust", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Greater Nether Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Large Radiant Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 51, "hi": 55, "yields": [
-          {"item": "Dream Dust", "p": 0.75, "min": 2, "max": 5},
-          {"item": "Lesser Eternal Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Small Brilliant Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 56, "hi": 60, "yields": [
-          {"item": "Illusion Dust", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Greater Eternal Essence", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Large Brilliant Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 61, "hi": 65, "yields": [
-          {"item": "Illusion Dust", "p": 0.75, "min": 2, "max": 5},
-          {"item": "Greater Eternal Essence", "p": 0.20, "min": 2, "max": 3},
-          {"item": "Large Brilliant Shard", "p": 0.05, "min": 1, "max": 1}]}
-      ]
+      "lo": 5,
+      "hi": 15,
+      "dust": {
+        "id": 10940,
+        "min": 1,
+        "max": 2,
+        "name": "Strange Dust"
+      },
+      "essence": {
+        "id": 10938,
+        "min": 1,
+        "max": 2,
+        "name": "Lesser Magic Essence"
+      },
+      "shard": null,
+      "armor_shares": [
+        0.8,
+        0.2,
+        0.0
+      ],
+      "weapon_shares": [
+        0.2,
+        0.8,
+        0.0
+      ],
+      "weapon_essence": null
     },
     {
-      "quality": "UNCOMMON",
-      "class": "Weapon",
-      "bands": [
-        {"lo": 6, "hi": 15, "yields": [
-          {"item": "Strange Dust", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Lesser Magic Essence", "p": 0.80, "min": 1, "max": 2}]},
-        {"lo": 16, "hi": 20, "yields": [
-          {"item": "Strange Dust", "p": 0.20, "min": 2, "max": 3},
-          {"item": "Greater Magic Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Small Glimmering Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 21, "hi": 25, "yields": [
-          {"item": "Strange Dust", "p": 0.15, "min": 4, "max": 6},
-          {"item": "Lesser Astral Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Small Glimmering Shard", "p": 0.10, "min": 1, "max": 1}]},
-        {"lo": 26, "hi": 30, "yields": [
-          {"item": "Soul Dust", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Greater Astral Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Large Glimmering Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 31, "hi": 35, "yields": [
-          {"item": "Soul Dust", "p": 0.20, "min": 2, "max": 5},
-          {"item": "Lesser Mystic Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Small Glowing Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 36, "hi": 40, "yields": [
-          {"item": "Vision Dust", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Greater Mystic Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Large Glowing Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 41, "hi": 45, "yields": [
-          {"item": "Vision Dust", "p": 0.20, "min": 2, "max": 5},
-          {"item": "Lesser Nether Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Small Radiant Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 46, "hi": 50, "yields": [
-          {"item": "Dream Dust", "p": 0.20, "min": 1, "max": 2},
-          {"item": "Greater Nether Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Large Radiant Shard", "p": 0.05, "min": 1, "max": 1}]},
-        {"lo": 51, "hi": 55, "yields": [
-          {"item": "Dream Dust", "p": 0.22, "min": 2, "max": 5},
-          {"item": "Lesser Eternal Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Small Brilliant Shard", "p": 0.03, "min": 1, "max": 1}]},
-        {"lo": 56, "hi": 60, "yields": [
-          {"item": "Illusion Dust", "p": 0.22, "min": 1, "max": 2},
-          {"item": "Greater Eternal Essence", "p": 0.75, "min": 1, "max": 2},
-          {"item": "Large Brilliant Shard", "p": 0.03, "min": 1, "max": 1}]},
-        {"lo": 61, "hi": 65, "yields": [
-          {"item": "Illusion Dust", "p": 0.22, "min": 2, "max": 5},
-          {"item": "Greater Eternal Essence", "p": 0.75, "min": 2, "max": 3},
-          {"item": "Large Brilliant Shard", "p": 0.03, "min": 1, "max": 1}]}
-      ]
+      "lo": 16,
+      "hi": 20,
+      "dust": {
+        "id": 10940,
+        "min": 2,
+        "max": 3,
+        "name": "Strange Dust"
+      },
+      "essence": {
+        "id": 10939,
+        "min": 1,
+        "max": 2,
+        "name": "Greater Magic Essence"
+      },
+      "shard": {
+        "id": 10978,
+        "name": "Small Glimmering Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.2,
+        0.75,
+        0.05
+      ],
+      "weapon_essence": null
     },
     {
-      "quality": "RARE",
-      "class": "*",
-      "bands": [
-        {"lo": 1, "hi": 25, "yields": [
-          {"item": "Small Glimmering Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 26, "hi": 30, "yields": [
-          {"item": "Large Glimmering Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 31, "hi": 35, "yields": [
-          {"item": "Small Glowing Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 36, "hi": 40, "yields": [
-          {"item": "Large Glowing Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 41, "hi": 45, "yields": [
-          {"item": "Small Radiant Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 46, "hi": 50, "yields": [
-          {"item": "Large Radiant Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 51, "hi": 55, "yields": [
-          {"item": "Small Brilliant Shard", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 56, "hi": 65, "yields": [
-          {"item": "Large Brilliant Shard", "p": 0.995, "min": 1, "max": 1},
-          {"item": "Nexus Crystal", "p": 0.005, "min": 1, "max": 1}]}
-      ]
+      "lo": 21,
+      "hi": 25,
+      "dust": {
+        "id": 10940,
+        "min": 4,
+        "max": 6,
+        "name": "Strange Dust"
+      },
+      "essence": {
+        "id": 10998,
+        "min": 1,
+        "max": 2,
+        "name": "Lesser Astral Essence"
+      },
+      "shard": {
+        "id": 10978,
+        "name": "Small Glimmering Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.15,
+        0.1
+      ],
+      "weapon_shares": [
+        0.15,
+        0.75,
+        0.1
+      ],
+      "weapon_essence": {
+        "id": 10939,
+        "name": "Greater Magic Essence"
+      }
     },
     {
-      "quality": "EPIC",
-      "class": "*",
-      "bands": [
-        {"lo": 40, "hi": 45, "yields": [
-          {"item": "Small Radiant Shard", "p": 1.0, "min": 2, "max": 4}]},
-        {"lo": 46, "hi": 50, "yields": [
-          {"item": "Large Radiant Shard", "p": 1.0, "min": 2, "max": 4}]},
-        {"lo": 51, "hi": 55, "yields": [
-          {"item": "Small Brilliant Shard", "p": 1.0, "min": 2, "max": 4}]},
-        {"lo": 56, "hi": 60, "yields": [
-          {"item": "Nexus Crystal", "p": 1.0, "min": 1, "max": 1}]},
-        {"lo": 61, "hi": 65, "yields": [
-          {"item": "Nexus Crystal", "p": 1.0, "min": 1, "max": 2}]}
-      ]
+      "lo": 26,
+      "hi": 30,
+      "dust": {
+        "id": 11083,
+        "min": 1,
+        "max": 2,
+        "name": "Soul Dust"
+      },
+      "essence": {
+        "id": 11082,
+        "min": 1,
+        "max": 2,
+        "name": "Greater Astral Essence"
+      },
+      "shard": {
+        "id": 11084,
+        "name": "Large Glimmering Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.2,
+        0.75,
+        0.05
+      ],
+      "weapon_essence": {
+        "id": 10939,
+        "name": "Greater Magic Essence"
+      }
+    },
+    {
+      "lo": 31,
+      "hi": 35,
+      "dust": {
+        "id": 11083,
+        "min": 2,
+        "max": 5,
+        "name": "Soul Dust"
+      },
+      "essence": {
+        "id": 11134,
+        "min": 1,
+        "max": 2,
+        "name": "Lesser Mystic Essence"
+      },
+      "shard": {
+        "id": 11138,
+        "name": "Small Glowing Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.2,
+        0.75,
+        0.05
+      ],
+      "weapon_essence": null
+    },
+    {
+      "lo": 36,
+      "hi": 40,
+      "dust": {
+        "id": 11137,
+        "min": 1,
+        "max": 2,
+        "name": "Vision Dust"
+      },
+      "essence": {
+        "id": 11135,
+        "min": 1,
+        "max": 2,
+        "name": "Greater Mystic Essence"
+      },
+      "shard": {
+        "id": 11139,
+        "name": "Large Glowing Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.2,
+        0.75,
+        0.05
+      ],
+      "weapon_essence": null
+    },
+    {
+      "lo": 41,
+      "hi": 45,
+      "dust": {
+        "id": 11137,
+        "min": 2,
+        "max": 5,
+        "name": "Vision Dust"
+      },
+      "essence": {
+        "id": 11174,
+        "min": 1,
+        "max": 2,
+        "name": "Lesser Nether Essence"
+      },
+      "shard": {
+        "id": 11177,
+        "name": "Small Radiant Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.2,
+        0.75,
+        0.05
+      ],
+      "weapon_essence": null
+    },
+    {
+      "lo": 46,
+      "hi": 50,
+      "dust": {
+        "id": 11176,
+        "min": 1,
+        "max": 2,
+        "name": "Dream Dust"
+      },
+      "essence": {
+        "id": 11175,
+        "min": 1,
+        "max": 2,
+        "name": "Greater Nether Essence"
+      },
+      "shard": {
+        "id": 11178,
+        "name": "Large Radiant Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.2,
+        0.75,
+        0.05
+      ],
+      "weapon_essence": null
+    },
+    {
+      "lo": 51,
+      "hi": 55,
+      "dust": {
+        "id": 11176,
+        "min": 2,
+        "max": 5,
+        "name": "Dream Dust"
+      },
+      "essence": {
+        "id": 16202,
+        "min": 1,
+        "max": 2,
+        "name": "Lesser Eternal Essence"
+      },
+      "shard": {
+        "id": 14343,
+        "name": "Small Brilliant Shard"
+      },
+      "armor_shares": [
+        0.75,
+        0.2,
+        0.05
+      ],
+      "weapon_shares": [
+        0.22,
+        0.75,
+        0.03
+      ],
+      "weapon_essence": null
+    },
+    {
+      "lo": 56,
+      "hi": 60,
+      "dust": {
+        "id": 16204,
+        "min": 1,
+        "max": 2,
+        "name": "Illusion Dust"
+      },
+      "essence": {
+        "id": 16203,
+        "min": 1,
+        "max": 2,
+        "name": "Greater Eternal Essence"
+      },
+      "shard": {
+        "id": 14344,
+        "name": "Large Brilliant Shard"
+      },
+      "armor_shares": [
+        0.775,
+        0.2,
+        0.025
+      ],
+      "weapon_shares": [
+        0.225,
+        0.75,
+        0.025
+      ],
+      "weapon_essence": null
+    },
+    {
+      "lo": 61,
+      "hi": 999,
+      "dust": {
+        "id": 16204,
+        "min": 2,
+        "max": 5,
+        "name": "Illusion Dust"
+      },
+      "essence": {
+        "id": 16203,
+        "min": 2,
+        "max": 3,
+        "name": "Greater Eternal Essence"
+      },
+      "shard": {
+        "id": 14344,
+        "name": "Large Brilliant Shard"
+      },
+      "armor_shares": [
+        0.775,
+        0.2,
+        0.025
+      ],
+      "weapon_shares": [
+        0.225,
+        0.75,
+        0.025
+      ],
+      "weapon_essence": null
+    }
+  ],
+  "blue": [
+    {
+      "lo": 5,
+      "hi": 20,
+      "like_green": true,
+      "shard": null
+    },
+    {
+      "lo": 21,
+      "hi": 25,
+      "like_green": false,
+      "shard": {
+        "id": 10978,
+        "name": "Small Glimmering Shard"
+      }
+    },
+    {
+      "lo": 26,
+      "hi": 30,
+      "like_green": false,
+      "shard": {
+        "id": 11084,
+        "name": "Large Glimmering Shard"
+      }
+    },
+    {
+      "lo": 31,
+      "hi": 35,
+      "like_green": false,
+      "shard": {
+        "id": 11138,
+        "name": "Small Glowing Shard"
+      }
+    },
+    {
+      "lo": 36,
+      "hi": 40,
+      "like_green": false,
+      "shard": {
+        "id": 11139,
+        "name": "Large Glowing Shard"
+      }
+    },
+    {
+      "lo": 41,
+      "hi": 45,
+      "like_green": false,
+      "shard": {
+        "id": 11177,
+        "name": "Small Radiant Shard"
+      }
+    },
+    {
+      "lo": 46,
+      "hi": 50,
+      "like_green": false,
+      "shard": {
+        "id": 11178,
+        "name": "Large Radiant Shard"
+      }
+    },
+    {
+      "lo": 51,
+      "hi": 55,
+      "like_green": false,
+      "shard": {
+        "id": 14343,
+        "name": "Small Brilliant Shard"
+      }
+    },
+    {
+      "lo": 56,
+      "hi": 999,
+      "like_green": false,
+      "shard": {
+        "id": 14344,
+        "name": "Large Brilliant Shard"
+      }
+    }
+  ],
+  "epic": [
+    {
+      "lo": 40,
+      "hi": 45,
+      "main": {
+        "id": 11177,
+        "min": 2,
+        "max": 4,
+        "name": "Small Radiant Shard"
+      },
+      "chance": 1.0,
+      "alt": null
+    },
+    {
+      "lo": 46,
+      "hi": 50,
+      "main": {
+        "id": 11178,
+        "min": 2,
+        "max": 4,
+        "name": "Large Radiant Shard"
+      },
+      "chance": 1.0,
+      "alt": null
+    },
+    {
+      "lo": 51,
+      "hi": 55,
+      "main": {
+        "id": 14343,
+        "min": 2,
+        "max": 4,
+        "name": "Small Brilliant Shard"
+      },
+      "chance": 1.0,
+      "alt": null
+    },
+    {
+      "lo": 56,
+      "hi": 60,
+      "main": {
+        "id": 20725,
+        "min": 1,
+        "max": 1,
+        "name": "Nexus Crystal"
+      },
+      "chance": 0.8,
+      "alt": {
+        "id": 14344,
+        "min": 2,
+        "max": 4,
+        "name": "Large Brilliant Shard"
+      }
+    },
+    {
+      "lo": 61,
+      "hi": 999,
+      "main": {
+        "id": 20725,
+        "min": 1,
+        "max": 2,
+        "name": "Nexus Crystal"
+      },
+      "chance": 0.75,
+      "alt": {
+        "id": 14344,
+        "min": 2,
+        "max": 4,
+        "name": "Large Brilliant Shard"
+      }
     }
   ]
 }
