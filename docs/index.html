@@ -2859,6 +2859,8 @@ let PROFS = null;
 // rarely again.
 let PROF_NAME = null;
 let PROF_SUB = "recipes";
+let DE = null;
+let deSort = {k: "profit", dir: -1};
 
 async function renderProfessions(){
   const box = $("#v-prof");
@@ -2893,7 +2895,8 @@ async function renderProfessions(){
       <select id="profpick">${names.map(n =>
         `<option${n === PROF_NAME ? " selected" : ""}>${esc(n)}</option>`
       ).join("")}</select>
-      <nav class="subtabs">${sub("recipes", "Recipes")}${sub("route", "Route")}</nav>
+      <nav class="subtabs">${sub("recipes", "Recipes")}${sub("route", "Route")
+        }${PROF_NAME === "Enchanting" ? sub("disenchant", "Disenchant") : ""}</nav>
     </div>
     <div id="profbody"></div>`;
 
@@ -2905,7 +2908,117 @@ async function renderProfessions(){
     b.onclick = () => { PROF_SUB = b.dataset.sub; renderProfessions(); };
   });
 
-  if (PROF_SUB === "route") renderRoute(); else renderRecipes();
+  // Disenchanting belongs to one profession, so the tab goes away with it
+  // rather than showing an enchanter's screen under Alchemy.
+  if (PROF_SUB === "disenchant" && PROF_NAME !== "Enchanting")
+    PROF_SUB = "recipes";
+  if (PROF_SUB === "route") renderRoute();
+  else if (PROF_SUB === "disenchant") renderDisenchant();
+  else renderRecipes();
+}
+
+
+// What the board is worth to an enchanter: every listed piece of gear the
+// disenchant table covers, against what it is asking. Expected value, not a
+// promise — one green returns one of its outcomes, and only an average over
+// many lands on the figure in the column.
+function deHead(k, label, cls){
+  const on = deSort.k === k ? (deSort.dir < 0 ? " \u25be" : " \u25b4") : "";
+  return `<th data-dk="${k}"${cls ? ` class="${cls}"` : ""
+    } title="Sort by ${esc(label.toLowerCase())}">${esc(label)}${on}</th>`;
+}
+
+function sortDe(rows){
+  const k = deSort.k, dir = deSort.dir;
+  return rows.slice().sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x === y) return 0;
+    if (x === null || x === undefined) return 1;   // unpriced always last
+    if (y === null || y === undefined) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir;
+  });
+}
+
+async function renderDisenchant(){
+  const box = $("#profbody");
+  if (!box) return;
+  if (DE === null){
+    box.innerHTML = '<div class="empty">Loading\u2026</div>';
+    try { DE = await getJSON("data/disenchant.json"); }
+    catch (e) { DE = {rows: []}; }
+  }
+  const rows = (DE && DE.rows) || [];
+  if (!rows.length){
+    box.innerHTML = '<div class="empty">Nothing to disenchant on the board.' +
+      '<br><br>Built on each pull from tracker/disenchant.json and the item ' +
+      'level Blizzard publishes.</div>';
+    return;
+  }
+
+  const body = sortDe(rows).map(r => {
+    const cls = r.profit === null ? "" : (r.profit > 0 ? "up" : "down");
+    const yields = `<div class="matrow">` + r.yields.map(y =>
+      `<span class="mat${y.unit === null ? " miss" : ""}"`
+      + ` data-price="${y.id || ""}" data-qty="${y.qty}"`
+      + ` title="${Math.round(y.p * 1000) / 10}% chance of ${
+          fmtNum(y.qty)}">`
+      + `${ico(y.id, 26)}<b>${Math.round(y.p * 100)}%</b></span>`).join("")
+      + `</div>`;
+    return `<tr class="click" data-de="${r.id}">
+      <td><div class="namerow"><span class="mat" data-price="${r.id}">${
+          ico(r.id, 26)}</span>
+        <span class="rname${qcls(r.id)}">${esc(r.name)}</span></div></td>
+      <td class="num" data-label="Item lvl">${r.ilvl}</td>
+      <td class="mats" data-label="Returns">${yields}</td>
+      <td class="num" data-label="Ask">${money(r.ask)}</td>
+      <td class="num" data-label="Worth">${money(r.net)}</td>
+      <td class="num ${cls}" data-label="Spread">${money(r.profit)}</td>
+      <td class="num ${cls} marg" data-label="Margin">${
+          r.margin === null ? "\u2013" : r.margin + "%"}</td>
+      <td class="num" data-label="Listed">${fmtNum(r.listed)}</td>
+    </tr>`;
+  }).join("");
+
+  const wins = rows.filter(r => r.profit !== null && r.profit > 0).length;
+  box.innerHTML = `<div class="panel">
+    <h2>Disenchanting</h2>
+    ${DE.verified ? "" : `<div class="warn">These yields are not yet checked
+      against this server. The table is the one the wikis publish for item
+      levels up to 65; a retuned probability or quantity would move every
+      figure below. Disenchant a few and see.</div>`}
+    <table class="rectab"><thead><tr>
+      ${deHead("name", "Item")}${deHead("ilvl", "Item lvl", "num")}
+      <th>Returns</th>
+      ${deHead("ask", "Ask", "num")}
+      ${deHead("net", "Worth", "num")}
+      ${deHead("profit", "Spread", "num")}
+      ${deHead("margin", "Margin", "num")}
+      ${deHead("listed", "Listed", "num")}
+    </tr></thead><tbody>${body}</tbody></table>
+    <div class="sub" style="margin-top:12px">${fmtNum(rows.length)} listed
+      items the table covers, ${fmtNum(wins)} of them asking less than they
+      are worth. Click a column to sort. Returns shows each outcome and how
+      often it comes up; hover for the quantity. Worth is the expected value
+      of one disenchant &mdash; each outcome's chance times the middle of its
+      quantity range, at the cheapest buyout for that material, less the
+      auction house's cut. Ask is the cheapest listing, since buying a green
+      means taking one lot rather than clearing several. A wide spread on a
+      crowded row is a warning: selling what it returns into a thin market
+      moves the price you were counting on.
+      ${DE.source ? "Yields from " + esc(DE.source) + "." : ""}</div>
+  </div>`;
+
+  box.querySelectorAll("tr[data-de]").forEach(tr => {
+    tr.onclick = () => showItem(+tr.dataset.de);
+  });
+  box.querySelectorAll("th[data-dk]").forEach(th => {
+    th.onclick = () => {
+      const k = th.dataset.dk;
+      if (deSort.k === k) deSort.dir = -deSort.dir;
+      else deSort = {k, dir: k === "name" ? 1 : -1};
+      renderDisenchant();
+    };
+  });
 }
 
 let PROF_AT = 0;

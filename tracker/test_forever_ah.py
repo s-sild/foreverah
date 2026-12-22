@@ -1678,6 +1678,115 @@ for _node in _ast.walk(_tree):
 check("every internal call matches its definition", _bad, [])
 
 
+# ------------------------------------------------------------------------------
+# disenchanting
+# ------------------------------------------------------------------------------
+
+_de = fa.load_disenchant_table()
+check("disenchant table loads", _de is not None, True)
+check("table says what it is keyed on", _de["keyed_on"], "item_level")
+check("table is flagged unverified", _de["verified_against_forever"], False)
+
+# Every band's probabilities must sum to one, or an expected value is
+# quietly short of what the item really returns.
+_sums = []
+for _t in _de["tables"]:
+    for _b in _t["bands"]:
+        _p = round(sum(y["p"] for y in _b["yields"]), 6)
+        if _p != 1.0:
+            _sums.append(f'{_t["quality"]}/{_t["class"]} {_b["lo"]}-{_b["hi"]}: {_p}')
+        for _y in _b["yields"]:
+            if _y["min"] > _y["max"]:
+                _sums.append(f'{_y["name"]} range inverted')
+check("every band's probabilities sum to one", _sums, [])
+
+# Bands must not overlap or the first match silently wins.
+_overlap = []
+for _t in _de["tables"]:
+    _seen = sorted((b["lo"], b["hi"]) for b in _t["bands"])
+    for _i in range(1, len(_seen)):
+        if _seen[_i][0] <= _seen[_i - 1][1]:
+            _overlap.append(f'{_t["quality"]}/{_t["class"]} {_seen[_i-1]}/{_seen[_i]}')
+check("bands do not overlap", _overlap, [])
+
+# The gate: only worn and wielded gear disenchants. A recipe, a bag and a
+# stack of arrows all carry a quality and an item level, and the rare and
+# epic tables apply to any class, so these must be refused on the slot.
+check("green chest is covered",
+      fa.disenchant_band(_de, "UNCOMMON", "Armor", 65, "CHEST")["lo"], 61)
+check("epic shield is covered",
+      fa.disenchant_band(_de, "EPIC", "Armor", 61, "SHIELD")["lo"], 61)
+check("recipe is refused",
+      fa.disenchant_band(_de, "EPIC", "Recipe", 62, "NON_EQUIP"), None)
+check("bag is refused",
+      fa.disenchant_band(_de, "EPIC", "Container", 65, "BAG"), None)
+check("arrows are refused",
+      fa.disenchant_band(_de, "EPIC", "Projectile", 65, "AMMO"), None)
+check("shirt is refused",
+      fa.disenchant_band(_de, "UNCOMMON", "Armor", 30, "SHIRT"), None)
+check("tabard is refused",
+      fa.disenchant_band(_de, "UNCOMMON", "Armor", 30, "TABARD"), None)
+check("gear with no slot known is refused",
+      fa.disenchant_band(_de, "UNCOMMON", "Armor", 30, None), None)
+check("common quality is not in the table",
+      fa.disenchant_band(_de, "COMMON", "Armor", 30, "CHEST"), None)
+check("item level above the table is refused",
+      fa.disenchant_band(_de, "UNCOMMON", "Armor", 200, "CHEST"), None)
+
+# Armour and weapons differ at uncommon: the dust and essence swap round.
+_arm = fa.disenchant_band(_de, "UNCOMMON", "Armor", 58, "CHEST")
+_wep = fa.disenchant_band(_de, "UNCOMMON", "Weapon", 58, "MAIN_HAND")
+check("armour is mostly dust",
+      [y["p"] for y in _arm["yields"] if y["item"] == "Illusion Dust"], [0.75])
+check("a weapon of the same level is mostly essence",
+      [y["p"] for y in _wep["yields"] if y["item"] == "Illusion Dust"], [0.22])
+
+# Expected value: probability times the midpoint of the range times the
+# lowest buyout, net of the auction cut.
+_by = {
+    "illusion dust": {"item_id": 1, "min": 10000, "quantity": 5},
+    "greater eternal essence": {"item_id": 2, "min": 20000, "quantity": 5},
+    "large brilliant shard": {"item_id": 3, "min": 100000, "quantity": 5},
+}
+_ev = fa.disenchant_ev(_arm, _by)
+# 0.75*1.5*10000 + 0.20*1.5*20000 + 0.05*1*100000
+check("gross expected value", _ev["gross"], 22250)
+check("net takes the auction cut", _ev["net"], int(round(22250 * 0.95)))
+check("band reported", _ev["band"], "56-60")
+check("nothing unpriced", _ev["unpriced"], [])
+check("no band is no value", fa.disenchant_ev(None, _by), None)
+
+_thin = fa.disenchant_ev(_arm, {"illusion dust": {"item_id": 1, "min": 10000,
+                                                  "quantity": 5}})
+check("an unpriced material is named",
+      _thin["unpriced"], ["Greater Eternal Essence", "Large Brilliant Shard"])
+check("an unpriced material contributes nothing",
+      _thin["gross"], int(round(0.75 * 1.5 * 10000)))
+
+# Rows: the gate again, this time over a board, plus the ordering.
+_rows = [
+    {"item_id": 10, "name": "Green Chest", "quality": "UNCOMMON",
+     "kind": "Armor \u00b7 Cloth", "slot": "CHEST", "ilvl": 58,
+     "min": 1000, "quantity": 1, "listings": 1, "icon": None},
+    {"item_id": 11, "name": "A Pattern", "quality": "EPIC",
+     "kind": "Recipe \u00b7 Tailoring", "slot": "NON_EQUIP", "ilvl": 62,
+     "min": 1000, "quantity": 1, "listings": 1, "icon": None},
+    {"item_id": 12, "name": "Dear Chest", "quality": "UNCOMMON",
+     "kind": "Armor \u00b7 Cloth", "slot": "CHEST", "ilvl": 58,
+     "min": 90000, "quantity": 1, "listings": 1, "icon": None},
+]
+_out = fa.disenchant_rows(_de, _rows, _by)
+check("only gear is listed", [r["name"] for r in _out],
+      ["Green Chest", "Dear Chest"])
+check("cheapest gear shows the widest spread", _out[0]["name"], "Green Chest")
+check("spread is value less the asking price",
+      _out[0]["profit"], int(round(22250 * 0.95)) - 1000)
+check("a dear one shows a loss", _out[1]["profit"] < 0, True)
+check("margin is against what you pay",
+      _out[0]["margin"], round(100 * _out[0]["profit"] / 1000, 1))
+check("no table is no rows", fa.disenchant_rows(None, _rows, _by), [])
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

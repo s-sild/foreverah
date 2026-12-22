@@ -1191,6 +1191,17 @@ def item_kind(raw):
     return tip.get("kind") if tip else None
 
 
+def item_slot(raw):
+    """Where an item equips — CHEST, MAIN_HAND — or None.
+
+    NON_EQUIP for everything that is not worn or wielded, which is how a
+    recipe or a bag is told apart from gear carrying the same quality and
+    item level.
+    """
+    tip = tooltip_payload(raw)
+    return tip.get("slot") if tip else None
+
+
 def tooltip_payload(raw, ilvl=None):
     """The few tooltip lines worth drawing, out of Blizzard's preview_item.
 
@@ -1225,6 +1236,9 @@ def tooltip_payload(raw, ilvl=None):
         out["kind"] = " \u00b7 ".join(kind)
     if isinstance(ilvl, int):
         out["ilvl"] = ilvl
+    slot = (pv.get("inventory_type") or {}).get("type")
+    if slot:
+        out["slot"] = slot
     binding = (pv.get("binding") or {}).get("name")
     if binding:
         out["binding"] = binding
@@ -1607,6 +1621,9 @@ def price_profession(plan, by_name, static_by_id):
 RECIPE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "recipes")
 
+DISENCHANT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               "disenchant.json")
+
 
 def load_recipe_books(directory=RECIPE_DIR):
     books = []
@@ -1681,6 +1698,118 @@ def price_recipe_book(book, by_name, static_by_id):
     out.sort(key=lambda r: (r["profit"] is None, -(r["profit"] or 0)))
     return {"profession": book.get("profession", "Unknown"),
             "source": book.get("source"), "ah_cut": cut, "recipes": out}
+
+
+def load_disenchant_table(path=DISENCHANT_FILE):
+    """The shared disenchant table, or None if the file is not there."""
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# Only worn and wielded gear disenchants. Everything else is excluded by
+# the slot it declares rather than by guessing from its name: a recipe, a
+# bag and a stack of arrows all carry a quality and an item level, and the
+# rare and epic tables apply to any class, so without this gate a Pattern
+# priced at two silver reads as a fifty-seven gold Nexus Crystal. Shirts
+# and tabards equip but cannot be disenchanted.
+DE_CLASSES = ("Armor", "Weapon")
+DE_SKIP_SLOTS = frozenset({"NON_EQUIP", "AMMO", "BAG", "SHIRT", "TABARD"})
+
+
+def disenchant_band(table, quality, item_class, ilvl, slot=None):
+    """The band an item falls in, or None if the table does not cover it.
+
+    A table either names a class — armour and weapons disenchant quite
+    differently at uncommon — or applies to both with "*", which is how
+    rares and epics work. The "*" is why the class and slot are checked
+    here first rather than left to the table to filter.
+    """
+    if table is None or ilvl is None or quality is None:
+        return None
+    if item_class not in DE_CLASSES:
+        return None
+    if slot is None or slot in DE_SKIP_SLOTS:
+        return None
+    for t in table.get("tables", []):
+        if t.get("quality") != quality:
+            continue
+        if t.get("class") not in ("*", item_class):
+            continue
+        for b in t.get("bands", []):
+            if b["lo"] <= ilvl <= b["hi"]:
+                return b
+    return None
+
+
+def disenchant_ev(band, by_name, cut=0.05):
+    """What one disenchant is worth, at this house, right now.
+
+    Expected value, not a promise: a single green returns one of the
+    outcomes below, and only the average over many converges on this.
+
+    Materials are valued at the lowest buyout rather than at market,
+    because selling them means undercutting whoever is currently cheapest,
+    and net of the auction cut, because that is what actually arrives. The
+    quantity is the midpoint of the range the band gives.
+
+    An unpriced material contributes nothing and is named instead, so a
+    row built on a thin market says so rather than quietly reading low.
+    """
+    if not band:
+        return None
+    out, gross, missing = [], 0.0, []
+    for y in band["yields"]:
+        row = by_name.get(y["item"].lower())
+        unit = row["min"] if row else None
+        qty = (y["min"] + y["max"]) / 2
+        value = None if unit is None else y["p"] * qty * unit
+        if unit is None:
+            missing.append(y["item"])
+        else:
+            gross += value
+        out.append({"name": y["item"], "p": y["p"], "qty": qty,
+                    "unit": unit,
+                    "value": None if value is None else int(round(value)),
+                    "id": row["item_id"] if row else None})
+    return {"band": f"{band['lo']}-{band['hi']}", "yields": out,
+            "gross": int(round(gross)),
+            "net": int(round(gross * (1 - cut))),
+            "unpriced": sorted(set(missing))}
+
+
+def disenchant_rows(table, rows, by_name, cut=0.05):
+    """Every listed item worth disenchanting, dearest spread first.
+
+    One row per item currently on the board that the table covers. The
+    cost is the lowest buyout, because buying a green means taking the
+    cheapest lot rather than clearing several, which is what makes this
+    different from buying reagents in bulk.
+    """
+    out = []
+    for r in rows:
+        kind = (r.get("kind") or "").split(" \u00b7 ")[0]
+        band = disenchant_band(table, r.get("quality"), kind, r.get("ilvl"),
+                               r.get("slot"))
+        if not band:
+            continue
+        ev = disenchant_ev(band, by_name, cut)
+        ask = r.get("min")
+        profit = None if (ask is None or ev["unpriced"]) else ev["net"] - ask
+        out.append({
+            "id": r["item_id"], "name": r["name"], "icon": r.get("icon"),
+            "quality": r.get("quality"), "class": kind, "ilvl": r.get("ilvl"),
+            "band": ev["band"], "yields": ev["yields"],
+            "gross": ev["gross"], "net": ev["net"],
+            "unpriced": ev["unpriced"],
+            "ask": ask, "profit": profit,
+            "margin": None if (profit is None or not ask) else
+                      round(100 * profit / ask, 1),
+            "listed": r.get("quantity"), "listings": r.get("listings"),
+        })
+    out.sort(key=lambda r: (r["profit"] is None, -(r["profit"] or 0)))
+    return out
 
 
 def margin_history(conn, book, by_name, static_by_id, days, house_id=None):
@@ -1819,6 +1948,7 @@ def item_rows(conn, snap, item_ids=None):
             "icon": r["icon"],
             "quality": item_quality(r["preview"]),
             "kind": item_kind(r["preview"]),
+            "slot": item_slot(r["preview"]),
             "ilvl": r["ilvl"],
             "min": r["min_unit_price"],
             "market": r["market_price"],
@@ -2532,6 +2662,15 @@ def export_site(conn, out_dir, history_days=120):
     professions = [price_profession(p, by_name, static)
                    for p in load_professions()]
     write(os.path.join(out_dir, "professions.json"), professions)
+
+    # What the board is worth to an enchanter. Derived from prices already
+    # here plus the shared table, so it costs no extra fetching.
+    de_table = load_disenchant_table()
+    write(os.path.join(out_dir, "disenchant.json"), {
+        "verified": bool(de_table and de_table.get("verified_against_forever")),
+        "source": (de_table or {}).get("source"),
+        "rows": disenchant_rows(de_table, rows, by_name) if de_table else [],
+    })
     books = load_recipe_books()
     write(os.path.join(out_dir, "recipebook.json"),
           [price_recipe_book(b, by_name, static) for b in books])
