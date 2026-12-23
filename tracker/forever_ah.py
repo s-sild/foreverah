@@ -1729,6 +1729,84 @@ RECIPE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 DISENCHANT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                "disenchant.json")
 
+# Items the house lists that Blizzard's own endpoint will not describe. See
+# the head of the file for where they came from and why there are not more.
+WOWHEAD_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "wowhead_items.txt")
+
+# Wowhead numbers its qualities, classes, subclasses and slots where Blizzard
+# names them. Only what the board actually carries is mapped; anything else
+# falls through as None, which reads the same as an item we know nothing
+# about rather than inventing a label for it.
+WH_QUALITY = {0: "POOR", 1: "COMMON", 2: "UNCOMMON", 3: "RARE",
+              4: "EPIC", 5: "LEGENDARY", 6: "ARTIFACT"}
+
+WH_CLASS = {0: "Consumable", 1: "Container", 2: "Weapon", 3: "Gem",
+            4: "Armor", 5: "Reagent", 6: "Projectile", 7: "Trade Goods",
+            9: "Recipe", 11: "Quiver", 12: "Quest", 13: "Key",
+            15: "Miscellaneous"}
+
+WH_SUBCLASS = {
+    2: {0: "One-Handed Axes", 1: "Two-Handed Axes", 2: "Bows", 3: "Guns",
+        4: "One-Handed Maces", 5: "Two-Handed Maces", 6: "Polearms",
+        7: "One-Handed Swords", 8: "Two-Handed Swords", 10: "Staves",
+        13: "Fist Weapons", 14: "Miscellaneous", 15: "Daggers",
+        16: "Thrown", 18: "Crossbows", 19: "Wands", 20: "Fishing Pole"},
+    4: {0: "Miscellaneous", 1: "Cloth", 2: "Leather", 3: "Mail",
+        4: "Plate", 5: "Cosmetic", 6: "Shields", 7: "Librams",
+        8: "Idols", 9: "Totems"},
+}
+
+# Blizzard's inventory_type strings, which is what the disenchant gate reads.
+WH_SLOT = {0: "NON_EQUIP", 1: "HEAD", 2: "NECK", 3: "SHOULDER", 4: "BODY",
+           5: "CHEST", 6: "WAIST", 7: "LEGS", 8: "FEET", 9: "WRIST",
+           10: "HAND", 11: "FINGER", 12: "TRINKET", 13: "WEAPON",
+           14: "SHIELD", 15: "RANGED", 16: "CLOAK", 17: "TWOHWEAPON",
+           18: "BAG", 19: "TABARD", 20: "ROBE", 21: "WEAPONMAINHAND",
+           22: "WEAPONOFFHAND", 23: "HOLDABLE", 24: "AMMO", 25: "THROWN",
+           26: "RANGEDRIGHT", 28: "RELIC"}
+
+
+def load_wowhead_items(path=WOWHEAD_FILE):
+    """Names and shapes for items Blizzard will not describe.
+
+    A fallback, never an override: an item Blizzard does describe is read
+    from Blizzard, because that is the server actually being tracked. This
+    only fills a hole, and the rows say so when asked.
+    """
+    out = {}
+    if not os.path.isfile(path):
+        return out
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("|")
+            if len(parts) != 8:
+                continue
+            try:
+                item_id = int(parts[0])
+            except ValueError:
+                continue
+            num = lambda s: int(s) if s.strip().isdigit() else None
+            cls = num(parts[4])
+            sub = num(parts[5])
+            kind = WH_CLASS.get(cls)
+            if kind and sub is not None:
+                name = WH_SUBCLASS.get(cls, {}).get(sub)
+                if name:
+                    kind = f"{kind} \u00b7 {name}"
+            out[item_id] = {
+                "name": parts[1] or None,
+                "ilvl": num(parts[2]),
+                "quality": WH_QUALITY.get(num(parts[3])),
+                "kind": kind,
+                "slot": WH_SLOT.get(num(parts[7])),
+                "icon_name": parts[6] or None,
+            }
+    return out
+
 
 def load_recipe_books(directory=RECIPE_DIR):
     books = []
@@ -2210,8 +2288,16 @@ def vendor_floor(row):
     return bool(sell and buyout and buyout < sell)
 
 
-def item_rows(conn, snap, item_ids=None):
-    """Current line per item, with 24h and 7d change against lowest buyout."""
+def item_rows(conn, snap, item_ids=None, fallback=None):
+    """Current line per item, with 24h and 7d change against lowest buyout.
+
+    Where Blizzard describes an item, Blizzard is used. Where it will not —
+    some three thousand of the items on this house, mostly epic world drops
+    and set pieces — the fallback fills the name, item level, quality, kind
+    and slot so the row is something other than a number. Each such row is
+    marked, because it comes from a different source than the rest.
+    """
+    fallback = load_wowhead_items() if fallback is None else fallback
     sql = ("SELECT p.*, i.name, i.purchase_price, i.sell_price, i.stack, "
            "i.icon, i.preview, i.ilvl "
            "FROM prices p "
@@ -2230,14 +2316,19 @@ def item_rows(conn, snap, item_ids=None):
         house = snap["house_id"]
         d1 = price_at(conn, r["item_id"], snap["taken_at"] - 86400, house)
         d7 = price_at(conn, r["item_id"], snap["taken_at"] - 7 * 86400, house)
+        # Blizzard first; the fallback only where Blizzard said nothing.
+        alt = fallback.get(r["item_id"]) if not r["name"] else None
         out.append({
             "item_id": r["item_id"],
-            "name": r["name"] or f"Item {r['item_id']}",
+            "name": r["name"] or (alt or {}).get("name")
+                    or f"Item {r['item_id']}",
             "icon": r["icon"],
-            "quality": item_quality(r["preview"]),
-            "kind": item_kind(r["preview"]),
-            "slot": item_slot(r["preview"]),
-            "ilvl": r["ilvl"],
+            "quality": item_quality(r["preview"]) or (alt or {}).get("quality"),
+            "kind": item_kind(r["preview"]) or (alt or {}).get("kind"),
+            "slot": item_slot(r["preview"]) or (alt or {}).get("slot"),
+            "ilvl": r["ilvl"] if r["ilvl"] is not None
+                    else (alt or {}).get("ilvl"),
+            **({"from_wowhead": True} if alt and alt.get("name") else {}),
             "min": r["min_unit_price"],
             "market": r["market_price"],
             "median": r["median_price"],
@@ -2910,6 +3001,9 @@ def export_site(conn, out_dir, history_days=120):
             # words: there are a few dozen of them across thousands of rows,
             # and the strings would be most of the file.
             **({"kd": kind_ix[r["kind"]]} if r["kind"] else {}),
+            # Marked because the name, level and kind on this row came from
+            # Wowhead rather than Blizzard, who publishes nothing for it.
+            **({"wh": 1} if r.get("from_wowhead") else {}),
         } for r in rows],
     })
 

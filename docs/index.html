@@ -893,7 +893,11 @@ function expand(o){
           // the category has been fetched. The scanner filters on it.
           kind:(o.kd == null ? null : KINDS[o.kd] || null),
           // Only sent when true: listed under what a vendor pays for it.
-          vendor_floor:!!o.vf};
+          vendor_floor:!!o.vf,
+          // Blizzard publishes nothing for this item, so its name, level and
+          // kind were read from Wowhead's Forever database instead. Worth
+          // saying rather than passing it off as the same source as the rest.
+          from_wowhead:!!o.wh};
 }
 
 // The repo file is the shared truth across devices. Browser storage holds

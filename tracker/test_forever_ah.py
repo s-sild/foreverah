@@ -2068,6 +2068,67 @@ with tempfile.TemporaryDirectory() as _rtmp:
                            "t3")[1], 0)
 
 
+# ------------------------------------------------------------------------------
+# items Blizzard will not describe
+# ------------------------------------------------------------------------------
+
+_wh = fa.load_wowhead_items()
+check("the fallback file loads", len(_wh) > 250, True)
+check("an epic world drop is in it", _wh[14553]["name"], "Sash of Mercy")
+check("with its item level", _wh[14553]["ilvl"], 61)
+check("its quality", _wh[14553]["quality"], "EPIC")
+check("its kind", _wh[14553]["kind"], "Armor \u00b7 Leather")
+check("and the slot the disenchant gate reads", _wh[14553]["slot"], "WAIST")
+check("a weapon's subclass maps too",
+      _wh[944]["kind"], "Weapon \u00b7 Staves")
+check("a fishing pole is recognisable as one",
+      _wh[285094]["kind"], "Weapon \u00b7 Fishing Pole")
+check("an item with no subclass keeps just its class",
+      _wh[3475]["kind"], "Armor")
+check("a missing file is simply no fallback",
+      fa.load_wowhead_items("/nonexistent/items.txt"), {})
+
+# The fallback fills a hole; it never speaks over Blizzard.
+with tempfile.TemporaryDirectory() as _ftmp:
+    _fc = fa.open_db(os.path.join(_ftmp, "fallback.sqlite3"))
+    _fr = [{"item_id": 14553, "min_unit_price": 100, "market_price": 100,
+            "median_price": 100, "quantity": 1, "listings": 1, "bid_only": 0,
+            "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
+            "depth": [(100, 1, 1)], "auction_ids": []},
+           {"item_id": 99999, "min_unit_price": 100, "market_price": 100,
+            "median_price": 100, "quantity": 1, "listings": 1, "bid_only": 0,
+            "tl_short": 0, "tl_medium": 0, "tl_long": 0, "tl_very_long": 0,
+            "depth": [(100, 1, 1)], "auction_ids": []}]
+    fa.store_snapshot(_fc, 110, "eu", _fr, None)
+    # Blizzard knows the second one and not the first.
+    _fc.execute("INSERT INTO items(item_id, name, checked_at) VALUES(?, ?, ?)",
+                (99999, "Blizzard's Own Name", 1))
+    _fc.commit()
+    _frows = {r["item_id"]: r for r in
+              fa.item_rows(_fc, fa.latest_snapshot(_fc, 110))}
+    check("a hole is filled from the fallback",
+          _frows[14553]["name"], "Sash of Mercy")
+    check("and the row says where it came from",
+          _frows[14553]["from_wowhead"], True)
+    check("the fallback supplies the item level too",
+          _frows[14553]["ilvl"], 61)
+    check("Blizzard's own name is not overwritten",
+          _frows[99999]["name"], "Blizzard's Own Name")
+    check("and that row is not marked",
+          "from_wowhead" in _frows[99999], False)
+    check("an item neither source knows is still a number",
+          fa.item_rows(_fc, fa.latest_snapshot(_fc, 110), [99999],
+                       fallback={})[0]["name"], "Blizzard's Own Name")
+
+# The point of the item level and slot: these items can now be disenchanted.
+_dtable = fa.load_disenchant_table()
+_ys, _need = fa.disenchant_yields(_dtable, _wh[14553]["quality"], "Armor",
+                                  _wh[14553]["ilvl"])
+check("a filled-in epic reaches the disenchant table", bool(_ys), True)
+check("and lands in the band its item level says",
+      fa.de_tier(_dtable["epic"], _wh[14553]["ilvl"])["lo"], 61)
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")
