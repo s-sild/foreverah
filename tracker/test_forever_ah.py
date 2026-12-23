@@ -1970,6 +1970,104 @@ with tempfile.TemporaryDirectory() as _btmp:
     check("and the market it was measured on", _brows[0]["market"], 4000000)
 
 
+# ------------------------------------------------------------------------------
+# an answer about the item, versus the server declining to answer
+# ------------------------------------------------------------------------------
+
+# Every status used to arrive as a plain ApiError, so a lookup refused under
+# load was recorded as "Blizzard has no such item" and never asked again.
+# That is how thousands of real items ended up nameless after a backfill ran
+# into rate limiting. Only a 404 says anything about the item.
+import io as _io
+import urllib.error as _ue
+import urllib.request as _ur
+
+check("only a 404 is an answer about the item", set(fa.ABSENT_STATUS), {404})
+
+def _raises(code):
+    def boom(req, **kw):
+        raise _ue.HTTPError(req.full_url if hasattr(req, "full_url") else "u",
+                            code, "nope", {}, _io.BytesIO(b"{}"))
+    return boom
+
+_real_urlopen = _ur.urlopen
+try:
+    for _code, _want, _why in ((404, False, "a 404 retires the item"),
+                               (429, True, "a rate limit does not"),
+                               (500, True, "nor a server error"),
+                               (503, True, "nor an outage"),
+                               (502, True, "nor a bad gateway")):
+        _ur.urlopen = _raises(_code)
+        try:
+            fa._request("https://example.invalid/x")
+            _got = None
+        except fa.TransientError:
+            _got = True
+        except fa.ApiError:
+            _got = False
+        check(_why, _got, _want)
+finally:
+    _ur.urlopen = _real_urlopen
+
+# A transient failure must leave no trace on the item, or the next run will
+# skip it; only a real absence writes a checked_at.
+check("TransientError is still an ApiError",
+      issubclass(fa.TransientError, fa.ApiError), True)
+
+
+# ------------------------------------------------------------------------------
+# putting failed lookups back in the queue, reversibly
+# ------------------------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as _rtmp:
+    _rc = fa.open_db(os.path.join(_rtmp, "recheck.sqlite3"))
+    # three nameless items that were asked and refused, one good one, and
+    # one already in the queue.
+    _rc.executemany(
+        "INSERT INTO items(item_id, name, checked_at) VALUES(?, ?, ?)",
+        [(1, None, 1000), (2, "", 1000), (3, None, 2000),
+         (4, "Dreamfoil", 1000), (5, None, None)])
+    _rc.commit()
+
+    _label, _n = fa.recheck_names(_rc, "t1")
+    check("every refused lookup goes back in the queue", _n, 3)
+    check("the label is the one asked for", _label, "t1")
+    _q = [r[0] for r in _rc.execute(
+        "SELECT item_id FROM items WHERE checked_at IS NULL ORDER BY item_id")]
+    check("and they are the ones queued", _q, [1, 2, 3, 5])
+    check("a resolved item is left alone",
+          _rc.execute("SELECT checked_at FROM items WHERE item_id=4"
+                      ).fetchone()[0], 1000)
+    check("what was cleared is saved first",
+          _rc.execute("SELECT COUNT(*) FROM items_backup WHERE label='t1'"
+                      ).fetchone()[0], 3)
+
+    # Something resolves in the meantime; a revert still puts back exactly
+    # what was taken, which is the point of saving it.
+    _rc.execute("UPDATE items SET name='Found It', checked_at=9999 "
+                "WHERE item_id=1")
+    _rc.commit()
+    _back = fa.revert_recheck(_rc, "t1")
+    check("the revert restores every saved row", _back, 3)
+    check("including one that had since changed",
+          _rc.execute("SELECT name, checked_at FROM items WHERE item_id=1"
+                      ).fetchone()[:2], (None, 1000))
+    check("an untouched item is still untouched",
+          _rc.execute("SELECT name FROM items WHERE item_id=4"
+                      ).fetchone()[0], "Dreamfoil")
+    check("an item never in the backup keeps its place in the queue",
+          _rc.execute("SELECT checked_at FROM items WHERE item_id=5"
+                      ).fetchone()[0], None)
+    check("reverting a label that was never saved does nothing",
+          fa.revert_recheck(_rc, "nope"), 0)
+
+    _l2, _n2 = fa.recheck_names(_rc, "t2", limit=2)
+    check("a limit is respected", _n2, 2)
+    check("nothing left to recheck reports nothing",
+          fa.recheck_names(fa.open_db(os.path.join(_rtmp, "empty.sqlite3")),
+                           "t3")[1], 0)
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")

@@ -68,14 +68,25 @@ class ApiError(RuntimeError):
 
 
 class TransientError(ApiError):
-    """The server never gave a verdict: the connection failed mid-flight.
+    """The server never gave a verdict about the thing being asked for.
 
     A subclass of ApiError so existing handlers are unaffected, but worth
     telling apart where a failure gets recorded. A 404 means an item is
     genuinely absent and should never be asked for again; a dropped
     connection means nothing at all, and recording it as a miss would lose
     the item permanently.
+
+    A throttle or a server error is the same kind of nothing. Every status
+    used to arrive here as a plain ApiError, so a lookup refused under load
+    was written down as "Blizzard has no such item" and never asked again —
+    which is how thousands of perfectly real items ended up nameless after
+    a long backfill ran into rate limiting.
     """
+
+
+# Only a 404 is an answer about the item. Everything else is the server
+# declining to answer, so the item keeps its place in the queue.
+ABSENT_STATUS = frozenset({404})
 
 
 # One retry, because a truncated body is usually the connection and not the
@@ -105,6 +116,9 @@ def _request(url, headers=None, data=None, timeout=120, _retry=True):
             body = exc.read()[:400]
         except Exception:
             body = b"<unreadable>"
+        if exc.code not in ABSENT_STATUS:
+            raise TransientError(
+                f"HTTP {exc.code} for {url}: {body!r}") from exc
         raise ApiError(f"HTTP {exc.code} for {url}: {body!r}") from exc
     except urllib.error.URLError as exc:
         if _retry:
@@ -453,6 +467,18 @@ CREATE TABLE IF NOT EXISTS watch (
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT
+);
+
+-- What an item row held before a recheck cleared it, so putting thousands of
+-- items back in the lookup queue can be undone without reaching for a release
+-- backup and losing every price recorded since.
+CREATE TABLE IF NOT EXISTS items_backup (
+    label      TEXT    NOT NULL,
+    saved_at   INTEGER NOT NULL,
+    item_id    INTEGER NOT NULL,
+    name       TEXT,
+    checked_at INTEGER,
+    PRIMARY KEY (label, item_id)
 );
 
 -- Recipes, so the tracker can price a craft against its reagents and tell you
@@ -977,6 +1003,83 @@ def parse_money(text):
     if num:
         total += int(num)
     return total
+
+
+def recheck_names(conn, label=None, limit=None):
+    """Put nameless items back in the lookup queue, reversibly.
+
+    An item whose lookup failed carries a checked_at and no name, and the
+    resolver never asks again. That is right for an item Blizzard genuinely
+    has nothing for, and wrong for one refused under load, which until now
+    looked exactly the same.
+
+    Clearing checked_at is what puts an item back in the queue. The old
+    values are saved first, under a label, so the whole thing can be undone
+    from inside the database rather than by restoring a release backup and
+    losing every price recorded since.
+    """
+    label = label or time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+    now = int(time.time())
+    rows = [r["item_id"] for r in conn.execute(
+        "SELECT item_id FROM items "
+        "WHERE (name IS NULL OR name = '') AND checked_at IS NOT NULL "
+        "ORDER BY item_id")]
+    if limit:
+        rows = rows[:limit]
+    if not rows:
+        return label, 0
+    marks = ",".join("?" * len(rows))
+    conn.execute(
+        f"INSERT OR REPLACE INTO items_backup(label, saved_at, item_id, "
+        f"  name, checked_at) "
+        f"SELECT ?, ?, item_id, name, checked_at FROM items "
+        f"WHERE item_id IN ({marks})", (label, now, *rows))
+    conn.execute(f"UPDATE items SET checked_at = NULL "
+                 f"WHERE item_id IN ({marks})", rows)
+    conn.commit()
+    return label, len(rows)
+
+
+def revert_recheck(conn, label):
+    """Put back exactly what a recheck cleared."""
+    saved = conn.execute(
+        "SELECT COUNT(*) n FROM items_backup WHERE label = ?",
+        (label,)).fetchone()["n"]
+    if not saved:
+        return 0
+    conn.execute(
+        "UPDATE items SET "
+        "  name = (SELECT b.name FROM items_backup b "
+        "          WHERE b.label = ? AND b.item_id = items.item_id), "
+        "  checked_at = (SELECT b.checked_at FROM items_backup b "
+        "                WHERE b.label = ? AND b.item_id = items.item_id) "
+        "WHERE item_id IN (SELECT item_id FROM items_backup WHERE label = ?)",
+        (label, label, label))
+    conn.commit()
+    return saved
+
+
+def cmd_recheck(args):
+    conn = open_db(args.db)
+    if args.list:
+        rows = list(conn.execute(
+            "SELECT label, saved_at, COUNT(*) n FROM items_backup "
+            "GROUP BY label ORDER BY saved_at DESC"))
+        if not rows:
+            print("no rechecks saved")
+            return
+        for r in rows:
+            print(f"  {r['label']}  {iso(r['saved_at'])} UTC  "
+                  f"{r['n']:,} item(s)")
+        return
+    if args.revert:
+        n = revert_recheck(conn, args.revert)
+        print(f"restored {n:,} item(s) from {args.revert}" if n
+              else f"no recheck labelled {args.revert}")
+        return
+    label, n = recheck_names(conn, args.label, args.limit)
+    print(f"{n:,} nameless item(s) back in the queue, saved as {label}")
+    print(f"undo with:  forever_ah.py recheck --revert {label}")
 
 
 def cmd_names(args):
@@ -3328,6 +3431,16 @@ def main(argv=None):
                        help="put back lowest buyouts that disagree with the "
                             "stored order book")
     p.set_defaults(func=cmd_repair)
+
+    p = sub.add_parser("recheck",
+                       help="ask again for items whose lookup once failed")
+    p.add_argument("--label", help="name this recheck (default: a timestamp)")
+    p.add_argument("--limit", type=int, help="only this many items")
+    p.add_argument("--revert", metavar="LABEL",
+                   help="put back what that recheck cleared")
+    p.add_argument("--list", action="store_true",
+                   help="show the rechecks saved in this database")
+    p.set_defaults(func=cmd_recheck)
 
     args = ap.parse_args(argv)
     try:

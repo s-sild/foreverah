@@ -25,6 +25,12 @@ on:
       refetch_tooltips:
         description: "Refetch this many tooltips regardless of age (blank = off)"
         required: false
+      recheck_names:
+        description: "Label to put failed name lookups back in the queue (blank = off)"
+        required: false
+      revert_recheck:
+        description: "Label of a recheck to undo (blank = off)"
+        required: false
 
 # One pull at a time. Two runs committing to the same branch race each other. Editing a comment.
 concurrency:
@@ -131,6 +137,23 @@ jobs:
             python forever_ah.py --db forever_ah.sqlite3 --region "$REGION" \
               tooltips --all --limit 1500 \
               || echo "tooltip fetch incomplete, continuing"
+          fi
+
+      # Off unless a label is passed. Clearing a checked_at is what puts an
+      # item back in the lookup queue; the old values are saved under the
+      # label first, so the whole thing can be undone with revert_recheck
+      # without restoring a release backup and losing the prices since.
+      - name: Recheck failed name lookups
+        if: ${{ github.event.inputs.recheck_names != '' || github.event.inputs.revert_recheck != '' }}
+        env:
+          RECHECK: ${{ github.event.inputs.recheck_names }}
+          REVERT: ${{ github.event.inputs.revert_recheck }}
+        working-directory: tracker
+        run: |
+          if [ -n "$REVERT" ]; then
+            python forever_ah.py --db forever_ah.sqlite3 recheck --revert "$REVERT"
+          else
+            python forever_ah.py --db forever_ah.sqlite3 recheck --label "$RECHECK"
           fi
 
       - name: Resolve item names
