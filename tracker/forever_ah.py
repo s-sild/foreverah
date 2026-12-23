@@ -838,9 +838,10 @@ def cmd_report(args):
             print(f"{item_id:>8}  {label:<30} {'not listed':>13}")
             continue
 
-        # Today's low against the market as it was then, as on the site.
-        d1 = pct(row["min_unit_price"], at(item_id, 86400))
-        d7 = pct(row["min_unit_price"], at(item_id, 7 * 86400))
+        # Market against market, as on the site. The low is still the
+        # column on the left, because that is what you would pay.
+        d1 = pct(row["market_price"], at(item_id, 86400))
+        d7 = pct(row["market_price"], at(item_id, 7 * 86400))
         print(f"{item_id:>8}  {label:<30} {money(row['min_unit_price']):>13} "
               f"{(f'{d1:+.1f}%' if d1 is not None else '-'):>8} "
               f"{(f'{d7:+.1f}%' if d7 is not None else '-'):>8} "
@@ -2147,15 +2148,14 @@ def item_rows(conn, snap, item_ids=None):
                 "short": r["tl_short"], "medium": r["tl_medium"],
                 "long": r["tl_long"], "very_long": r["tl_very_long"],
             },
-            # Today's lowest buyout against what the market was then. Not
-            # like against like on purpose: it asks what the cheapest thing
-            # on the shelf now is worth against the going rate a day or a
-            # week ago, which is the question when you are deciding whether
-            # to buy. Measuring the low against the old low would compare
-            # one seller with one seller and read their undercutting rather
-            # than the item's.
-            "change_24h": pct(r["min_unit_price"], d1["market_price"] if d1 else None),
-            "change_7d": pct(r["min_unit_price"], d7["market_price"] if d7 else None),
+            # Market against market: the going rate now against the going
+            # rate a day or a week ago. Like for like, so what moves is the
+            # item rather than whoever happens to be cheapest at each end.
+            # A lowest buyout is one seller, and reading it against an old
+            # market mixed one seller's undercutting into a figure meant to
+            # describe the item.
+            "change_24h": pct(r["market_price"], d1["market_price"] if d1 else None),
+            "change_7d": pct(r["market_price"], d7["market_price"] if d7 else None),
         })
     return out
 

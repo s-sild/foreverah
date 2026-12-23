@@ -1925,6 +1925,51 @@ check("nothing set aside reads empty",
       fa.disenchant_ev(_ys, _nd, _by)["set_aside"], [])
 
 
+# ------------------------------------------------------------------------------
+# what the 24h and 7d figures are measured against
+# ------------------------------------------------------------------------------
+
+# Market against market: the going rate now against the going rate then,
+# like for like. A lowest buyout is one seller, so reading it against an
+# old market would mix that seller's undercutting into a figure meant to
+# describe the item. The bases only differ when min and market differ,
+# which is why this fixture keeps them well apart.
+with tempfile.TemporaryDirectory() as _btmp:
+    _bconn = fa.open_db(os.path.join(_btmp, "basis.sqlite3"))
+
+    def _reading(mn, mk, when):
+        _r = [{"item_id": 13463, "min_unit_price": mn, "market_price": mk,
+               "median_price": mk, "quantity": 500, "listings": 10,
+               "bid_only": 0, "tl_short": 0, "tl_medium": 0, "tl_long": 0,
+               "tl_very_long": 0, "depth": [(mn, 500, 500)],
+               "auction_ids": []}]
+        _sid = fa.store_snapshot(_bconn, 110, "eu", _r, None)
+        _bconn.execute("UPDATE snapshots SET taken_at = ? WHERE id = ?",
+                       (when, _sid))
+        _bconn.commit()
+
+    _bnow = int(time.time())
+    # A week ago the market was 100g, a day ago 200g, now 400g. The low
+    # sits well under it throughout and moves on its own path.
+    _reading(10000, 1000000, _bnow - 7 * 86400)
+    _reading(20000, 2000000, _bnow - 86400)
+    _reading(50000, 4000000, _bnow)
+
+    _brows = fa.item_rows(_bconn, fa.latest_snapshot(_bconn, 110), [13463])
+    check("24h change is market against market", _brows[0]["change_24h"], 100.0)
+    check("7d change is market against market", _brows[0]["change_7d"], 300.0)
+    # The low against the old market reads -97.5%, the low against the old
+    # low +150%. Both have been the rule here at some point; neither is now.
+    check("not the low against the old market",
+          round(_brows[0]["change_24h"], 1) == round(fa.pct(50000, 2000000), 1),
+          False)
+    check("not the low against the old low",
+          round(_brows[0]["change_24h"], 1) == round(fa.pct(50000, 20000), 1),
+          False)
+    check("the low is still reported beside it", _brows[0]["min"], 50000)
+    check("and the market it was measured on", _brows[0]["market"], 4000000)
+
+
 print(f"{checks} checks run")
 if failures:
     print(f"\n{len(failures)} FAILURES:")
