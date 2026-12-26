@@ -85,10 +85,10 @@ GUIDE_MATERIALS = {
 # Earthen Vest is used at two different skill bands, so its printed totals
 # differ by step and cannot be keyed on the recipe's name alone.
 BY_STEP = {
-    (138, 140): {"Bolt of Silk Cloth": 6, "Elemental Earth": 2,
-                 "Fine Thread": 4},
-    (149, 158): {"Bolt of Silk Cloth": 27, "Elemental Earth": 9,
-                 "Fine Thread": 18},
+    (138, 140): {"Bolt of Silk Cloth": 6, "Fine Thread": 4,
+                 "Thick Spider's Silk": 4},
+    (149, 158): {"Bolt of Silk Cloth": 30, "Fine Thread": 20,
+                 "Thick Spider's Silk": 20},
 }
 
 
@@ -256,14 +256,17 @@ def main():
             ("read", "2026-12-27"),
             ("note", "The planner's \"Easiest\" plan to 230, with its own "
                      "average craft counts; it optimises crafts, not gold. "
-                     "One step departs from its default: Azure Silk Cloak "
-                     "replaces Robe of Power at 158-170, which the planner "
-                     "offers there and which costs a quarter as much. Two "
-                     "patterns are bought from vendors and are NOT in the "
-                     "figures above, which cover reagents only: Bright "
-                     "Yellow Shirt from Danielle Zipstitch in Duskwood at "
-                     "8s 47c, and Azure Silk Cloak from Brienna Starglow in "
-                     "Feralas at 15s 78c, so about 24s in all. Crafts are the "
+                     "Two steps depart from its defaults, each taking an "
+                     "alternative the planner offers on that step, both to "
+                     "get off elementals: Azure Silk Cloak for Robe of Power "
+                     "at 158-170, and Enchanter's Cowl for Earthen Vest at "
+                     "138-140 and 149-158. Three patterns are bought from "
+                     "vendors and are NOT in the figures above, which cover "
+                     "reagents only: Bright Yellow Shirt from Danielle "
+                     "Zipstitch in Duskwood at 8s 47c, Azure Silk Cloak from "
+                     "Brienna Starglow in Feralas at 15s 78c, and Enchanter's "
+                     "Cowl from Xizk Goodstitch in Stranglethorn Vale at 10s, "
+                     "so about 34s in all. Crafts are the "
                      "average; the planner's count for covering 9 players "
                      "in 10 is higher, and shopping to the average will "
                      "leave some trips short."),

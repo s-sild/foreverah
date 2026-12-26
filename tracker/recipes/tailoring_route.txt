@@ -15,12 +15,21 @@
 # the step list below rather than used, since the plan is costed at the
 # average like the other two professions.
 #
-# ONE DELIBERATE DEPARTURE from the planner's default: at 158-170 it picks
-# Robe of Power, and this file takes Azure Silk Cloak, which the planner
-# itself offers as the alternative on that step. Robe of Power wants 24
-# Elemental Earth and 24 Elemental Air, which at the time of reading cost
-# 84g against the cloak's 4g 63s of silk and dye, and it needs a Spinning
-# Wheel besides. Nothing else departs from the planner.
+# TWO DELIBERATE DEPARTURES from the planner's defaults, both of them taken
+# from the alternatives the planner itself offers on those steps, and both
+# for the same reason: its picks are priced in elementals and the swaps are
+# priced in silk.
+#
+#   158-170  Azure Silk Cloak for Robe of Power. Robe of Power wants 24
+#            Elemental Earth and 24 Elemental Air, which at the time of
+#            reading came to 84g against the cloak's 4g 63s of silk and
+#            dye, and it needs a Spinning Wheel besides.
+#   138-140  Enchanter's Cowl for Earthen Vest, and the same at 149-158,
+#            since the two bands run the same recipe and swap together.
+#            Eleven Elemental Earth at 1g 59s against twenty Thick Spider's
+#            Silk at 7s: 20g of reagents becomes 5g.
+#
+# Nothing else departs from the planner.
 #
 # The planner prints vendor prices in a money widget whose gold element is
 # simply absent when there is no gold. Read the parts, not the digits: the
@@ -38,9 +47,9 @@
 116|125|Bright Yellow Shirt|10|Vendor: Danielle Zipstitch, Duskwood
 125|132|Azure Silk Hood|7|Trainer
 132|138|Lesser Wizard's Robe|7|Trainer
-138|140|Earthen Vest|2|Trainer
+138|140|Enchanter's Cowl|2|Vendor: Xizk Goodstitch, Stranglethorn Vale
 140|149|Bolt of Mageweave|11|Trainer
-149|158|Earthen Vest|9|Trainer
+149|158|Enchanter's Cowl|10|Vendor: Xizk Goodstitch, Stranglethorn Vale
 158|170|Azure Silk Cloak|13|Vendor: Brienna Starglow, Feralas
 170|180|Black Mageweave Vest|10|Trainer
 180|190|Orange Mageweave Shirt|11|Trainer
