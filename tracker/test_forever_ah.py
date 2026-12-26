@@ -1380,12 +1380,14 @@ wanted = {"Major Mana Potion", "Greater Fire Protection Potion",
           "Greater Frost Protection Potion", "Greater Arcane Elixir",
           "Elixir of the Mongoose", "Elixir of the Phalanx",
           "Elixir of Greater Fortitude", "Flask of Distilled Wisdom",
-          "Flask of Supreme Power"}
+          "Flask of Supreme Power", "Greater Mana Potion"}
 check("it holds exactly the ones asked for",
       {r["name"] for r in book["recipes"]}, wanted)
+# Both vials are vendor goods. Greater Mana Potion takes the leaded one,
+# which is cheaper and easy to mistake for the crystal sort.
 check("only vials are vendor-stocked here",
       {g[0] for r in book["recipes"] for g in r["reagents"] if len(g) > 2},
-      {"Crystal Vial"})
+      {"Crystal Vial", "Leaded Vial"})
 check("every recipe names its skill",
       all(isinstance(r.get("skill"), int) for r in book["recipes"]), True)
 
