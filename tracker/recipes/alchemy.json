@@ -294,6 +294,28 @@
    "learned": "Trainer, 90s",
    "confidence": "sourced",
    "note": "Reagents and skill read from Wowhead's Forever spell 11448 on 26 December. A Leaded Vial, not a Crystal Vial."
+  },
+  {
+   "name": "Superior Mana Potion",
+   "skill": 260,
+   "reagents": [
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Blindweed",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Recipe: source not checked",
+   "confidence": "sourced",
+   "note": "Reagents and skill read from Wowhead's Forever spell 17553 on 26 December. The spell page shows no training cost, so it is taught by a recipe rather than a trainer; which recipe was not looked up."
   }
  ]
 }

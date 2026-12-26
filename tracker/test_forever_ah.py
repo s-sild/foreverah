@@ -1380,7 +1380,8 @@ wanted = {"Major Mana Potion", "Greater Fire Protection Potion",
           "Greater Frost Protection Potion", "Greater Arcane Elixir",
           "Elixir of the Mongoose", "Elixir of the Phalanx",
           "Elixir of Greater Fortitude", "Flask of Distilled Wisdom",
-          "Flask of Supreme Power", "Greater Mana Potion"}
+          "Flask of Supreme Power", "Greater Mana Potion",
+          "Superior Mana Potion"}
 check("it holds exactly the ones asked for",
       {r["name"] for r in book["recipes"]}, wanted)
 # Both vials are vendor goods. Greater Mana Potion takes the leaded one,
