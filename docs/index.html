@@ -167,6 +167,9 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
   padding:6px 12px;font-family:inherit;min-width:150px;cursor:pointer}
 .profbar select:hover{border-color:var(--accent)}
 .subtabs{display:flex;gap:6px}
+.recfilter{display:flex;align-items:center;gap:10px;margin-top:12px;
+  flex-wrap:wrap}
+.recfilter label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .subtabs button{background:var(--panel2);border:1px solid var(--line);
   color:var(--dim);padding:6px 16px;border-radius:var(--r-pill);
   font-size:13px;cursor:pointer}
@@ -2735,6 +2738,11 @@ let BOOKS = null;
 // The recipes table sorts on its own key: the watchlist's sortKey belongs to
 // a different set of columns, and sharing it would make one table's header
 // rearrange the other.
+// The book is the whole profession, which is a list rather than an answer.
+// The view defaults to what pays and has a real book behind it, plus every
+// flask whatever its depth, since those are the ones worth making to order.
+let recAll = false;
+const REC_MIN_LOTS = 40;
 let recSort = {k: "profit", dir: -1};
 
 function sortRecipes(list){
@@ -2788,6 +2796,8 @@ async function renderRecipes(){
     if (!id) return;
     td.onclick = e => { e.stopPropagation(); showMargin(id); };
   });
+  const all = document.getElementById("recall");
+  if (all) all.onchange = () => { recAll = all.checked; renderRecipes(); };
   box.querySelectorAll("th[data-rk]").forEach(th => {
     th.onclick = () => {
       const k = th.dataset.rk;
@@ -2800,8 +2810,16 @@ async function renderRecipes(){
   });
 }
 
+function recipeShown(r){
+  if (recAll) return true;
+  if (/\bFlasks?\b/i.test(r.name)) return true;      // always, however thin
+  if (r.profit === null || r.profit <= 0) return false;
+  return (r.listings || 0) >= REC_MIN_LOTS;
+}
+
 function bookCard(b){
-  const rows = sortRecipes(b.recipes).map(r => {
+  const shown = b.recipes.filter(recipeShown);
+  const rows = sortRecipes(shown).map(r => {
     const mats = `<div class="matrow">` + r.reagents.map(g =>
       `<span class="mat${g.cost === null ? " miss" : ""}"`
       + ` data-price="${g.id || ""}" data-qty="${g.qty}"`
@@ -2845,6 +2863,14 @@ function bookCard(b){
       ${recHead("profit", "Profit", "num")}${recHead("margin", "Margin", "num")}
       ${recHead("listed", "Listed", "num")}
     </tr></thead><tbody>${rows}</tbody></table>
+    <div class="recfilter">
+      <label><input type="checkbox" id="recall"${recAll ? " checked" : ""}>
+        show all ${fmtNum(b.recipes.length)} recipes</label>
+      <span class="sub">${recAll
+        ? "every recipe the profession has, most of which nobody buys"
+        : `showing ${fmtNum(shown.length)} that pay and have ${
+            REC_MIN_LOTS}+ lots behind them, plus every flask`}</span>
+    </div>
     <div class="sub" style="margin-top:12px">Priced at this house, now.
       Click a column to sort. Reagents are priced at market &mdash; the
       quantity-weighted average of the cheapest slice &mdash; because a batch
@@ -2853,7 +2879,11 @@ function bookCard(b){
       under the book will understate a craft here. After cut takes off the
       ${Math.round(b.ah_cut * 100)}% the auction house keeps.
       Listed is how many are already up \u2014 a fat margin on a crowded book
-      is a queue, not a trade. From
+      is a queue, not a trade. The default view hides recipes with thin
+      books, depth standing in for turnover: what actually sells cannot be
+      measured from here, because a listing that disappears may have been
+      bought, cancelled or expired, and undercutters cancel and relist all
+      day long. From
       <a href="${esc(src.url || "#")}" target="_blank" rel="noopener"
         >${esc(src.primary || "source")}</a>, read ${esc(src.read || "")}.
       ${esc(src.note || "")}</div>
