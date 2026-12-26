@@ -1,0 +1,9204 @@
+{
+ "_comment": "Every tailoring recipe Forever's client carries, built by tools/build_tailoring.py from recipes/tailoring_forever.txt, with Wowhead's 1-300 levelling route from recipes/tailoring_route.txt. Do not edit by hand: edit the lists and rebuild. Reagents are named here but were read as item ids, so Coarse Thread cannot be priced as Rune Thread. A third element \"vendor\" marks a reagent a vendor actually stocks; without it the reagent is priced from the auction house. Blizzard's purchase_price is NOT evidence of vendor availability. Route materials are reagents x crafts and were reconciled against the guide's own printed totals at build time.",
+ "profession": "Tailoring",
+ "source": {
+  "primary": "Wowhead's Forever spell listing for Tailoring",
+  "url": "https://www.wowhead.com/forever/spells/professions/tailoring",
+  "read": "2026-12-26",
+  "note": "All 423 rows the listing reports, of which the proficiency ranks and any recipe whose reagents do not resolve against Blizzard's item table are dropped at build time."
+ },
+ "route_source": {
+  "primary": "Wowhead's Forever tailoring levelling guide",
+  "url": "https://www.wowhead.com/forever/profession-leveling-guides/tailoring",
+  "read": "2026-12-26",
+  "note": "Wowhead's own average craft counts, which assume starting from skill 1. The route optimises skill-ups per craft, not gold."
+ },
+ "ah_cut": 0.05,
+ "recipes": [
+  {
+   "name": "Boots of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bottomless Bag",
+   "skill": 300,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Mooncloth",
+     12
+    ],
+    [
+     "Large Brilliant Shard",
+     2
+    ],
+    [
+     "Pristine Scale",
+     5
+    ],
+    [
+     "Pristine Hide",
+     5
+    ],
+    [
+     "Viridian Dye",
+     8
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bottomless Reagent Bag",
+   "skill": 300,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Mooncloth",
+     4
+    ],
+    [
+     "Large Brilliant Shard",
+     2
+    ],
+    [
+     "Pristine Leather",
+     5
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Pristine Hide",
+     5
+    ],
+    [
+     "Pristine Scale",
+     5
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloak of Earth and Sky",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     1
+    ],
+    [
+     "Mooncloth",
+     1
+    ],
+    [
+     "Bolt of Runecloth",
+     5
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Demonheart Boots",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Demonheart Gloves",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Demonheart Leggings",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     5
+    ],
+    [
+     "Mooncloth",
+     3
+    ],
+    [
+     "Bolt of Runecloth",
+     22
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fel Cape",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     1
+    ],
+    [
+     "Mooncloth",
+     1
+    ],
+    [
+     "Bolt of Runecloth",
+     5
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Felblood Soul Bag",
+   "skill": 300,
+   "reagents": [
+    [
+     "Felcloth",
+     8
+    ],
+    [
+     "Bolt of Runecloth",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gloves of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Handguards of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Leggings of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     5
+    ],
+    [
+     "Mooncloth",
+     3
+    ],
+    [
+     "Bolt of Runecloth",
+     22
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Loom",
+   "skill": 300,
+   "reagents": [
+    [
+     "Bottled Screams",
+     1
+    ],
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Simple Wood",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mana-infused Cord",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     2
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     7
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Manaflare Boots",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Manaflare Gloves",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Manaflare Mantle",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Manaflare Pants",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     5
+    ],
+    [
+     "Mooncloth",
+     3
+    ],
+    [
+     "Bolt of Runecloth",
+     22
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mantle of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pants of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     5
+    ],
+    [
+     "Mooncloth",
+     3
+    ],
+    [
+     "Bolt of Runecloth",
+     22
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pauldrons of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Rime-encrusted Boots",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     2
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     7
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Robes of Fiery Devastation",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     3
+    ],
+    [
+     "Bolt of Runecloth",
+     9
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Sylvan Crown",
+   "skill": 300,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Living Essence",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Sylvan Shoulders",
+   "skill": 300,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     2
+    ],
+    [
+     "Living Essence",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Treads of Conviction",
+   "skill": 300,
+   "reagents": [
+    [
+     "Malleable Essence of Nature",
+     3
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Rune Thread",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Belt of the Archmage",
+   "skill": 295,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     16
+    ],
+    [
+     "Ghost Dye",
+     8
+    ],
+    [
+     "Mooncloth",
+     8
+    ],
+    [
+     "Essence of Water",
+     10
+    ],
+    [
+     "Essence of Fire",
+     10
+    ],
+    [
+     "Large Brilliant Shard",
+     4
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     10
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gloves of Spell Mastery",
+   "skill": 295,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     10
+    ],
+    [
+     "Mooncloth",
+     8
+    ],
+    [
+     "Ghost Dye",
+     8
+    ],
+    [
+     "Golden Pearl",
+     4
+    ],
+    [
+     "Huge Emerald",
+     4
+    ],
+    [
+     "Enchanted Leather",
+     6
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     10
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Robe of the Archmage",
+   "skill": 295,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     12
+    ],
+    [
+     "Essence of Fire",
+     8
+    ],
+    [
+     "Essence of Air",
+     8
+    ],
+    [
+     "Essence of Earth",
+     8
+    ],
+    [
+     "Essence of Water",
+     8
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     10
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Swarmtender's Footpads",
+   "skill": 295,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Small Brilliant Shard",
+     1
+    ],
+    [
+     "Essence of Water",
+     3
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Truefaith Vestments",
+   "skill": 295,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     12
+    ],
+    [
+     "Mooncloth",
+     8
+    ],
+    [
+     "Righteous Orb",
+     2
+    ],
+    [
+     "Golden Pearl",
+     2
+    ],
+    [
+     "Ghost Dye",
+     8
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     10
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Venomspew Footpads",
+   "skill": 295,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Small Brilliant Shard",
+     1
+    ],
+    [
+     "Essence of Air",
+     3
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Argent Shoulders",
+   "skill": 290,
+   "reagents": [
+    [
+     "Mooncloth",
+     5
+    ],
+    [
+     "Guardian Stone",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mantle of the Timbermaw",
+   "skill": 290,
+   "reagents": [
+    [
+     "Mooncloth",
+     5
+    ],
+    [
+     "Essence of Earth",
+     5
+    ],
+    [
+     "Living Essence",
+     5
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Swarmtender's Cord",
+   "skill": 290,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Small Brilliant Shard",
+     1
+    ],
+    [
+     "Essence of Water",
+     3
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Venomspew Cord",
+   "skill": 290,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Small Brilliant Shard",
+     1
+    ],
+    [
+     "Essence of Air",
+     3
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Felcloth Bag",
+   "skill": 285,
+   "reagents": [
+    [
+     "Felcloth",
+     12
+    ],
+    [
+     "Enchanted Leather",
+     6
+    ],
+    [
+     "Dark Rune",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     4
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Boots",
+   "skill": 285,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Mooncloth",
+     4
+    ],
+    [
+     "Black Pearl",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runed Stygian Belt",
+   "skill": 285,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     2
+    ],
+    [
+     "Dark Rune",
+     6
+    ],
+    [
+     "Felcloth",
+     2
+    ],
+    [
+     "Enchanted Leather",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runed Stygian Boots",
+   "skill": 285,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Dark Rune",
+     6
+    ],
+    [
+     "Felcloth",
+     4
+    ],
+    [
+     "Enchanted Leather",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runed Stygian Leggings",
+   "skill": 285,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Dark Rune",
+     8
+    ],
+    [
+     "Felcloth",
+     6
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Swarmtender's Gloves",
+   "skill": 285,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Small Brilliant Shard",
+     1
+    ],
+    [
+     "Essence of Water",
+     3
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Venomspew Gloves",
+   "skill": 285,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Small Brilliant Shard",
+     1
+    ],
+    [
+     "Essence of Air",
+     3
+    ],
+    [
+     "Rune Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloak of Warding",
+   "skill": 280,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     12
+    ],
+    [
+     "Guardian Stone",
+     4
+    ],
+    [
+     "Arcanite Bar",
+     1
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Inferno Gloves",
+   "skill": 280,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     12
+    ],
+    [
+     "Essence of Fire",
+     10
+    ],
+    [
+     "Star Ruby",
+     2
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Circlet",
+   "skill": 280,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Mooncloth",
+     6
+    ],
+    [
+     "Azerothian Diamond",
+     1
+    ],
+    [
+     "Enchanted Leather",
+     2
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Gloves",
+   "skill": 280,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     12
+    ],
+    [
+     "Mooncloth",
+     6
+    ],
+    [
+     "Golden Pearl",
+     2
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloak of Fire",
+   "skill": 275,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Fire",
+     4
+    ],
+    [
+     "Heart of Fire",
+     4
+    ],
+    [
+     "Elemental Fire",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Robe",
+   "skill": 275,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Mooncloth",
+     4
+    ],
+    [
+     "Golden Pearl",
+     2
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Shoulders",
+   "skill": 275,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Mooncloth",
+     5
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Vest",
+   "skill": 270,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Mooncloth",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Crown",
+   "skill": 260,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Earth",
+     3
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Hood",
+   "skill": 260,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Ghost Dye",
+     3
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Shoulders",
+   "skill": 260,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     7
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ],
+    [
+     "Rugged Leather",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Wizardweave Turban",
+   "skill": 260,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Dream Dust",
+     4
+    ],
+    [
+     "Star Ruby",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Argent Boots",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Enchanted Leather",
+     4
+    ],
+    [
+     "Golden Pearl",
+     2
+    ],
+    [
+     "Guardian Stone",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Big Bag of Enchantment",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Large Brilliant Shard",
+     4
+    ],
+    [
+     "Enchanted Leather",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Cuffs",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Essence of Earth",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Boots",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Ghost Dye",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rugged Leather",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Bag",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Mooncloth",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     10
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Reagent Bag",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Mooncloth",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     10
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Satchel of Cenarius",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Mooncloth",
+     2
+    ],
+    [
+     "Black Lotus",
+     1
+    ],
+    [
+     "Ironweb Spider Silk",
+     4
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Wisdom of the Timbermaw",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Essence of Earth",
+     3
+    ],
+    [
+     "Living Essence",
+     3
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Wizardweave Robe",
+   "skill": 255,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Dream Dust",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crusader's Knapsack",
+   "skill": 250,
+   "reagents": [
+    [
+     "Righteous Orb",
+     1
+    ],
+    [
+     "Bolt of Runecloth",
+     14
+    ],
+    [
+     "Red Dye",
+     8,
+     "vendor"
+    ],
+    [
+     "Ironweb Spider Silk",
+     3
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Vest",
+   "skill": 250,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Essence of Earth",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Mantle",
+   "skill": 250,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Ghost Dye",
+     3
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Winter Clothes",
+   "skill": 250,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Bolt of Woolen Cloth",
+     1
+    ],
+    [
+     "Green Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Winter Clothes",
+   "skill": 250,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Bolt of Woolen Cloth",
+     1
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Cuffs",
+   "skill": 250,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest+Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Headband",
+   "skill": 250,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brightcloth Pants",
+   "skill": 245,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Gold Bar",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Leggings",
+   "skill": 245,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Earth",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Felcloth Hood",
+   "skill": 245,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Felcloth",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Pants",
+   "skill": 245,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Ghost Dye",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth Leggings",
+   "skill": 245,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Mooncloth",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Robe of Winter Night",
+   "skill": 245,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     10
+    ],
+    [
+     "Felcloth",
+     12
+    ],
+    [
+     "Essence of Undeath",
+     4
+    ],
+    [
+     "Essence of Water",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Mantle",
+   "skill": 240,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Earth",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Felcloth Boots",
+   "skill": 240,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Felcloth",
+     4
+    ],
+    [
+     "Rugged Leather",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Pants",
+   "skill": 240,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Gloves",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Black Pearl",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Sandals",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     6
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Black Pearl",
+     6
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cindercloth Pants",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Fire",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fiery Gloves",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Heart of Fire",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fiery Sandals",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     6
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Heart of Fire",
+     6
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frostweave Pants",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Water",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frothing Gloves",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Globe of Water",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frothing Sandals",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     6
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Globe of Water",
+     6
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gilded Gloves",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Gold Bar",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gilded Sandals",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     6
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Gold Bar",
+     6
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Golden Gloves",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Golden Pearl",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Golden Sandals",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     6
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Golden Pearl",
+     2
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Radiant Gloves",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Large Radiant Shard",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Radiant Sandals",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     6
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Large Radiant Shard",
+     2
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Boots",
+   "skill": 235,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     2
+    ],
+    [
+     "Rugged Leather",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brightcloth Cloak",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Gold Bar",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cenarion Herb Bag",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Purple Lotus",
+     10
+    ],
+    [
+     "Morrowgrain",
+     8
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cindercloth Cloak",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Essence of Fire",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Enchanted Runecloth Bag",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Greater Eternal Essence",
+     2
+    ],
+    [
+     "Rune Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Felcloth Pants",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Felcloth",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mooncloth",
+   "skill": 230,
+   "reagents": [
+    [
+     "Felcloth",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Gloves",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Rugged Leather",
+     4
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Wizardweave Leggings",
+   "skill": 230,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Dream Dust",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brightcloth Gloves",
+   "skill": 225,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Gold Bar",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brightcloth Robe",
+   "skill": 225,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Gold Bar",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cindercloth Gloves",
+   "skill": 225,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heart of Fire",
+     3
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Boots",
+   "skill": 225,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Essence of Earth",
+     2
+    ],
+    [
+     "Rugged Leather",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Gloves",
+   "skill": 225,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Ghost Dye",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Vest",
+   "skill": 225,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Ghost Dye",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Belt",
+   "skill": 220,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     3
+    ],
+    [
+     "Ghost Dye",
+     2
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Cloak",
+   "skill": 220,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Waistcord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Black Pearl",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cindercloth Vest",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Heart of Fire",
+     3
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Cord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Essence of Earth",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthenweave Gloves",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Essence of Earth",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fiery Waistcord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Heart of Fire",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frostweave Gloves",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     3
+    ],
+    [
+     "Essence of Water",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frothing Waistcord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Globe of Water",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghostweave Cord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Ghost Dye",
+     1
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gilded Waistcord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Gold Bar",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Golden Waistcord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Golden Pearl",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Radiant Waistcord",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Large Radiant Shard",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Bag",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Rugged Leather",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Reagent Bag",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Rugged Leather",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Viridian Dye",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Robe",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Tunic",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Ironweb Spider Silk",
+     1
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Soul Pouch",
+   "skill": 215,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     6
+    ],
+    [
+     "Rugged Leather",
+     4
+    ],
+    [
+     "Ichor of Undeath",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frostweave Robe",
+   "skill": 210,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Globe of Water",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frostweave Tunic",
+   "skill": 210,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     5
+    ],
+    [
+     "Globe of Water",
+     2
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Runecloth Belt",
+   "skill": 210,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     3
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bolt of Runecloth",
+   "skill": 205,
+   "reagents": [
+    [
+     "Runecloth",
+     5
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Dreamweave Circlet",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Wildvine",
+     4
+    ],
+    [
+     "Heart of the Wild",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Truesilver Bar",
+     1
+    ],
+    [
+     "Jade",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Festival Dress",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Festival Suit",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Runecloth",
+     4
+    ],
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Rune Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherflame Cuffs",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     10
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Heart of Fire",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherfroth Cuffs",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     10
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Globe of Water",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Nethergeld Cuffs",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     10
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Gold Bar",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherlight Cuffs",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     10
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Large Radiant Shard",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherpearl Cuffs",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     10
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Black Pearl",
+     6
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Nethershine Cuffs",
+   "skill": 205,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     10
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     4
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Golden Pearl",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Admiral's Hat",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Long Elegant Feather",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Boots",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Thick Leather",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Headband",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Shoulders",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cindercloth Boots",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Heart of Fire",
+     1
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Thick Leather",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Mageweave Bag",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Mageweave Headband",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadoweave Boots",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Shadow Silk",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Thick Leather",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadoweave Gloves",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Shadow Silk",
+     5
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadoweave Mask",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Shadow Silk",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadoweave Pants",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Shadow Silk",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadoweave Robe",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Shadow Silk",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadoweave Shoulders",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Shadow Silk",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Simple Black Dress",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Black Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Tuxedo Shirt",
+   "skill": 200,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherflame Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Heart of Fire",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherfroth Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Globe of Water",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Nethergeld Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Gold Bar",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherlight Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Large Radiant Shard",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Netherpearl Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Black Pearl",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Nethershine Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Golden Pearl",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pink Mageweave Shirt",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Pink Dye",
+     1
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Mageweave Shoulders",
+   "skill": 195,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Cord",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     3
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Black Pearl",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cindercloth Robe",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Heart of Fire",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Dreamweave Gloves",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Wildvine",
+     4
+    ],
+    [
+     "Heart of the Wild",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Dreamweave Vest",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Wildvine",
+     6
+    ],
+    [
+     "Heart of the Wild",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Enchanted Mageweave Pouch",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Vision Dust",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fiery Cord",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     3
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Heart of Fire",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frothing Cord",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     3
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Globe of Water",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gilded Cord",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     3
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Gold Bar",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Golden Cord",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     3
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Golden Pearl",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lavender Mageweave Shirt",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Purple Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mageweave Bag",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mageweave Reagent Bag",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Radiant Cord",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     3
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Large Radiant Shard",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Mageweave Gloves",
+   "skill": 190,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Orange Martial Shirt",
+   "skill": 185,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Orange Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Gloves",
+   "skill": 180,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Orange Mageweave Shirt",
+   "skill": 180,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     1
+    ],
+    [
+     "Orange Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Mageweave Pants",
+   "skill": 180,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Mageweave Vest",
+   "skill": 180,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone",
+   "confidence": "sourced"
+  },
+  {
+   "name": "White Bandit Mask",
+   "skill": 180,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     1
+    ],
+    [
+     "Bleach",
+     1,
+     "vendor"
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Cowl",
+   "skill": 175,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     7
+    ],
+    [
+     "Lesser Mystic Essence",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     4,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Epaulets",
+   "skill": 175,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Lesser Mystic Essence",
+     1
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Robe",
+   "skill": 175,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Cowl",
+   "skill": 175,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     7
+    ],
+    [
+     "Lesser Mystic Essence",
+     2
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     8,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Epaulets",
+   "skill": 175,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Lesser Mystic Essence",
+     1
+    ],
+    [
+     "Heavy Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Gloves",
+   "skill": 175,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Elemental Fire",
+     2
+    ],
+    [
+     "Fire Oil",
+     2
+    ],
+    [
+     "Thick Leather",
+     2
+    ],
+    [
+     "Red Dye",
+     4,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Leggings",
+   "skill": 170,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Silken Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Mageweave Vest",
+   "skill": 170,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Silken Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Robe",
+   "skill": 170,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Elemental Fire",
+     4
+    ],
+    [
+     "Mana Potion",
+     2
+    ],
+    [
+     "Red Dye",
+     4,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Silk Shoulders",
+   "skill": 170,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Elemental Earth",
+     2
+    ],
+    [
+     "Silken Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Handwraps",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Black Pearl",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Swashbuckler's Shirt",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Black Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Silk Cuffs",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Elemental Earth",
+     1
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fiery Handwraps",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Heart of Fire",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frothing Handwraps",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Globe of Water",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gilded Handwraps",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Gold Bar",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Golden Handwraps",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Golden Pearl",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Icy Cloak",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     3
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Frost Oil",
+     1
+    ],
+    [
+     "Thick Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Radiant Handwraps",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     6
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Large Radiant Shard",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Star Belt",
+   "skill": 165,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Heavy Leather",
+     4
+    ],
+    [
+     "Citrine",
+     1
+    ],
+    [
+     "Iron Buckle",
+     1
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Pantaloons",
+   "skill": 160,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Silk Belt",
+   "skill": 160,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Elemental Earth",
+     4
+    ],
+    [
+     "Heavy Leather",
+     4
+    ],
+    [
+     "Iron Buckle",
+     1
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Silk Gloves",
+   "skill": 160,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Elemental Earth",
+     2
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Shoulders",
+   "skill": 155,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Naga Scale",
+     2
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Shoulders",
+   "skill": 155,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Fire Oil",
+     2
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Holiday Shirt",
+   "skill": 155,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Green Dye",
+     4,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Robe of Power",
+   "skill": 155,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     2
+    ],
+    [
+     "Elemental Earth",
+     2
+    ],
+    [
+     "Elemental Water",
+     2
+    ],
+    [
+     "Elemental Fire",
+     2
+    ],
+    [
+     "Elemental Air",
+     2
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Silk Pack",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Black Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Black Slippers",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Black Pearl",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Vest",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Silk Hood",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Elemental Earth",
+     2
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fiery Slippers",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     2
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Heart of Fire",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frothing Slippers",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Globe of Water",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gilded Slippers",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Gold Bar",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Golden Slippers",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Golden Pearl",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Long Silken Cloak",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Mana Potion",
+     1
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Radiant Slippers",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     8
+    ],
+    [
+     "Heavy Silken Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Magenta Dye",
+     1
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Large Radiant Shard",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Rich Purple Silk Shirt",
+   "skill": 150,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Purple Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Cloak",
+   "skill": 145,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fire Oil",
+     2
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Silk Slippers",
+   "skill": 145,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Elemental Earth",
+     1
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Heavy Leather",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Silken Shoulders",
+   "skill": 145,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Spider Belt",
+   "skill": 145,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Thick Spider's Silk",
+     2
+    ],
+    [
+     "Iron Buckle",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Silk Belt",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Elemental Water",
+     1
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Iron Buckle",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Silk Cloak",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bolt of Mageweave",
+   "skill": 140,
+   "reagents": [
+    [
+     "Mageweave Cloth",
+     5
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Boots of the Enchanter",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Thick Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Crimson Silk Belt",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Iron Buckle",
+     1
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Leggings",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Elemental Earth",
+     1
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Silk Pack",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Heavy Leather",
+     3
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Green Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Swashbuckler's Shirt",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Spinning Wheel",
+   "skill": 140,
+   "reagents": [
+    [
+     "Simple Wood",
+     2
+    ],
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Tuxedo Jacket",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Tuxedo Pants",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     4
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "White Wedding Dress",
+   "skill": 140,
+   "reagents": [
+    [
+     "Bolt of Mageweave",
+     5
+    ],
+    [
+     "Heavy Silken Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Earthen Vest",
+   "skill": 135,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Elemental Earth",
+     1
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Formal White Shirt",
+   "skill": 135,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Bleach",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Hood",
+   "skill": 135,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Shadow Oil",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Enchanter's Cowl",
+   "skill": 130,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Thick Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Silk Armor",
+   "skill": 130,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Green Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Silk Vest",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     5
+    ],
+    [
+     "Blue Dye",
+     4,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Flame Circlet",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Fire Oil",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Pearly Circlet",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Small Lustrous Pearl",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Pristine Circlet",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Pristine Leather",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Shadow Circlet",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Shadowgem",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Shining Circlet",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Pyrite",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Silky Circlet",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Spider's Silk",
+     6
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flame Leggings",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Fire Oil",
+     8
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearly Leggings",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Small Lustrous Pearl",
+     8
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pristine Leggings",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Pristine Leather",
+     8
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Robes of Arcana",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Leggings",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Shadowgem",
+     8
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shining Leggings",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Pyrite",
+     8
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silk Headband",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silk Reagent Bag",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Heavy Leather",
+     2
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     3
+    ]
+   ],
+   "learned": "Quest+Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silky Leggings",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Spider's Silk",
+     8
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Small Silk Pack",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Heavy Leather",
+     2
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Truefaith Gloves",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Heavy Leather",
+     2
+    ],
+    [
+     "Healing Potion",
+     4
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "White Swashbuckler's Shirt",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Bleach",
+     2,
+     "vendor"
+    ],
+    [
+     "Silken Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Silk Gloves",
+   "skill": 120,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Heavy Leather",
+     2
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Silk Hood",
+   "skill": 120,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     2
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Dark Silk Shirt",
+   "skill": 120,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     2
+    ],
+    [
+     "Gray Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Hands of Darkness",
+   "skill": 120,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Heavy Leather",
+     2
+    ],
+    [
+     "Shadow Protection Potion",
+     2
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Silk Pants",
+   "skill": 115,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Spider Silk Slippers",
+   "skill": 115,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
+    ],
+    [
+     "Spider's Silk",
+     1
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bright Yellow Shirt",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     1
+    ],
+    [
+     "Yellow Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flame Gown",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Fire Oil",
+     6
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Wizard's Robe",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     2
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearly Gown",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Small Lustrous Pearl",
+     6
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pristine Gown",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Pristine Leather",
+     6
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Gown",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Shadowgem",
+     6
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shining Gown",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Pyrite",
+     6
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silky Gown",
+   "skill": 110,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     4
+    ],
+    [
+     "Spider's Silk",
+     6
+    ],
+    [
+     "Silver Bar",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gloves of Meditation",
+   "skill": 105,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Elixir of Wisdom",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bolt of Silk Cloth",
+   "skill": 100,
+   "reagents": [
+    [
+     "Silk Cloth",
+     4
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Flame Leggings",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Fire Oil",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Pearly Leggings",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Small Lustrous Pearl",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Pristine Leggings",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Pristine Leather",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Shadow Leggings",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Shadowgem",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Shining Leggings",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Pyrite",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Silky Leggings",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Spider's Silk",
+     4
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flame Circlet",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Fire Oil",
+     4
+    ],
+    [
+     "Silver Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearly Circlet",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Small Lustrous Pearl",
+     4
+    ],
+    [
+     "Silver Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Phoenix Gloves",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Iridescent Pearl",
+     1
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Phoenix Pants",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Iridescent Pearl",
+     1
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pristine Circlet",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pristine Leather",
+     4
+    ],
+    [
+     "Silver Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Circlet",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Shadowgem",
+     4
+    ],
+    [
+     "Silver Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shining Circlet",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pyrite",
+     4
+    ],
+    [
+     "Silver Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silky Circlet",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     6
+    ],
+    [
+     "Silken Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Spider's Silk",
+     4
+    ],
+    [
+     "Silver Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Spidersilk Boots",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     2
+    ],
+    [
+     "Medium Leather",
+     4
+    ],
+    [
+     "Spider's Silk",
+     4
+    ],
+    [
+     "Iridescent Pearl",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Reinforced Woolen Shoulders",
+   "skill": 95,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Medium Leather",
+     2
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Stylish Blue Shirt",
+   "skill": 95,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Gray Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Stylish Green Shirt",
+   "skill": 95,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Green Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Gray Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Adept's Robe",
+   "skill": 90,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     5
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Red Dye",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Woolen Bag",
+   "skill": 90,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     5
+    ],
+    [
+     "Red Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Double-stitched Woolen Shoulders",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flame Sash",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Fire Oil",
+     3
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Heavy Woolen Pants",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     5
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearly Sash",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Small Lustrous Pearl",
+     3
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pristine Sash",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pristine Leather",
+     3
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Sash",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Shadowgem",
+     3
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shining Sash",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pyrite",
+     3
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silky Sash",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Spider's Silk",
+     3
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Stylish Red Shirt",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "White Woolen Dress",
+   "skill": 85,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Bleach",
+     4,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gray Woolen Robe",
+   "skill": 80,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     3,
+     "vendor"
+    ],
+    [
+     "Gray Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gray Woolen Shirt",
+   "skill": 80,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     2
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Gray Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Heavy Woolen Cloak",
+   "skill": 80,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Small Lustrous Pearl",
+     2
+    ]
+   ],
+   "learned": "Drop+Zone+Starter",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Blue Overalls",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Flame Gown",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Fire Oil",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Pearly Gown",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Small Lustrous Pearl",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Pristine Gown",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Pristine Leather",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Shadow Gown",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Shadowgem",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Shining Gown",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Pyrite",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Filigreed Silky Gown",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ],
+    [
+     "Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flame Gloves",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Fire Oil",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Woolen Bag",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     5
+    ],
+    [
+     "Green Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Starter",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearly Gloves",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Small Lustrous Pearl",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pristine Gloves",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pristine Leather",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Woolen Boots",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Light Leather",
+     2
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone+Starter",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Gloves",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Shadowgem",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shining Gloves",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pyrite",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silky Gloves",
+   "skill": 75,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     6
+    ],
+    [
+     "Fine Thread",
+     4,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Spider's Silk",
+     2
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Colorful Kilt",
+   "skill": 70,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     5
+    ],
+    [
+     "Red Dye",
+     3,
+     "vendor"
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearl-clasped Cloak",
+   "skill": 70,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Small Lustrous Pearl",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Woolen Boots",
+   "skill": 70,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Light Leather",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Woolen Reagent Bag",
+   "skill": 70,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Leggings",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     5
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Vest",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     5
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Leggings",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     5
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Vest",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     5
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flame Boots",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Fire Oil",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Woolen Vest",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     2
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Green Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Heavy Woolen Gloves",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pearly Boots",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Small Lustrous Pearl",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Pristine Boots",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pristine Leather",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Boots",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Shadowgem",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shining Boots",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Pyrite",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Silky Boots",
+   "skill": 60,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Cerulean Dye",
+     2
+    ],
+    [
+     "Spider's Silk",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Handwraps",
+   "skill": 55,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Coarse Thread",
+     4,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Shoes",
+   "skill": 55,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bolt of Woolen Cloth",
+   "skill": 55,
+   "reagents": [
+    [
+     "Wool Cloth",
+     3
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Handwraps",
+   "skill": 55,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Coarse Thread",
+     4,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Shoes",
+   "skill": 55,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Soft-soled Linen Boots",
+   "skill": 55,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     5
+    ],
+    [
+     "Light Leather",
+     2
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Woolen Cape",
+   "skill": 55,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     1
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Cord",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Azure Stormsewn Cuffs",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Cord",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cloudy Stormsewn Cuffs",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Linen Bag",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Red Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Simple Kilt",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Woolen Bag",
+   "skill": 50,
+   "reagents": [
+    [
+     "Bolt of Woolen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Blue Linen Robe",
+   "skill": 45,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Handstitched Linen Britches",
+   "skill": 45,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Barbaric Linen Vest",
+   "skill": 40,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     4
+    ],
+    [
+     "Light Leather",
+     1
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Linen Shirt",
+   "skill": 40,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Fine Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Green Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Linen Boots",
+   "skill": 40,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Light Leather",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Simple Linen Pants",
+   "skill": 40,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Blue Linen Vest",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brown Linen Shirt",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Green Linen Bracers",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Green Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Linen Cloak",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Novice Arcanist's Sash",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Minor Mana Potion",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Novice Ardent's Sash",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     8
+    ],
+    [
+     "Fine Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Minor Healing Potion",
+     2
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Linen Vest",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Red Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone+Starter",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Reinforced Linen Cape",
+   "skill": 35,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Blue Linen Shirt",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Bolt of Linen Cloth",
+   "skill": 25,
+   "reagents": [
+    [
+     "Linen Cloth",
+     2
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brown Linen Pants",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brown Linen Robe",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Heavy Linen Gloves",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Linen Robe",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     2,
+     "vendor"
+    ],
+    [
+     "Red Dye",
+     2,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop+Zone+Starter",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Red Linen Shirt",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Red Dye",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Simple Dress",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Blue Dye",
+     1,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "White Linen Robe",
+   "skill": 25,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Faction Banner",
+   "skill": 20,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest+Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Faction Banner",
+   "skill": 20,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest+Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Simple Linen Boots",
+   "skill": 20,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     2
+    ],
+    [
+     "Light Leather",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Linen Belt",
+   "skill": 15,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Brown Linen Vest",
+   "skill": 10,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Linen Reagent Bag",
+   "skill": 5,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     6
+    ],
+    [
+     "Coarse Thread",
+     6,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Linen Bag",
+   "skill": 1,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     3
+    ],
+    [
+     "Coarse Thread",
+     3,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "White Linen Shirt",
+   "skill": 1,
+   "reagents": [
+    [
+     "Bolt of Linen Cloth",
+     1
+    ],
+    [
+     "Coarse Thread",
+     1,
+     "vendor"
+    ],
+    [
+     "Bleach",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  }
+ ]
+}

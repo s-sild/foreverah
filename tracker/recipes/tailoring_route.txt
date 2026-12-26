@@ -1,0 +1,42 @@
+# Wowhead's Forever tailoring levelling route, 1 to 300, read from
+# /forever/profession-leveling-guides/tailoring on 26 December 2026
+# (the page says it was last updated 4 November 2026).
+#
+# from | to | recipe | crafts | learned from
+#
+# Crafts is the page's own average, which assumes starting from 1 and
+# accepts the skill-up chance as it falls. Materials are NOT recorded here:
+# they are reagents x crafts, taken from recipes/tailoring_forever.txt, and
+# the build checks its own arithmetic against the guide's printed totals
+# before writing anything. Two pages agreeing is worth more than one page
+# transcribed twice.
+#
+# The route is Wowhead's, not ours. It optimises skill-ups per craft, not
+# gold: several steps make vendor trash on purpose.
+
+1|43|Bolt of Linen Cloth|54|Known
+43|45|Brown Linen Vest|2|Trainer
+45|70|Linen Belt|33|Trainer
+70|75|Reinforced Linen Cape|7|Trainer
+75|81|Bolt of Woolen Cloth|12|Trainer
+81|100|Woolen Cape|27|Trainer
+100|110|Bolt of Silk Cloth|10|Trainer
+110|125|Double-stitched Woolen Shoulders|19|Trainer
+125|132|Azure Silk Hood|7|Trainer
+132|139|Lesser Wizard's Robe|8|Trainer
+139|140|Formal White Shirt|1|Trainer
+140|149|Bolt of Mageweave|11|Trainer
+149|160|Earthen Vest|11|Trainer
+160|170|Robe of Power|10|Trainer
+170|180|Black Mageweave Vest|10|Trainer
+180|190|Orange Mageweave Shirt|11|Trainer
+190|205|Black Mageweave Gloves|17|Trainer
+205|214|Bolt of Runecloth|11|Trainer
+214|234|Runecloth Belt|21|Trainer
+234|250|Runecloth Cloak|18|Vendor: Darnall
+250|260|Runecloth Boots|12|Vendor: Darnall
+260|280|Runecloth Cuffs|25|Vendor: Pexmit
+280|285|Wisdom of the Timbermaw|8|Vendor: Meilosh
+285|292|Venomspew Gloves|7|Vendor: Mishta
+292|299|Venomspew Cord|9|Vendor: Mishta
+299|300|Venomspew Footpads|4|Vendor: Mishta

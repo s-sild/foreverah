@@ -1274,7 +1274,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
 plans = fa.load_professions()
 by_prof = {p["profession"]: p for p in plans}
-check("the plans load", sorted(by_prof), ["Alchemy", "Enchanting"])
+check("every plan the folder holds loads",
+      {"Alchemy", "Enchanting", "Tailoring"} - set(by_prof), set())
 
 # Whatever professions the folder holds, each has to be a usable plan: the
 # checks below are the contract, not a list of the files that exist today.
@@ -1371,8 +1372,12 @@ check("so its net is the full cost", out["steps"][0]["net"], 150)
 # ------------------------------------------------------------------------------
 
 books = fa.load_recipe_books()
-check("the alchemy book loads", [b["profession"] for b in books], ["Alchemy"])
-book = books[0]
+by_prof = {b["profession"]: b for b in books}
+check("every book names its profession once",
+      sorted(by_prof), sorted(b["profession"] for b in books))
+check("alchemy and tailoring are both published",
+      {"Alchemy", "Tailoring"} - set(by_prof), set())
+book = by_prof["Alchemy"]
 # The book is generated from recipes/alchemy_forever.txt, so the test asserts
 # the contract rather than a list that changes whenever the list is rebuilt.
 must_have = {"Major Mana Potion", "Greater Mana Potion", "Superior Mana Potion",

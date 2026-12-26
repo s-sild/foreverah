@@ -3132,7 +3132,11 @@ async function renderRoute(){
       <td class="craftcell" data-label="Made from">${mats}</td>
       <td class="num" data-label="Reagents cost">${money(st.cost)}</td>
       <td class="num" data-label="Sells for">${
-        st.keep ? '<span class="sub">kept</span>' : money(st.back)}</td>
+        st.keep ? '<span class="sub">kept</span>'
+        : st.unsold ? '<span class="sub" title="None listed right now, so '
+          + 'there is no price to count. The net beside it is a ceiling.'
+          + '">none up</span>'
+        : money(st.back)}</td>
       <td class="num ${netCls}" data-label="Net">${money(st.net)}</td>
     </tr>`;
   }).join("");
@@ -3147,6 +3151,11 @@ async function renderRoute(){
       <div><span>Crafts</span><b>${fmtNum(
         p.steps.reduce((a, s) => a + s.crafts, 0))}</b></div>
     </div>
+    ${p.unsold_steps ? `<div class="warn">${p.unsold_steps} step${
+      p.unsold_steps === 1 ? " makes something" : "s make things"} with none
+      currently listed, so there is no price to count them at and the net
+      above counts them as returning nothing. Treat it as a ceiling: the real
+      figure is lower by whatever those crafts fetch.</div>` : ""}
     ${p.unpriced.length ? `<div class="warn">Not currently listed, so left
       out of the totals: ${p.unpriced.map(esc).join(", ")}. Those steps show
       no cost rather than a cheap one.</div>` : ""}

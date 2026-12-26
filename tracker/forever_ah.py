@@ -1694,6 +1694,11 @@ def price_profession(plan, by_name, static_by_id):
             back = 0
         elif out_row and out_row["min"]:
             back = out_row["min"] * crafts
+        # Nothing listed is not the same as worth nothing. The step's net
+        # counts it as nothing because there is no price to count, which
+        # makes that net a ceiling; the step says so rather than leaving the
+        # reader to assume the craft is unsellable.
+        unsold = not keep and back is None
         if cost is not None:
             total_cost += cost
         if back:
@@ -1710,6 +1715,7 @@ def price_profession(plan, by_name, static_by_id):
             "output_listed": out_row["quantity"] if out_row else None,
             "back": back,
             "net": None if cost is None else cost - (back or 0),
+            "unsold": unsold,
         })
 
     return {
@@ -1719,6 +1725,9 @@ def price_profession(plan, by_name, static_by_id):
         "total_cost": total_cost,
         "total_back": total_back,
         "total_net": total_cost - total_back,
+        # How many steps make something with no listing to price it against.
+        # While this is above zero the net total is an upper bound.
+        "unsold_steps": sum(1 for st in steps if st["unsold"]),
         "unpriced": sorted(set(unpriced)),
     }
 
@@ -1819,6 +1828,27 @@ def load_recipe_books(directory=RECIPE_DIR):
     return books
 
 
+def reagent_unit(name, by_name, static_by_id, stocked):
+    """What one of this reagent costs, and where from.
+
+    A vendor's price is only consulted for a reagent the plan declares a
+    vendor stocks, and then only wins if it beats the house: a thread is
+    usually cheaper from the vendor, but not always, and the cheaper of the
+    two is what anyone sensible would actually pay.
+    """
+    row = by_name.get(name.lower())
+    ah = row["market"] if row else None
+    static = static_by_id.get(row["item_id"]) if row else None
+    vendor = ((static["purchase_price"] or 0) if static else 0) if stocked else 0
+    if vendor and ah:
+        return ((vendor, "vendor") if vendor < ah else (ah, "ah")) + (row,)
+    if vendor:
+        return vendor, "vendor", row
+    if ah:
+        return ah, "ah", row
+    return None, None, row
+
+
 def price_recipe_book(book, by_name, static_by_id):
     """Cost and sale price for each recipe, at this house, right now.
 
@@ -1839,18 +1869,8 @@ def price_recipe_book(book, by_name, static_by_id):
         for entry in r["reagents"]:
             name, qty = entry[0], entry[1]
             stocked = len(entry) > 2 and entry[2] == "vendor"
-            row = by_name.get(name.lower())
-            ah = row["market"] if row else None
-            static = static_by_id.get(row["item_id"]) if row else None
-            vendor = ((static["purchase_price"] or 0) if static else 0) if stocked else 0
-            if vendor and ah:
-                unit, via = (vendor, "vendor") if vendor < ah else (ah, "ah")
-            elif vendor:
-                unit, via = vendor, "vendor"
-            elif ah:
-                unit, via = ah, "ah"
-            else:
-                unit, via = None, None
+            unit, via, row = reagent_unit(name, by_name, static_by_id, stocked)
+            if unit is None:
                 missing.append(name)
             reagents.append({"name": name, "qty": qty, "unit": unit,
                              "cost": None if unit is None else unit * qty,
