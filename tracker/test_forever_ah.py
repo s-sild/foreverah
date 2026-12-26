@@ -1373,22 +1373,34 @@ check("so its net is the full cost", out["steps"][0]["net"], 150)
 books = fa.load_recipe_books()
 check("the alchemy book loads", [b["profession"] for b in books], ["Alchemy"])
 book = books[0]
-wanted = {"Major Mana Potion", "Greater Fire Protection Potion",
-          "Greater Nature Protection Potion",
-          "Greater Shadow Protection Potion",
-          "Greater Arcane Protection Potion",
-          "Greater Frost Protection Potion", "Greater Arcane Elixir",
-          "Elixir of the Mongoose", "Elixir of the Phalanx",
-          "Elixir of Greater Fortitude", "Flask of Distilled Wisdom",
-          "Flask of Supreme Power", "Greater Mana Potion",
-          "Superior Mana Potion"}
-check("it holds exactly the ones asked for",
-      {r["name"] for r in book["recipes"]}, wanted)
-# Both vials are vendor goods. Greater Mana Potion takes the leaded one,
-# which is cheaper and easy to mistake for the crystal sort.
+# The book is generated from recipes/alchemy_forever.txt, so the test asserts
+# the contract rather than a list that changes whenever the list is rebuilt.
+must_have = {"Major Mana Potion", "Greater Mana Potion", "Superior Mana Potion",
+             "Flask of Supreme Power", "Flask of Distilled Wisdom",
+             "Elixir of the Mongoose", "Transmute: Arcanite"}
+check("the book is the whole profession, not a handful",
+      len(book["recipes"]) > 100, True)
+check("and holds the ones we checked by hand",
+      must_have - {r["name"] for r in book["recipes"]}, set())
+check("every recipe names at least one reagent",
+      all(r["reagents"] for r in book["recipes"]), True)
+check("no recipe is listed twice",
+      len({r["name"] for r in book["recipes"]}), len(book["recipes"]))
+
+# Reagents were read as ids and resolved to names at build time. The vials
+# are the ones that matter: a Leaded Vial priced as a Crystal one would move
+# a recipe's cost by an order of magnitude.
+vendor = {g[0] for r in book["recipes"] for g in r["reagents"] if len(g) > 2}
 check("only vials are vendor-stocked here",
-      {g[0] for r in book["recipes"] for g in r["reagents"] if len(g) > 2},
-      {"Crystal Vial", "Leaded Vial"})
+      vendor - {"Crystal Vial", "Leaded Vial", "Empty Vial", "Imbued Vial"},
+      set())
+gmp = [r for r in book["recipes"] if r["name"] == "Greater Mana Potion"][0]
+check("Greater Mana Potion takes the leaded vial",
+      [g for g in gmp["reagents"] if "Vial" in g[0]], [["Leaded Vial", 1, "vendor"]])
+smp = [r for r in book["recipes"] if r["name"] == "Superior Mana Potion"][0]
+check("Superior Mana Potion takes the crystal one",
+      [g for g in smp["reagents"] if "Vial" in g[0]], [["Crystal Vial", 1, "vendor"]])
+
 check("every recipe names its skill",
       all(isinstance(r.get("skill"), int) for r in book["recipes"]), True)
 

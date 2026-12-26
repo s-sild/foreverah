@@ -1,0 +1,192 @@
+# Every alchemy recipe Forever's client carries, read from Wowhead's Forever
+# spell listing (/forever/spells/professions/alchemy) on 26 December 2026.
+# 192 rows, which is the whole list as that page reports it.
+#
+# spell | item made | name | skill | taught by | reagents as id x count
+#
+# Reagent ids rather than names on purpose: an id is what the client keys on
+# and cannot be mistaken for a similarly named item, which is how a Leaded
+# Vial gets priced as a Crystal one. Names are resolved at build time from
+# Blizzard's own item table.
+#
+# Rows with no item made are the proficiency ranks (Apprentice to Artisan)
+# and a few recipes whose output the listing does not name; the generator
+# drops them. A handful of high ids belong to content that is not Forever's
+# and are dropped the same way, by failing to resolve against our items.
+17187|12360|Transmute: Arcanite|275|Vendor|12359x1,12363x1
+1231583|241650|Major Discolored Healing Potion|270|Trainer|8925x1,13466x1,730x1
+1244645|247239|Lesser Discolored Healing Potion|55|Trainer|3371x1,2450x1,730x1
+1317279|251290|Transmute: Legionite|275|Drop|251291x1,248819x1
+17551|13423|Stonescale Oil|250|Trainer|13422x1,3372x1
+1249630|249409|Cerulean Dye|40|Trainer|249399x2,3371x1
+11460|9154|Draught of Detect Undead|230|Trainer|8836x1,8925x1
+3452|3827|Mana Potion|160|Trainer|3820x1,3356x1,3372x1
+17553|13443|Superior Mana Potion|260|Vendor|8838x1,8839x1,8925x1
+3171|3383|Elixir of Wisdom|90|Trainer|785x1,2450x2,3371x1
+7837|6371|Fire Oil|130|Trainer|6359x2,3371x1
+7259|6052|Nature Protection Potion|190|Vendor|3357x1,3820x1,3372x1
+11467|9187|Elixir of Greater Agility|240|Trainer|8838x1,3821x1,8925x1
+1244648|247242|Superior Discolored Healing Potion|215|Trainer|8925x1,8838x1,730x1
+17554|13445|Elixir of Greater Defense|265|Vendor|13423x2,8838x1,8925x1
+11459|9149|Philosopher's Stone|225|Vendor|3575x4,9262x1,8831x4,4625x4
+7836|6370|Blackmouth Oil|80|Trainer|6358x2,3371x1
+1249632|249431|Viridian Dye|215|Trainer|249274x2,8925x1
+17580|13444|Major Mana Potion|295|Drop, Vendor|13463x2,13467x1,8925x1
+17637|13512|Flask of Supreme Power|300|Drop|13463x20,13465x6,13468x1,8925x1
+1277779|266144|Blessed Moonwell Water|300|Quest|266138x1,13468x12,13463x32
+11449|8949|Elixir of Agility|185|Trainer|3820x1,3821x1,3372x1
+1293560|274274|Flask of Natural Aggression|300|Quest|248822x1,248821x18,13465x6,18256x1
+11448|6149|Greater Mana Potion|205|Trainer|3358x1,3821x1,3372x1
+11465|9179|Elixir of Greater Intellect|235|Trainer|8839x1,3358x1,8925x1
+1263078|279990|Alchemy Laboratory|300|Drop|273125x1,8925x1,13463x2
+1263005|279970|Fermenter|140|Drop|3372x1,3356x1,2452x1
+17566|12803|Transmute: Earth to Life|275|Drop|7076x1
+17636|13511|Flask of Distilled Wisdom|300|Drop|13463x20,13467x6,13468x1,8925x1
+3173|3385|Lesser Mana Potion|120|Trainer|785x1,3820x1,3371x1
+17632|13503|Alchemist's Stone|275|Vendor|7078x8,7076x8,7082x8,7080x8,12803x8,9262x2,13468x4
+1249633|249410|Sulfuric Acid|40|Trainer|249391x2,3371x1
+2331|2455|Minor Mana Potion|25|Trainer|785x1,2447x1,3371x1
+6617|5631|Rage Potion|60|Vendor|5635x1,2450x1,3371x1
+1244646|247240|Discolored Healing Potion|110|Trainer|3372x1,2453x1,730x1
+11472|9206|Elixir of Greater Strength|245|Drop|8838x1,8846x1,8925x1
+1250790|250341|Greater Mageblood Elixir|175|Vendor|8839x2,8836x1,8925x1
+11478|9233|Draught of Detect Demon|250|Trainer|8846x2,8925x1
+17635|13510|Flask of the Titans|300|Drop|8846x20,13423x6,13468x1,8925x1
+3449|3824|Shadow Oil|165|Vendor|3818x4,3369x4,3372x1
+1293559|274273|Flask of Natural Accuracy|300|Quest|248822x1,248821x12,13464x9,18256x1
+11479|3577|Transmute: Iron to Gold|225|Vendor, Trainer|3575x1
+11456|9061|Goblin Rocket Fuel|210|Crafted|4625x1,9260x1,3372x1
+17571|13452|Elixir of the Mongoose|280|Drop|13465x2,13466x2,8925x1
+1250778|250329|Elixir of the Phalanx|250|Vendor|13464x2,8838x2,8925x1
+11476|9264|Elixir of Shadow Power|250|Vendor|8845x2,8925x1
+1244647|247241|Greater Discolored Healing Potion|155|Trainer|3372x1,3356x1,730x1
+1244421|246948|Distilled Firewater|250|Quest, Vendor|3819x4,8846x1,3372x1
+17563|7080|Transmute: Undeath to Water|275|Drop|12808x1
+17573|13454|Greater Arcane Elixir|285|Drop|13463x2,13465x1,8925x1
+12609|10592|Catseye Draught|200|Trainer|3821x1,3818x1,3372x1
+7845|6373|Elixir of Fire Power|140|Trainer|6371x2,3356x1,3372x1
+1245250|247755|Elixir of Minor Force|10||765x1,3371x1
+11450|8951|Elixir of Defense|195|Trainer|3355x1,3821x1,3372x1
+1249631|249430|Magenta Dye|120|Trainer|249424x2,3372x1
+2334|2458|Elixir of Minor Fortitude|50|Trainer|2449x2,2447x1,3371x1
+11480|6037|Transmute: Mithril to Truesilver|225|Vendor, Trainer|3860x1
+3451|3826|Troll's Blood Elixir|180|Drop|3357x1,2453x1,3372x1
+1293561|274275|Flask of Natural Precision|300|Quest|248822x1,248823x12,13463x9,18256x1
+11461|9155|Arcane Elixir|235|Trainer|8839x1,3821x1,8925x1
+1250800|250351|Elixir of the Grizzly|300|Vendor|8846x2,8839x1,8925x1
+11452|9030|Restorative Potion|225||7067x1,3821x1,8925x1
+24266|19931|Gurubashi Mojo Madness|315||12938x1,19943x1,12804x6,13468x1
+6624|5634|Free Action Potion|150|Vendor|6370x2,3820x1,3372x1
+2335|2459|Swiftness Potion|60|Drop, Fished, Pickpocketed|2452x1,2450x1,3371x1
+1250786|250337|Elixir of the Owl|280|Vendor|13463x3,13465x2,8925x1
+1293562|274276|Flask of Natural Swiftness|300|Quest|248822x1,248823x18,13467x6,18256x1
+1251740|250943|Major Frenzy Potion|290|Vendor|13466x2,8839x2,8925x1
+1250782|250333|Greater Cleric's Elixir|195|Vendor|8836x2,8831x1,8925x1
+3454|3829|Frost Oil|200|Vendor|3358x4,3819x2,3372x1
+7183|5997|Elixir of Minor Defense|55||765x1,2447x1,3371x1
+6618|5633|Great Rage Potion|175|Vendor|5637x1,3356x1,3372x1
+17570|13455|Greater Stoneshield Potion|280|Drop|13423x3,10620x1,8925x1
+1251734|250937|Major Spellblasting Potion|285|Vendor|13463x2,13465x1,8925x1
+3188|3391|Elixir of Ogre Strength|150|Drop, Fished|2449x1,3356x1,3372x1
+3176|3388|Lesser Troll's Blood Elixir|125|Trainer|2453x2,2450x2,3372x1
+3177|3389|Elixir of Lesser Defense|130|Trainer|3355x1,3820x1,3372x1
+11477|9224|Potion of Demon Slaying|250|Vendor|8846x1,8845x1,8925x1
+7179|5996|Draught of Water Breathing|90|Trainer|3820x1,6370x2,3371x1
+1250784|250335|Elixir of Greater Fortitude|200|Vendor|8838x3,8925x1
+24365|20007|Mageblood Elixir|275||13463x1,13466x2,8925x1
+3450|3825|Elixir of Lesser Fortitude|175|Drop, Trainer|3355x1,3821x1,3372x1
+17561|7080|Transmute: Earth to Water|275|Vendor|7076x1
+7257|6049|Fire Protection Potion|165|Vendor|4402x1,6371x1,3372x1
+11473|9210|Ghost Dye|245|Vendor|8845x2,4342x1,8925x1
+1250787|250338|Elixir of Sages|275|Vendor|13463x3,13464x2,8925x1
+17572|13462|Purification Potion|285||13467x2,13466x2,8925x1
+26277|21546|Elixir of Holy Power|250|Drop|6371x3,4625x3,8925x1
+1230564|279956|Mana Well|20|Quest, Trainer|2447x1,3371x1
+22732|18253|Major Rejuvenation Potion|300|Drop|10286x1,13464x4,13463x4,18256x1
+24367|20008|Living Action Potion|285||13467x2,13465x2,10286x2,8925x1
+1251751|250953|Dragonfire Potion|245|Vendor|13465x2,4625x2,8925x1
+3230|2457|Elixir of Minor Agility|50|Drop, Pickpocketed|2452x1,765x1,3371x1
+22808|18294|Draught of Greater Water Breathing|215|Trainer|7972x1,8831x2,8925x1
+17560|7076|Transmute: Fire to Earth|275||7078x1
+1250792|250343|Elixir of Nature Power|285|Vendor|13464x3,8838x1,8925x1
+1250791|250342|Lesser Arcane Elixir|120|Vendor|3356x4,3372x1
+1251752|250954|Potion of Elemental Purging|280|Vendor|4625x2,3819x2,8925x1
+24368|20004|Major Troll's Blood Elixir|290||8846x1,13466x2,8925x1
+1245246|247754|Minor Arcane Elixir|10||2447x1,3371x1
+1250797|250348|Elixir of the Whale|275|Vendor|13463x2,8846x1,8925x1
+7256|6048|Shadow Protection Potion|135|Vendor|3369x1,3356x1,3372x1
+2333|3390|Elixir of Lesser Agility|140|Drop|3355x1,2452x1,3372x1
+3448|3823|Lesser Invisibility Potion|165|Trainer|3818x1,3355x1,3372x1
+11466|9088|Gift of Arthas|240|Drop|8836x1,8839x1,8925x1
+17638|13513|Flask of Chromatic Resistance|300|Drop|13467x20,13465x6,13468x1,8925x1
+1251749|250951|Caustic Smog Potion|265|Vendor|8845x2,3369x2,8925x1
+7255|6051|Holy Protection Potion|100|Vendor|2453x1,2452x1,3371x1
+3174|3386|Potion of Poison Cleansing|120||1288x1,2453x1,3372x1
+11464|9172|Invisibility Potion|235|Drop|8845x1,8838x1,8925x1
+17552|13442|Mighty Rage Potion|255|Drop|8846x2,8925x1
+17557|13453|Elixir of Brute Force|275|Drop|8846x2,13466x2,8925x1
+25146|7068|Transmute: Elemental Fire|300||7077x1
+1251732|250935|Greater Spellblasting Potion|185|Quest, Vendor|3356x2,3818x1,3372x1
+3175|3387|Limited Invulnerability Potion|250|Drop|8839x2,8845x1,8925x1
+1250789|250340|Lesser Mageblood Elixir|75|Vendor|3356x3,3371x1
+1250799|250350|Elixir of Ferocity|275|Vendor|8846x2,8845x1,8925x1
+11451|8956|Oil of Immolation|205|Trainer|4625x1,3821x1,8925x1
+1250777|250328|Elixir of Cunning|275|Vendor|13463x3,8846x1,8925x1
+8240|6662|Elixir of Giant Growth|90|Drop|6522x1,2449x1,3371x1
+11453|9036|Magic Resistance Potion|210|Drop, Fished|3358x1,8831x1,8925x1
+1250785|250336|Elixir of Wicked Regeneration|285|Vendor|13464x3,13463x1,8925x1
+17578|13459|Greater Shadow Protection Potion|290|Drop|3824x1,13463x1,8925x1
+2329|2454|Elixir of Minor Strength|15|Trainer|2449x1,765x1,3371x1
+17574|13457|Greater Fire Protection Potion|290|Drop|7068x1,13463x1,8925x1
+21923|17708|Elixir of Frost Power|190|Drop|3819x2,3358x1,3372x1
+1251744|250947|Greater Mender's Potion|180|Quest|8836x2,8831x1,8925x1
+1250798|250349|Elixir of Strength|150|Drop|3355x3,3821x1,3372x1
+1251753|250955|Potion of Beast Slaying|280|Quest, Vendor|8846x2,13466x2,18256x1
+17634|13506|Flask of Petrification|300|Drop|13423x30,13465x10,13468x1,8925x1
+7841|6372|Swim Speed Potion|100|Trainer|2452x1,6370x1,3371x1
+4508|4596|Minor Discolored Healing Potion|50|Quest, Trainer|3371x1,2447x1,730x1
+17555|13447|Elixir of the Sages|270|Drop|13463x1,13466x2,8925x1
+17559|7078|Transmute: Air to Fire|275|Vendor|7082x1
+1250781|250332|Cleric's Elixir|145|Drop|3819x2,4625x2,3372x1
+17565|7076|Transmute: Life to Earth|275|Drop|12803x1
+1250780|250331|Lesser Cleric's Elixir|95|Vendor|3356x2,3357x2,3372x1
+17562|7082|Transmute: Water to Air|275|Vendor|7080x1
+1251731|250934|Spellblasting Potion|135|Vendor|3355x1,3369x1,3371x1
+1250783|250334|Elixir of Fortitude|150|Drop|3821x4,3372x1
+1251747|250949|Major Mender's Potion|280|Vendor|13463x2,8838x1,8925x1
+1250788|250339|Minor Mageblood Elixir|25|Drop|785x2,3371x1
+1250796|250347|Elixir of Greater Spirit|165|Vendor|8836x2,8831x2,8925x1
+11458|9144|Wildvine Potion|225|Drop|8153x1,8831x1,8925x1
+1250776|250327|Potion of Predatory Senses|195|Drop|3818x2,3821x2,3372x1
+15833|12190|Dreamless Sleep Potion|230|Trainer|8831x3,8925x1
+1251748|250950|Potion of Venomous Blood|275|Vendor|8846x3,13466x2,8925x1
+1251738|250941|Greater Frenzy Potion|190|Quest, Vendor|4625x3,3818x2,3372x1
+1250779|250330|Minor Cleric's Elixir|45|Drop|785x2,2453x1,3371x1
+1251733|250936|Superior Spellblasting Potion|235|Drop|3819x2,3358x2,3372x1
+17576|13458|Greater Nature Protection Potion|290|Drop|7067x1,13463x1,8925x1
+3453|3828|Draught of Detect Lesser Invisibility|195|Drop, Fished|3358x1,3818x1,3372x1
+2332|2456|Minor Rejuvenation Potion|40|Trainer|785x2,2447x1,3371x1
+1251739|250942|Superior Frenzy Potion|240|Drop|8839x3,4625x2,8925x1
+1251729|250932|Minor Spellblasting Potion|35|Drop|765x1,2447x1,3371x1
+11468|9197|Draught of Dream Vision|240|Drop|8831x3,8925x1
+1250793|250344|Elixir of Minor Spirit|15|Drop|2449x2,2447x1,3371x1
+1250794|250345|Elixir of Lesser Spirit|65|Vendor|3355x2,785x1,3371x1
+3172|3384|Minor Magic Resistance Potion|110|Drop|785x3,3355x1,3371x1
+7258|6050|Frost Protection Potion|190|Vendor|3819x1,3821x1,3372x1
+1250795|250346|Elixir of Spirit|115|Drop|3358x3,3356x1,3372x1
+1250802|250354|Elixir of Intellect|135|Drop|3358x3,3372x1
+1250801|250353|Elixir of Lesser Intellect|95|Vendor|3356x3,3372x1
+1251730|250933|Lesser Spellblasting Potion|85|Drop|785x1,765x2,3371x1
+17564|12808|Transmute: Water to Undeath|275|Drop|7080x1
+3170|3382|Minor Troll's Blood Elixir|15|Trainer|2447x1,2449x2,3371x1
+1251741|250944|Minor Mender's Potion|30|Drop|785x2,2453x1,3371x1
+1251737|250940|Frenzy Potion|140|Vendor|3818x2,2450x2,3372x1
+4942|4623|Lesser Stoneshield Potion|215|Quest|3858x1,3821x1,3372x1
+17577|13461|Greater Arcane Protection Potion|290|Drop|11176x1,13463x1,8925x1
+1251745|250948|Superior Mender's Potion|230|Drop|8838x2,8836x1,8925x1
+1251736|250939|Lesser Frenzy Potion|90|Drop|2450x1,2449x2,3371x1
+17575|13456|Greater Frost Protection Potion|290|Drop|7070x1,13463x1,8925x1
+24366|20002|Greater Dreamless Sleep Potion|275||13463x2,13464x1,8925x1
+1251735|250938|Minor Frenzy Potion|40|Drop|2449x1,765x1,3371x1
+1251742|250945|Lesser Mender's Potion|80|Drop|3356x2,3357x2,3372x1
+1251743|250946|Mender's Potion|130|Vendor|3819x2,4625x2,3372x1

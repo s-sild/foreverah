@@ -1,88 +1,70 @@
 {
- "_comment": "Popular Alchemy recipes, priced against the current book. Reagents are named, never given as item ids, and resolved against Blizzard's own item table at export. A third element \"vendor\" marks a reagent a vendor actually stocks; without it the reagent is priced from the auction house. Blizzard's purchase_price is NOT evidence of vendor availability.",
+ "_comment": "Every alchemy recipe Forever's client carries, built by tools/build_alchemy.py from recipes/alchemy_forever.txt. Do not edit by hand: edit the list and rebuild. Reagents are named here but were read as item ids, so a Leaded Vial cannot be priced as a Crystal one. A third element \"vendor\" marks a reagent a vendor actually stocks; without it the reagent is priced from the auction house. Blizzard's purchase_price is NOT evidence of vendor availability.",
  "profession": "Alchemy",
  "source": {
-  "primary": "Wowhead's Forever database and its 11 December consumables hotfix post, which carries Blizzard's own old-and-new reagent counts",
-  "url": "https://www.wowhead.com/forever/items/recipes/alchemy",
-  "read": "2026-12-16",
-  "note": "Quantities are POST the 11 December hotfix. Every row here was checked against Blizzard's published list of that hotfix, which gives both the new and the old count for each recipe it touched. Other sites, including the Forever wiki, still carry pre-hotfix numbers for some of these: Wowhead wins where they disagree. The same hotfix moved every 30-minute stat elixir to 1 hour."
+  "primary": "Wowhead's Forever spell listing for Alchemy",
+  "url": "https://www.wowhead.com/forever/spells/professions/alchemy",
+  "read": "2026-12-26",
+  "note": "All 192 rows the listing reports, of which the proficiency ranks and any recipe whose reagents do not resolve against Blizzard's item table are dropped at build time. Quantities are whatever the client carries on the day it was read, so they already include the 11 December consumables hotfix."
  },
  "ah_cut": 0.05,
  "recipes": [
   {
-   "name": "Major Mana Potion",
-   "skill": 295,
+   "name": "Alchemy Laboratory",
+   "skill": 300,
    "reagents": [
+    [
+     "Lich's Index Finger",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ],
     [
      "Dreamfoil",
      2
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of the Grizzly",
+   "skill": 300,
+   "reagents": [
+    [
+     "Gromsblood",
+     2
     ],
+    [
+     "Blindweed",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flask of Chromatic Resistance",
+   "skill": 300,
+   "reagents": [
     [
      "Icecap",
-     1
+     20
     ],
     [
-     "Crystal Vial",
-     1,
-     "vendor"
-    ]
-   ],
-   "learned": "Drop: Darkmaster Gandling (Scholomance) / Vendor: Magnus Frostwake",
-   "confidence": "sourced",
-   "note": "Was 3 Dreamfoil and 2 Icecap before the 11 December hotfix."
-  },
-  {
-   "name": "Greater Fire Protection Potion",
-   "skill": 290,
-   "reagents": [
-    [
-     "Elemental Fire",
-     1
+     "Mountain Silversage",
+     6
     ],
     [
-     "Dreamfoil",
-     1
-    ],
-    [
-     "Crystal Vial",
-     1,
-     "vendor"
-    ]
-   ],
-   "learned": "Drop: Blackrock Spire",
-   "confidence": "sourced"
-  },
-  {
-   "name": "Greater Nature Protection Potion",
-   "skill": 290,
-   "reagents": [
-    [
-     "Elemental Earth",
-     1
-    ],
-    [
-     "Dreamfoil",
-     1
-    ],
-    [
-     "Crystal Vial",
-     1,
-     "vendor"
-    ]
-   ],
-   "learned": "Drop: Rotting Behemoth / Decaying Horror (Western Plaguelands)",
-   "confidence": "sourced"
-  },
-  {
-   "name": "Greater Shadow Protection Potion",
-   "skill": 290,
-   "reagents": [
-    [
-     "Shadow Oil",
-     1
-    ],
-    [
-     "Dreamfoil",
+     "Black Lotus",
      1
     ],
     [
@@ -93,71 +75,6 @@
    ],
    "learned": "Drop",
    "confidence": "sourced"
-  },
-  {
-   "name": "Greater Arcane Protection Potion",
-   "skill": 290,
-   "reagents": [
-    [
-     "Dream Dust",
-     1
-    ],
-    [
-     "Dreamfoil",
-     1
-    ],
-    [
-     "Crystal Vial",
-     1,
-     "vendor"
-    ]
-   ],
-   "learned": "Drop",
-   "confidence": "sourced"
-  },
-  {
-   "name": "Greater Arcane Elixir",
-   "skill": 285,
-   "reagents": [
-    [
-     "Dreamfoil",
-     2
-    ],
-    [
-     "Mountain Silversage",
-     1
-    ],
-    [
-     "Crystal Vial",
-     1,
-     "vendor"
-    ]
-   ],
-   "learned": "World drop (level 51-61)",
-   "confidence": "sourced",
-   "note": "Was 3 Dreamfoil before the 11 December hotfix."
-  },
-  {
-   "name": "Elixir of the Mongoose",
-   "skill": 280,
-   "reagents": [
-    [
-     "Mountain Silversage",
-     2
-    ],
-    [
-     "Plaguebloom",
-     2
-    ],
-    [
-     "Crystal Vial",
-     1,
-     "vendor"
-    ]
-   ],
-   "learned": "World drop",
-   "confidence": "sourced",
-   "note": "Reagents confirmed in game, 15 December 2026."
   },
   {
    "name": "Flask of Distilled Wisdom",
@@ -181,9 +98,134 @@
      "vendor"
     ]
    ],
-   "learned": "Drop: Balnazzar (Stratholme)",
+   "learned": "Drop",
    "confidence": "sourced",
    "note": "Was 30 Dreamfoil and 10 Icecap before the 11 December hotfix."
+  },
+  {
+   "name": "Flask of Natural Accuracy",
+   "skill": 300,
+   "reagents": [
+    [
+     "Death Lotus",
+     1
+    ],
+    [
+     "Demonsage",
+     12
+    ],
+    [
+     "Golden Sansam",
+     9
+    ],
+    [
+     "Imbued Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flask of Natural Aggression",
+   "skill": 300,
+   "reagents": [
+    [
+     "Death Lotus",
+     1
+    ],
+    [
+     "Demonsage",
+     18
+    ],
+    [
+     "Mountain Silversage",
+     6
+    ],
+    [
+     "Imbued Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flask of Natural Precision",
+   "skill": 300,
+   "reagents": [
+    [
+     "Death Lotus",
+     1
+    ],
+    [
+     "Marefoil",
+     12
+    ],
+    [
+     "Dreamfoil",
+     9
+    ],
+    [
+     "Imbued Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flask of Natural Swiftness",
+   "skill": 300,
+   "reagents": [
+    [
+     "Death Lotus",
+     1
+    ],
+    [
+     "Marefoil",
+     18
+    ],
+    [
+     "Icecap",
+     6
+    ],
+    [
+     "Imbued Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Flask of Petrification",
+   "skill": 300,
+   "reagents": [
+    [
+     "Stonescale Oil",
+     30
+    ],
+    [
+     "Mountain Silversage",
+     10
+    ],
+    [
+     "Black Lotus",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
   },
   {
    "name": "Flask of Supreme Power",
@@ -207,9 +249,135 @@
      "vendor"
     ]
    ],
-   "learned": "Drop: Ras Frostwhisper (Scholomance)",
+   "learned": "Drop",
    "confidence": "sourced",
    "note": "Was 30 Dreamfoil and 10 Mountain Silversage before the 11 December hotfix."
+  },
+  {
+   "name": "Flask of the Titans",
+   "skill": 300,
+   "reagents": [
+    [
+     "Gromsblood",
+     20
+    ],
+    [
+     "Stonescale Oil",
+     6
+    ],
+    [
+     "Black Lotus",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Rejuvenation Potion",
+   "skill": 300,
+   "reagents": [
+    [
+     "Heart of the Wild",
+     1
+    ],
+    [
+     "Golden Sansam",
+     4
+    ],
+    [
+     "Dreamfoil",
+     4
+    ],
+    [
+     "Imbued Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Elemental Fire",
+   "skill": 300,
+   "reagents": [
+    [
+     "Heart of Fire",
+     1
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Mana Potion",
+   "skill": 295,
+   "reagents": [
+    [
+     "Dreamfoil",
+     2
+    ],
+    [
+     "Icecap",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Vendor",
+   "confidence": "sourced",
+   "note": "Was 3 Dreamfoil and 2 Icecap before the 11 December hotfix."
+  },
+  {
+   "name": "Greater Arcane Protection Potion",
+   "skill": 290,
+   "reagents": [
+    [
+     "Dream Dust",
+     1
+    ],
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Fire Protection Potion",
+   "skill": 290,
+   "reagents": [
+    [
+     "Elemental Fire",
+     1
+    ],
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
   },
   {
    "name": "Greater Frost Protection Potion",
@@ -234,15 +402,519 @@
    "note": "Absorbs 1,950 to 3,250 frost damage for 2 min in Forever, where Classic ran an hour."
   },
   {
-   "name": "Elixir of the Phalanx",
-   "skill": 250,
+   "name": "Greater Nature Protection Potion",
+   "skill": 290,
    "reagents": [
+    [
+     "Elemental Earth",
+     1
+    ],
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Shadow Protection Potion",
+   "skill": 290,
+   "reagents": [
+    [
+     "Shadow Oil",
+     1
+    ],
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Frenzy Potion",
+   "skill": 290,
+   "reagents": [
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Blindweed",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Troll's Blood Elixir",
+   "skill": 290,
+   "reagents": [
+    [
+     "Gromsblood",
+     1
+    ],
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Nature Power",
+   "skill": 285,
+   "reagents": [
+    [
+     "Golden Sansam",
+     3
+    ],
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Wicked Regeneration",
+   "skill": 285,
+   "reagents": [
+    [
+     "Golden Sansam",
+     3
+    ],
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Arcane Elixir",
+   "skill": 285,
+   "reagents": [
+    [
+     "Dreamfoil",
+     2
+    ],
+    [
+     "Mountain Silversage",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced",
+   "note": "Was 3 Dreamfoil before the 11 December hotfix."
+  },
+  {
+   "name": "Living Action Potion",
+   "skill": 285,
+   "reagents": [
+    [
+     "Icecap",
+     2
+    ],
+    [
+     "Mountain Silversage",
+     2
+    ],
+    [
+     "Heart of the Wild",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Spellblasting Potion",
+   "skill": 285,
+   "reagents": [
+    [
+     "Dreamfoil",
+     2
+    ],
+    [
+     "Mountain Silversage",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Purification Potion",
+   "skill": 285,
+   "reagents": [
+    [
+     "Icecap",
+     2
+    ],
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of the Mongoose",
+   "skill": 280,
+   "reagents": [
+    [
+     "Mountain Silversage",
+     2
+    ],
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced",
+   "note": "Reagents confirmed in game, 15 December 2026."
+  },
+  {
+   "name": "Elixir of the Owl",
+   "skill": 280,
+   "reagents": [
+    [
+     "Dreamfoil",
+     3
+    ],
+    [
+     "Mountain Silversage",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Stoneshield Potion",
+   "skill": 280,
+   "reagents": [
+    [
+     "Stonescale Oil",
+     3
+    ],
+    [
+     "Thorium Ore",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Mender's Potion",
+   "skill": 280,
+   "reagents": [
+    [
+     "Dreamfoil",
+     2
+    ],
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Potion of Beast Slaying",
+   "skill": 280,
+   "reagents": [
+    [
+     "Gromsblood",
+     2
+    ],
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Imbued Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest, Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Potion of Elemental Purging",
+   "skill": 280,
+   "reagents": [
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Wintersbite",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Alchemist's Stone",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Fire",
+     8
+    ],
+    [
+     "Essence of Earth",
+     8
+    ],
+    [
+     "Essence of Air",
+     8
+    ],
+    [
+     "Essence of Water",
+     8
+    ],
+    [
+     "Living Essence",
+     8
+    ],
+    [
+     "Black Vitriol",
+     2
+    ],
+    [
+     "Black Lotus",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Brute Force",
+   "skill": 275,
+   "reagents": [
+    [
+     "Gromsblood",
+     2
+    ],
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Cunning",
+   "skill": 275,
+   "reagents": [
+    [
+     "Dreamfoil",
+     3
+    ],
+    [
+     "Gromsblood",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Ferocity",
+   "skill": 275,
+   "reagents": [
+    [
+     "Gromsblood",
+     2
+    ],
+    [
+     "Ghost Mushroom",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Sages",
+   "skill": 275,
+   "reagents": [
+    [
+     "Dreamfoil",
+     3
+    ],
     [
      "Golden Sansam",
      2
     ],
     [
-     "Sungrass",
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of the Whale",
+   "skill": 275,
+   "reagents": [
+    [
+     "Dreamfoil",
+     2
+    ],
+    [
+     "Gromsblood",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Dreamless Sleep Potion",
+   "skill": 275,
+   "reagents": [
+    [
+     "Dreamfoil",
+     2
+    ],
+    [
+     "Golden Sansam",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mageblood Elixir",
+   "skill": 275,
+   "reagents": [
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Plaguebloom",
      2
     ],
     [
@@ -251,17 +923,20 @@
      "vendor"
     ]
    ],
-   "learned": "Vendor: 180 Merchant's Favor at Honored, Nina Surefire (Redridge) or Apothecary Durelle (Barrens)",
-   "confidence": "sourced",
-   "note": "Forever-exclusive. +400 health and +500 armour, now 1 hour. Was 4 Sungrass before the 11 December hotfix."
+   "learned": "unknown",
+   "confidence": "sourced"
   },
   {
-   "name": "Elixir of Greater Fortitude",
-   "skill": 200,
+   "name": "Potion of Venomous Blood",
+   "skill": 275,
    "reagents": [
     [
-     "Sungrass",
+     "Gromsblood",
      3
+    ],
+    [
+     "Plaguebloom",
+     2
     ],
     [
      "Crystal Vial",
@@ -269,31 +944,220 @@
      "vendor"
     ]
    ],
-   "learned": "Vendor: 120 Merchant's Favor at Friendly, Nina Surefire (Redridge) or Apothecary Durelle (Barrens)",
-   "confidence": "sourced",
-   "note": "Forever-exclusive. +400 maximum health, now 1 hour. Was 4 Sungrass before the 11 December hotfix."
+   "learned": "Vendor",
+   "confidence": "sourced"
   },
   {
-   "name": "Greater Mana Potion",
-   "skill": 205,
+   "name": "Transmute: Air to Fire",
+   "skill": 275,
    "reagents": [
     [
-     "Khadgar's Whisker",
+     "Essence of Air",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Arcanite",
+   "skill": 275,
+   "reagents": [
+    [
+     "Thorium Bar",
      1
     ],
     [
-     "Goldthorn",
+     "Arcane Crystal",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Earth to Life",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Earth",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Earth to Water",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Earth",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Fire to Earth",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Fire",
+     1
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Legionite",
+   "skill": 275,
+   "reagents": [
+    [
+     "Heavy Thorium Bar",
      1
     ],
     [
-     "Leaded Vial",
+     "Fel Crystal",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Life to Earth",
+   "skill": 275,
+   "reagents": [
+    [
+     "Living Essence",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Undeath to Water",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Undeath",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Water to Air",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Water",
+     1
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Water to Undeath",
+   "skill": 275,
+   "reagents": [
+    [
+     "Essence of Water",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of the Sages",
+   "skill": 270,
+   "reagents": [
+    [
+     "Dreamfoil",
+     1
+    ],
+    [
+     "Plaguebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
      1,
      "vendor"
     ]
    ],
-   "learned": "Trainer, 90s",
-   "confidence": "sourced",
-   "note": "Reagents and skill read from Wowhead's Forever spell 11448 on 26 December. A Leaded Vial, not a Crystal Vial."
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Major Discolored Healing Potion",
+   "skill": 270,
+   "reagents": [
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Plaguebloom",
+     1
+    ],
+    [
+     "Murloc Eye",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Caustic Smog Potion",
+   "skill": 265,
+   "reagents": [
+    [
+     "Ghost Mushroom",
+     2
+    ],
+    [
+     "Grave Moss",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Greater Defense",
+   "skill": 265,
+   "reagents": [
+    [
+     "Stonescale Oil",
+     2
+    ],
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
   },
   {
    "name": "Superior Mana Potion",
@@ -313,9 +1177,2383 @@
      "vendor"
     ]
    ],
-   "learned": "Recipe: source not checked",
+   "learned": "Vendor",
    "confidence": "sourced",
    "note": "Reagents and skill read from Wowhead's Forever spell 17553 on 26 December. The spell page shows no training cost, so it is taught by a recipe rather than a trainer; which recipe was not looked up."
+  },
+  {
+   "name": "Mighty Rage Potion",
+   "skill": 255,
+   "reagents": [
+    [
+     "Gromsblood",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Distilled Firewater",
+   "skill": 250,
+   "reagents": [
+    [
+     "Wintersbite",
+     4
+    ],
+    [
+     "Gromsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest, Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Draught of Detect Demon",
+   "skill": 250,
+   "reagents": [
+    [
+     "Gromsblood",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Holy Power",
+   "skill": 250,
+   "reagents": [
+    [
+     "Fire Oil",
+     3
+    ],
+    [
+     "Firebloom",
+     3
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Shadow Power",
+   "skill": 250,
+   "reagents": [
+    [
+     "Ghost Mushroom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of the Phalanx",
+   "skill": 250,
+   "reagents": [
+    [
+     "Golden Sansam",
+     2
+    ],
+    [
+     "Sungrass",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced",
+   "note": "Forever-exclusive. +400 health and +500 armour, now 1 hour. Was 4 Sungrass before the 11 December hotfix."
+  },
+  {
+   "name": "Limited Invulnerability Potion",
+   "skill": 250,
+   "reagents": [
+    [
+     "Blindweed",
+     2
+    ],
+    [
+     "Ghost Mushroom",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Potion of Demon Slaying",
+   "skill": 250,
+   "reagents": [
+    [
+     "Gromsblood",
+     1
+    ],
+    [
+     "Ghost Mushroom",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Stonescale Oil",
+   "skill": 250,
+   "reagents": [
+    [
+     "Stonescale Eel",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Dragonfire Potion",
+   "skill": 245,
+   "reagents": [
+    [
+     "Mountain Silversage",
+     2
+    ],
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Greater Strength",
+   "skill": 245,
+   "reagents": [
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Gromsblood",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Ghost Dye",
+   "skill": 245,
+   "reagents": [
+    [
+     "Ghost Mushroom",
+     2
+    ],
+    [
+     "Purple Dye",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Draught of Dream Vision",
+   "skill": 240,
+   "reagents": [
+    [
+     "Purple Lotus",
+     3
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Greater Agility",
+   "skill": 240,
+   "reagents": [
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Gift of Arthas",
+   "skill": 240,
+   "reagents": [
+    [
+     "Arthas' Tears",
+     1
+    ],
+    [
+     "Blindweed",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Superior Frenzy Potion",
+   "skill": 240,
+   "reagents": [
+    [
+     "Blindweed",
+     3
+    ],
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Arcane Elixir",
+   "skill": 235,
+   "reagents": [
+    [
+     "Blindweed",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Greater Intellect",
+   "skill": 235,
+   "reagents": [
+    [
+     "Blindweed",
+     1
+    ],
+    [
+     "Khadgar's Whisker",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Invisibility Potion",
+   "skill": 235,
+   "reagents": [
+    [
+     "Ghost Mushroom",
+     1
+    ],
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Superior Spellblasting Potion",
+   "skill": 235,
+   "reagents": [
+    [
+     "Wintersbite",
+     2
+    ],
+    [
+     "Khadgar's Whisker",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Draught of Detect Undead",
+   "skill": 230,
+   "reagents": [
+    [
+     "Arthas' Tears",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Dreamless Sleep Potion",
+   "skill": 230,
+   "reagents": [
+    [
+     "Purple Lotus",
+     3
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Superior Mender's Potion",
+   "skill": 230,
+   "reagents": [
+    [
+     "Sungrass",
+     2
+    ],
+    [
+     "Arthas' Tears",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Philosopher's Stone",
+   "skill": 225,
+   "reagents": [
+    [
+     "Iron Bar",
+     4
+    ],
+    [
+     "Black Vitriol",
+     1
+    ],
+    [
+     "Purple Lotus",
+     4
+    ],
+    [
+     "Firebloom",
+     4
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Restorative Potion",
+   "skill": 225,
+   "reagents": [
+    [
+     "Elemental Earth",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Iron to Gold",
+   "skill": 225,
+   "reagents": [
+    [
+     "Iron Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor, Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Transmute: Mithril to Truesilver",
+   "skill": 225,
+   "reagents": [
+    [
+     "Mithril Bar",
+     1
+    ]
+   ],
+   "learned": "Vendor, Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Wildvine Potion",
+   "skill": 225,
+   "reagents": [
+    [
+     "Wildvine",
+     1
+    ],
+    [
+     "Purple Lotus",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Draught of Greater Water Breathing",
+   "skill": 215,
+   "reagents": [
+    [
+     "Ichor of Undeath",
+     1
+    ],
+    [
+     "Purple Lotus",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Stoneshield Potion",
+   "skill": 215,
+   "reagents": [
+    [
+     "Mithril Ore",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Superior Discolored Healing Potion",
+   "skill": 215,
+   "reagents": [
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Sungrass",
+     1
+    ],
+    [
+     "Murloc Eye",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Viridian Dye",
+   "skill": 215,
+   "reagents": [
+    [
+     "Stranglevine",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Goblin Rocket Fuel",
+   "skill": 210,
+   "reagents": [
+    [
+     "Firebloom",
+     1
+    ],
+    [
+     "Volatile Rum",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Crafted",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Magic Resistance Potion",
+   "skill": 210,
+   "reagents": [
+    [
+     "Khadgar's Whisker",
+     1
+    ],
+    [
+     "Purple Lotus",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Fished",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Mana Potion",
+   "skill": 205,
+   "reagents": [
+    [
+     "Khadgar's Whisker",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced",
+   "note": "Reagents and skill read from Wowhead's Forever spell 11448 on 26 December. A Leaded Vial, not a Crystal Vial."
+  },
+  {
+   "name": "Oil of Immolation",
+   "skill": 205,
+   "reagents": [
+    [
+     "Firebloom",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Catseye Draught",
+   "skill": 200,
+   "reagents": [
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Fadeleaf",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Greater Fortitude",
+   "skill": 200,
+   "reagents": [
+    [
+     "Sungrass",
+     3
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced",
+   "note": "Forever-exclusive. +400 maximum health, now 1 hour. Was 4 Sungrass before the 11 December hotfix."
+  },
+  {
+   "name": "Frost Oil",
+   "skill": 200,
+   "reagents": [
+    [
+     "Khadgar's Whisker",
+     4
+    ],
+    [
+     "Wintersbite",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Draught of Detect Lesser Invisibility",
+   "skill": 195,
+   "reagents": [
+    [
+     "Khadgar's Whisker",
+     1
+    ],
+    [
+     "Fadeleaf",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Fished",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Defense",
+   "skill": 195,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Cleric's Elixir",
+   "skill": 195,
+   "reagents": [
+    [
+     "Arthas' Tears",
+     2
+    ],
+    [
+     "Purple Lotus",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Potion of Predatory Senses",
+   "skill": 195,
+   "reagents": [
+    [
+     "Fadeleaf",
+     2
+    ],
+    [
+     "Goldthorn",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Frost Power",
+   "skill": 190,
+   "reagents": [
+    [
+     "Wintersbite",
+     2
+    ],
+    [
+     "Khadgar's Whisker",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frost Protection Potion",
+   "skill": 190,
+   "reagents": [
+    [
+     "Wintersbite",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Frenzy Potion",
+   "skill": 190,
+   "reagents": [
+    [
+     "Firebloom",
+     3
+    ],
+    [
+     "Fadeleaf",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest, Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Nature Protection Potion",
+   "skill": 190,
+   "reagents": [
+    [
+     "Liferoot",
+     1
+    ],
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Agility",
+   "skill": 185,
+   "reagents": [
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Spellblasting Potion",
+   "skill": 185,
+   "reagents": [
+    [
+     "Kingsblood",
+     2
+    ],
+    [
+     "Fadeleaf",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest, Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Mender's Potion",
+   "skill": 180,
+   "reagents": [
+    [
+     "Arthas' Tears",
+     2
+    ],
+    [
+     "Purple Lotus",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Troll's Blood Elixir",
+   "skill": 180,
+   "reagents": [
+    [
+     "Liferoot",
+     1
+    ],
+    [
+     "Bruiseweed",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Lesser Fortitude",
+   "skill": 175,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Great Rage Potion",
+   "skill": 175,
+   "reagents": [
+    [
+     "Large Fang",
+     1
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Mageblood Elixir",
+   "skill": 175,
+   "reagents": [
+    [
+     "Blindweed",
+     2
+    ],
+    [
+     "Arthas' Tears",
+     1
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Greater Spirit",
+   "skill": 165,
+   "reagents": [
+    [
+     "Arthas' Tears",
+     2
+    ],
+    [
+     "Purple Lotus",
+     2
+    ],
+    [
+     "Crystal Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fire Protection Potion",
+   "skill": 165,
+   "reagents": [
+    [
+     "Small Flame Sac",
+     1
+    ],
+    [
+     "Fire Oil",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Invisibility Potion",
+   "skill": 165,
+   "reagents": [
+    [
+     "Fadeleaf",
+     1
+    ],
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Oil",
+   "skill": 165,
+   "reagents": [
+    [
+     "Fadeleaf",
+     4
+    ],
+    [
+     "Grave Moss",
+     4
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mana Potion",
+   "skill": 160,
+   "reagents": [
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Greater Discolored Healing Potion",
+   "skill": 155,
+   "reagents": [
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Murloc Eye",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Fortitude",
+   "skill": 150,
+   "reagents": [
+    [
+     "Goldthorn",
+     4
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Ogre Strength",
+   "skill": 150,
+   "reagents": [
+    [
+     "Earthroot",
+     1
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Fished",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Strength",
+   "skill": 150,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     3
+    ],
+    [
+     "Goldthorn",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Free Action Potion",
+   "skill": 150,
+   "reagents": [
+    [
+     "Blackmouth Oil",
+     2
+    ],
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cleric's Elixir",
+   "skill": 145,
+   "reagents": [
+    [
+     "Wintersbite",
+     2
+    ],
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Fire Power",
+   "skill": 140,
+   "reagents": [
+    [
+     "Fire Oil",
+     2
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Lesser Agility",
+   "skill": 140,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Swiftthistle",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fermenter",
+   "skill": 140,
+   "reagents": [
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Swiftthistle",
+     1
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Frenzy Potion",
+   "skill": 140,
+   "reagents": [
+    [
+     "Fadeleaf",
+     2
+    ],
+    [
+     "Briarthorn",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Intellect",
+   "skill": 135,
+   "reagents": [
+    [
+     "Khadgar's Whisker",
+     3
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Shadow Protection Potion",
+   "skill": 135,
+   "reagents": [
+    [
+     "Grave Moss",
+     1
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Spellblasting Potion",
+   "skill": 135,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Grave Moss",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Lesser Defense",
+   "skill": 130,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Fire Oil",
+   "skill": 130,
+   "reagents": [
+    [
+     "Firefin Snapper",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mender's Potion",
+   "skill": 130,
+   "reagents": [
+    [
+     "Wintersbite",
+     2
+    ],
+    [
+     "Firebloom",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Troll's Blood Elixir",
+   "skill": 125,
+   "reagents": [
+    [
+     "Bruiseweed",
+     2
+    ],
+    [
+     "Briarthorn",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Arcane Elixir",
+   "skill": 120,
+   "reagents": [
+    [
+     "Kingsblood",
+     4
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Mana Potion",
+   "skill": 120,
+   "reagents": [
+    [
+     "Mageroyal",
+     1
+    ],
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Magenta Dye",
+   "skill": 120,
+   "reagents": [
+    [
+     "Rosecap",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Potion of Poison Cleansing",
+   "skill": 120,
+   "reagents": [
+    [
+     "Large Venom Sac",
+     1
+    ],
+    [
+     "Bruiseweed",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Spirit",
+   "skill": 115,
+   "reagents": [
+    [
+     "Khadgar's Whisker",
+     3
+    ],
+    [
+     "Kingsblood",
+     1
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Discolored Healing Potion",
+   "skill": 110,
+   "reagents": [
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Bruiseweed",
+     1
+    ],
+    [
+     "Murloc Eye",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Magic Resistance Potion",
+   "skill": 110,
+   "reagents": [
+    [
+     "Mageroyal",
+     3
+    ],
+    [
+     "Wild Steelbloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Holy Protection Potion",
+   "skill": 100,
+   "reagents": [
+    [
+     "Bruiseweed",
+     1
+    ],
+    [
+     "Swiftthistle",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Swim Speed Potion",
+   "skill": 100,
+   "reagents": [
+    [
+     "Swiftthistle",
+     1
+    ],
+    [
+     "Blackmouth Oil",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Lesser Intellect",
+   "skill": 95,
+   "reagents": [
+    [
+     "Kingsblood",
+     3
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Cleric's Elixir",
+   "skill": 95,
+   "reagents": [
+    [
+     "Kingsblood",
+     2
+    ],
+    [
+     "Liferoot",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Draught of Water Breathing",
+   "skill": 90,
+   "reagents": [
+    [
+     "Stranglekelp",
+     1
+    ],
+    [
+     "Blackmouth Oil",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Giant Growth",
+   "skill": 90,
+   "reagents": [
+    [
+     "Deviate Fish",
+     1
+    ],
+    [
+     "Earthroot",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Wisdom",
+   "skill": 90,
+   "reagents": [
+    [
+     "Mageroyal",
+     1
+    ],
+    [
+     "Briarthorn",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Frenzy Potion",
+   "skill": 90,
+   "reagents": [
+    [
+     "Briarthorn",
+     1
+    ],
+    [
+     "Earthroot",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Spellblasting Potion",
+   "skill": 85,
+   "reagents": [
+    [
+     "Mageroyal",
+     1
+    ],
+    [
+     "Silverleaf",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Blackmouth Oil",
+   "skill": 80,
+   "reagents": [
+    [
+     "Oily Blackmouth",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Mender's Potion",
+   "skill": 80,
+   "reagents": [
+    [
+     "Kingsblood",
+     2
+    ],
+    [
+     "Liferoot",
+     2
+    ],
+    [
+     "Leaded Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Mageblood Elixir",
+   "skill": 75,
+   "reagents": [
+    [
+     "Kingsblood",
+     3
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Lesser Spirit",
+   "skill": 65,
+   "reagents": [
+    [
+     "Wild Steelbloom",
+     2
+    ],
+    [
+     "Mageroyal",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Rage Potion",
+   "skill": 60,
+   "reagents": [
+    [
+     "Sharp Claw",
+     1
+    ],
+    [
+     "Briarthorn",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Vendor",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Swiftness Potion",
+   "skill": 60,
+   "reagents": [
+    [
+     "Swiftthistle",
+     1
+    ],
+    [
+     "Briarthorn",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Fished, Pickpocketed",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Minor Defense",
+   "skill": 55,
+   "reagents": [
+    [
+     "Silverleaf",
+     1
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Lesser Discolored Healing Potion",
+   "skill": 55,
+   "reagents": [
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Briarthorn",
+     1
+    ],
+    [
+     "Murloc Eye",
+     1
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Minor Agility",
+   "skill": 50,
+   "reagents": [
+    [
+     "Swiftthistle",
+     1
+    ],
+    [
+     "Silverleaf",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop, Pickpocketed",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Minor Fortitude",
+   "skill": 50,
+   "reagents": [
+    [
+     "Earthroot",
+     2
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Discolored Healing Potion",
+   "skill": 50,
+   "reagents": [
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Murloc Eye",
+     1
+    ]
+   ],
+   "learned": "Quest, Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Cleric's Elixir",
+   "skill": 45,
+   "reagents": [
+    [
+     "Mageroyal",
+     2
+    ],
+    [
+     "Bruiseweed",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Cerulean Dye",
+   "skill": 40,
+   "reagents": [
+    [
+     "Frilled Lichen",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Frenzy Potion",
+   "skill": 40,
+   "reagents": [
+    [
+     "Earthroot",
+     1
+    ],
+    [
+     "Silverleaf",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Rejuvenation Potion",
+   "skill": 40,
+   "reagents": [
+    [
+     "Mageroyal",
+     2
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Sulfuric Acid",
+   "skill": 40,
+   "reagents": [
+    [
+     "Pyrite",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Spellblasting Potion",
+   "skill": 35,
+   "reagents": [
+    [
+     "Silverleaf",
+     1
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Mender's Potion",
+   "skill": 30,
+   "reagents": [
+    [
+     "Mageroyal",
+     2
+    ],
+    [
+     "Bruiseweed",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Mageblood Elixir",
+   "skill": 25,
+   "reagents": [
+    [
+     "Mageroyal",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Mana Potion",
+   "skill": 25,
+   "reagents": [
+    [
+     "Mageroyal",
+     1
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Mana Well",
+   "skill": 20,
+   "reagents": [
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Quest, Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Minor Spirit",
+   "skill": 15,
+   "reagents": [
+    [
+     "Earthroot",
+     2
+    ],
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Drop",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Minor Strength",
+   "skill": 15,
+   "reagents": [
+    [
+     "Earthroot",
+     1
+    ],
+    [
+     "Silverleaf",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Troll's Blood Elixir",
+   "skill": 15,
+   "reagents": [
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Earthroot",
+     2
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "Trainer",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Elixir of Minor Force",
+   "skill": 10,
+   "reagents": [
+    [
+     "Silverleaf",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
+  },
+  {
+   "name": "Minor Arcane Elixir",
+   "skill": 10,
+   "reagents": [
+    [
+     "Peacebloom",
+     1
+    ],
+    [
+     "Empty Vial",
+     1,
+     "vendor"
+    ]
+   ],
+   "learned": "unknown",
+   "confidence": "sourced"
   }
  ]
 }
