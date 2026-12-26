@@ -19,8 +19,12 @@
 # Robe of Power, and this file takes Azure Silk Cloak, which the planner
 # itself offers as the alternative on that step. Robe of Power wants 24
 # Elemental Earth and 24 Elemental Air, which at the time of reading cost
-# 84g against the cloak's 20g including its pattern, and it needs a Spinning
+# 84g against the cloak's 4g 63s of silk and dye, and it needs a Spinning
 # Wheel besides. Nothing else departs from the planner.
+#
+# The planner prints vendor prices in a money widget whose gold element is
+# simply absent when there is no gold. Read the parts, not the digits: the
+# two patterns here are 8s 47c and 15s 78c, not 8g 47s and 15g 78s.
 #
 # Materials are NOT recorded here: they are reagents x crafts, taken from
 # recipes/tailoring_forever.txt, and the build checks its own arithmetic

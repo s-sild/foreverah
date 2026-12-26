@@ -623,8 +623,12 @@ check("still ordered by time", [p["t"] for p in ds], sorted(p["t"] for p in ds))
 check("no duplicate timestamps", len(ds), len({p["t"] for p in ds}))
 check("newest point survives", ds[-1]["t"], pts[-1]["t"])
 
-# a day keeps its last point, not its first
-day = now - 20 * 86400
+# A day keeps its last point, not its first. The two points are anchored to
+# midday rather than to the hour the suite happens to run: an hour either
+# side of now crosses into the next UTC day whenever the clock is within an
+# hour of midnight, and the pair then lands in two buckets and tests nothing
+# it means to.
+day = (now - 20 * 86400) // 86400 * 86400 + 43200
 two = [{"t": day, "min": 1}, {"t": day + 3600, "min": 2}]
 check("later point wins the day",
       fa.downsample(two, full_days=7, now=now)[0]["min"], 2)

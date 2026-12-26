@@ -262,8 +262,8 @@ def main():
                      "patterns are bought from vendors and are NOT in the "
                      "figures above, which cover reagents only: Bright "
                      "Yellow Shirt from Danielle Zipstitch in Duskwood at "
-                     "8g 47s, and Azure Silk Cloak from Brienna Starglow in "
-                     "Feralas at 15g 78s. Add about 24g. Crafts are the "
+                     "8s 47c, and Azure Silk Cloak from Brienna Starglow in "
+                     "Feralas at 15s 78c, so about 24s in all. Crafts are the "
                      "average; the planner's count for covering 9 players "
                      "in 10 is higher, and shopping to the average will "
                      "leave some trips short."),
