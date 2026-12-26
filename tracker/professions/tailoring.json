@@ -2,17 +2,17 @@
  "_comment": "Tailoring 1-300 for WoW Forever, built by tools/build_tailoring.py from recipes/tailoring_route.txt and recipes/tailoring_forever.txt. Do not edit by hand: edit those and rebuild. Reagents are named, never given as item ids, which is the same contract the other plans are written to: the exporter resolves names against Blizzard's own item table, so a wrong id is not something this file can introduce. A third element \"vendor\" marks a reagent a vendor actually stocks. Quantities per craft are the client's, and crafts are Wowhead's averages; their product was reconciled against the guide's own printed material totals at build time. Steps carrying \"keep\" make cloth that the steps above them spend, so counting its resale would sell the same bolts twice.",
  "profession": "Tailoring",
  "source": {
-  "primary": "Wowhead's Forever tailoring levelling guide",
+  "primary": "Wowhead's Forever tailoring levelling planner",
   "url": "https://www.wowhead.com/forever/profession-leveling-guides/tailoring",
-  "read": "2026-12-26",
-  "note": "Wowhead's own average craft counts, which assume starting from skill 1. The route optimises skill-ups per craft, not gold."
+  "read": "2026-12-27",
+  "note": "The planner's \"Easiest\" plan to 230, with its own average craft counts; it optimises crafts, not gold. One step departs from its default: Azure Silk Cloak replaces Robe of Power at 158-170, which the planner offers there and which costs a quarter as much. Two patterns are bought from vendors and are NOT in the figures above, which cover reagents only: Bright Yellow Shirt from Danielle Zipstitch in Duskwood at 8g 47s, and Azure Silk Cloak from Brienna Starglow in Feralas at 15g 78s. Add about 24g. Crafts are the average; the planner's count for covering 9 players in 10 is higher, and shopping to the average will leave some trips short."
  },
  "steps": [
   {
    "from": 1,
-   "to": 43,
+   "to": 38,
    "recipe": "Bolt of Linen Cloth",
-   "crafts": 54,
+   "crafts": 42,
    "learned": "Known",
    "reagents": [
     [
@@ -20,33 +20,13 @@
      2
     ]
    ],
-   "confidence": "sourced",
-   "keep": "Spent on the next three steps, not sold."
-  },
-  {
-   "from": 43,
-   "to": 45,
-   "recipe": "Brown Linen Vest",
-   "crafts": 2,
-   "learned": "Trainer",
-   "reagents": [
-    [
-     "Bolt of Linen Cloth",
-     1
-    ],
-    [
-     "Coarse Thread",
-     1,
-     "vendor"
-    ]
-   ],
    "confidence": "sourced"
   },
   {
-   "from": 45,
-   "to": 70,
+   "from": 38,
+   "to": 55,
    "recipe": "Linen Belt",
-   "crafts": 33,
+   "crafts": 17,
    "learned": "Trainer",
    "reagents": [
     [
@@ -62,29 +42,10 @@
    "confidence": "sourced"
   },
   {
-   "from": 70,
-   "to": 75,
-   "recipe": "Reinforced Linen Cape",
-   "crafts": 7,
-   "learned": "Trainer",
-   "reagents": [
-    [
-     "Bolt of Linen Cloth",
-     2
-    ],
-    [
-     "Coarse Thread",
-     3,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 75,
-   "to": 81,
+   "from": 55,
+   "to": 78,
    "recipe": "Bolt of Woolen Cloth",
-   "crafts": 12,
+   "crafts": 25,
    "learned": "Trainer",
    "reagents": [
     [
@@ -92,14 +53,13 @@
      3
     ]
    ],
-   "confidence": "sourced",
-   "keep": "Spent on the woollen steps above."
+   "confidence": "sourced"
   },
   {
-   "from": 81,
+   "from": 78,
    "to": 100,
    "recipe": "Woolen Cape",
-   "crafts": 27,
+   "crafts": 30,
    "learned": "Trainer",
    "reagents": [
     [
@@ -116,9 +76,9 @@
   },
   {
    "from": 100,
-   "to": 110,
+   "to": 116,
    "recipe": "Bolt of Silk Cloth",
-   "crafts": 10,
+   "crafts": 18,
    "learned": "Trainer",
    "reagents": [
     [
@@ -126,23 +86,27 @@
      4
     ]
    ],
-   "confidence": "sourced",
-   "keep": "Spent on the silk steps above."
+   "confidence": "sourced"
   },
   {
-   "from": 110,
+   "from": 116,
    "to": 125,
-   "recipe": "Double-stitched Woolen Shoulders",
-   "crafts": 19,
-   "learned": "Trainer",
+   "recipe": "Bright Yellow Shirt",
+   "crafts": 10,
+   "learned": "Vendor: Danielle Zipstitch, Duskwood",
    "reagents": [
     [
-     "Bolt of Woolen Cloth",
-     3
+     "Bolt of Silk Cloth",
+     1
+    ],
+    [
+     "Yellow Dye",
+     1,
+     "vendor"
     ],
     [
      "Fine Thread",
-     2,
+     1,
      "vendor"
     ]
    ],
@@ -174,9 +138,9 @@
   },
   {
    "from": 132,
-   "to": 139,
+   "to": 138,
    "recipe": "Lesser Wizard's Robe",
-   "crafts": 8,
+   "crafts": 7,
    "learned": "Trainer",
    "reagents": [
     [
@@ -196,49 +160,10 @@
    "confidence": "sourced"
   },
   {
-   "from": 139,
+   "from": 138,
    "to": 140,
-   "recipe": "Formal White Shirt",
-   "crafts": 1,
-   "learned": "Trainer",
-   "reagents": [
-    [
-     "Bolt of Silk Cloth",
-     3
-    ],
-    [
-     "Bleach",
-     2,
-     "vendor"
-    ],
-    [
-     "Fine Thread",
-     1,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 140,
-   "to": 149,
-   "recipe": "Bolt of Mageweave",
-   "crafts": 11,
-   "learned": "Trainer",
-   "reagents": [
-    [
-     "Mageweave Cloth",
-     5
-    ]
-   ],
-   "confidence": "sourced",
-   "keep": "Spent on the mageweave steps above."
-  },
-  {
-   "from": 149,
-   "to": 160,
    "recipe": "Earthen Vest",
-   "crafts": 11,
+   "crafts": 2,
    "learned": "Trainer",
    "reagents": [
     [
@@ -258,34 +183,60 @@
    "confidence": "sourced"
   },
   {
-   "from": 160,
-   "to": 170,
-   "recipe": "Robe of Power",
-   "crafts": 10,
+   "from": 140,
+   "to": 149,
+   "recipe": "Bolt of Mageweave",
+   "crafts": 11,
    "learned": "Trainer",
    "reagents": [
     [
-     "Bolt of Mageweave",
-     2
+     "Mageweave Cloth",
+     5
+    ]
+   ],
+   "confidence": "sourced"
+  },
+  {
+   "from": 149,
+   "to": 158,
+   "recipe": "Earthen Vest",
+   "crafts": 9,
+   "learned": "Trainer",
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
     ],
     [
      "Elemental Earth",
-     2
+     1
     ],
     [
-     "Elemental Water",
-     2
+     "Fine Thread",
+     2,
+     "vendor"
+    ]
+   ],
+   "confidence": "sourced"
+  },
+  {
+   "from": 158,
+   "to": 170,
+   "recipe": "Azure Silk Cloak",
+   "crafts": 13,
+   "learned": "Vendor: Brienna Starglow, Feralas",
+   "reagents": [
+    [
+     "Bolt of Silk Cloth",
+     3
     ],
     [
-     "Elemental Fire",
-     2
+     "Blue Dye",
+     2,
+     "vendor"
     ],
     [
-     "Elemental Air",
-     2
-    ],
-    [
-     "Silken Thread",
+     "Fine Thread",
      2,
      "vendor"
     ]
@@ -366,14 +317,13 @@
      5
     ]
    ],
-   "confidence": "sourced",
-   "keep": "Spent on every runecloth step above."
+   "confidence": "sourced"
   },
   {
    "from": 214,
-   "to": 234,
+   "to": 230,
    "recipe": "Runecloth Belt",
-   "crafts": 21,
+   "crafts": 16,
    "learned": "Trainer",
    "reagents": [
     [
@@ -383,186 +333,6 @@
     [
      "Rune Thread",
      1,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 234,
-   "to": 250,
-   "recipe": "Runecloth Cloak",
-   "crafts": 18,
-   "learned": "Vendor: Darnall",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     4
-    ],
-    [
-     "Ironweb Spider Silk",
-     1
-    ],
-    [
-     "Rune Thread",
-     1,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 250,
-   "to": 260,
-   "recipe": "Runecloth Boots",
-   "crafts": 12,
-   "learned": "Vendor: Darnall",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     4
-    ],
-    [
-     "Ironweb Spider Silk",
-     2
-    ],
-    [
-     "Rugged Leather",
-     4
-    ],
-    [
-     "Rune Thread",
-     1,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 260,
-   "to": 280,
-   "recipe": "Runecloth Cuffs",
-   "crafts": 25,
-   "learned": "Vendor: Pexmit",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     5
-    ],
-    [
-     "Ironweb Spider Silk",
-     1
-    ],
-    [
-     "Rune Thread",
-     1,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 280,
-   "to": 285,
-   "recipe": "Wisdom of the Timbermaw",
-   "crafts": 8,
-   "learned": "Vendor: Meilosh",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     8
-    ],
-    [
-     "Essence of Earth",
-     3
-    ],
-    [
-     "Living Essence",
-     3
-    ],
-    [
-     "Ironweb Spider Silk",
-     2
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 285,
-   "to": 292,
-   "recipe": "Venomspew Gloves",
-   "crafts": 7,
-   "learned": "Vendor: Mishta",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     4
-    ],
-    [
-     "Small Brilliant Shard",
-     1
-    ],
-    [
-     "Essence of Air",
-     3
-    ],
-    [
-     "Rune Thread",
-     6,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 292,
-   "to": 299,
-   "recipe": "Venomspew Cord",
-   "crafts": 9,
-   "learned": "Vendor: Mishta",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     6
-    ],
-    [
-     "Small Brilliant Shard",
-     1
-    ],
-    [
-     "Essence of Air",
-     3
-    ],
-    [
-     "Rune Thread",
-     6,
-     "vendor"
-    ]
-   ],
-   "confidence": "sourced"
-  },
-  {
-   "from": 299,
-   "to": 300,
-   "recipe": "Venomspew Footpads",
-   "crafts": 4,
-   "learned": "Vendor: Mishta",
-   "reagents": [
-    [
-     "Bolt of Runecloth",
-     5
-    ],
-    [
-     "Small Brilliant Shard",
-     1
-    ],
-    [
-     "Essence of Air",
-     3
-    ],
-    [
-     "Rune Thread",
-     6,
      "vendor"
     ]
    ],

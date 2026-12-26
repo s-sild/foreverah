@@ -4,7 +4,7 @@
 Two sources, read on the same day from two different Wowhead pages:
 
   recipes/tailoring_forever.txt   every recipe the client carries, in item ids
-  recipes/tailoring_route.txt     Wowhead's 1-300 levelling route, in crafts
+  recipes/tailoring_route.txt     Wowhead's 1-230 levelling route, in crafts
 
 and writes two files: the book the Recipes tab prices, and the levelling
 plan the Route tab prices, which is the existing profession-plan format and
@@ -59,63 +59,48 @@ VENDOR_REAGENTS = {
 # The build multiplies reagents by crafts and must land on exactly this; a
 # name that resolves differently, or a count that is off, stops the build.
 GUIDE_MATERIALS = {
-    "Bolt of Linen Cloth": {"Linen Cloth": 108},
-    "Brown Linen Vest": {"Bolt of Linen Cloth": 2, "Coarse Thread": 2},
-    "Linen Belt": {"Bolt of Linen Cloth": 33, "Coarse Thread": 33},
-    "Reinforced Linen Cape": {"Bolt of Linen Cloth": 14, "Coarse Thread": 21},
-    "Bolt of Woolen Cloth": {"Wool Cloth": 36},
-    "Woolen Cape": {"Bolt of Woolen Cloth": 27, "Fine Thread": 27},
-    "Bolt of Silk Cloth": {"Silk Cloth": 40},
-    "Double-stitched Woolen Shoulders": {"Bolt of Woolen Cloth": 57,
-                                         "Fine Thread": 38},
+    "Bolt of Linen Cloth": {"Linen Cloth": 84},
+    "Linen Belt": {"Bolt of Linen Cloth": 17, "Coarse Thread": 17},
+    "Bolt of Woolen Cloth": {"Wool Cloth": 75},
+    "Woolen Cape": {"Bolt of Woolen Cloth": 30, "Fine Thread": 30},
+    "Bolt of Silk Cloth": {"Silk Cloth": 72},
+    "Bright Yellow Shirt": {"Bolt of Silk Cloth": 10, "Yellow Dye": 10,
+                            "Fine Thread": 10},
     "Azure Silk Hood": {"Bolt of Silk Cloth": 14, "Blue Dye": 14,
                         "Fine Thread": 7},
-    "Lesser Wizard's Robe": {"Bolt of Silk Cloth": 16, "Fine Thread": 16,
-                             "Spider's Silk": 16},
-    "Formal White Shirt": {"Bolt of Silk Cloth": 3, "Bleach": 2,
-                           "Fine Thread": 1},
+    "Lesser Wizard's Robe": {"Bolt of Silk Cloth": 14, "Fine Thread": 14,
+                             "Spider's Silk": 14},
     "Bolt of Mageweave": {"Mageweave Cloth": 55},
-    "Earthen Vest": {"Bolt of Silk Cloth": 33, "Elemental Earth": 11,
-                     "Fine Thread": 22},
-    "Robe of Power": {"Bolt of Mageweave": 20, "Elemental Earth": 20,
-                      "Elemental Water": 20, "Elemental Fire": 20,
-                      "Elemental Air": 20, "Silken Thread": 20},
+    "Azure Silk Cloak": {"Bolt of Silk Cloth": 39, "Blue Dye": 26,
+                         "Fine Thread": 26},
     "Black Mageweave Vest": {"Bolt of Mageweave": 20, "Silken Thread": 30},
     "Orange Mageweave Shirt": {"Bolt of Mageweave": 11, "Orange Dye": 11,
                                "Heavy Silken Thread": 11},
     "Black Mageweave Gloves": {"Bolt of Mageweave": 34,
                                "Heavy Silken Thread": 34},
     "Bolt of Runecloth": {"Runecloth": 55},
-    "Runecloth Belt": {"Bolt of Runecloth": 63, "Rune Thread": 21},
-    "Runecloth Cloak": {"Bolt of Runecloth": 72, "Ironweb Spider Silk": 18,
-                        "Rune Thread": 18},
-    "Runecloth Boots": {"Bolt of Runecloth": 48, "Ironweb Spider Silk": 24,
-                        "Rugged Leather": 48, "Rune Thread": 12},
-    "Runecloth Cuffs": {"Bolt of Runecloth": 125, "Ironweb Spider Silk": 25,
-                        "Rune Thread": 25},
-    "Wisdom of the Timbermaw": {"Bolt of Runecloth": 64,
-                                "Essence of Earth": 24,
-                                "Living Essence": 24,
-                                "Ironweb Spider Silk": 16},
-    "Venomspew Gloves": {"Bolt of Runecloth": 28, "Small Brilliant Shard": 7,
-                         "Essence of Air": 21, "Rune Thread": 42},
-    "Venomspew Cord": {"Bolt of Runecloth": 54, "Small Brilliant Shard": 9,
-                       "Essence of Air": 27, "Rune Thread": 54},
-    "Venomspew Footpads": {"Bolt of Runecloth": 20, "Small Brilliant Shard": 4,
-                           "Essence of Air": 12, "Rune Thread": 24},
+    "Runecloth Belt": {"Bolt of Runecloth": 48, "Rune Thread": 16},
+}
+
+# Earthen Vest is used at two different skill bands, so its printed totals
+# differ by step and cannot be keyed on the recipe's name alone.
+BY_STEP = {
+    (138, 140): {"Bolt of Silk Cloth": 6, "Elemental Earth": 2,
+                 "Fine Thread": 4},
+    (149, 158): {"Bolt of Silk Cloth": 27, "Elemental Earth": 9,
+                 "Fine Thread": 18},
 }
 
 
-# Steps whose output is not worth selling back, with the reason. Bolts are
-# the exception that matters: every cloth step feeds the step above it, so
-# counting their resale would both sell them and spend them.
-KEEP = {
-    "Bolt of Linen Cloth": "Spent on the next three steps, not sold.",
-    "Bolt of Woolen Cloth": "Spent on the woollen steps above.",
-    "Bolt of Silk Cloth": "Spent on the silk steps above.",
-    "Bolt of Mageweave": "Spent on the mageweave steps above.",
-    "Bolt of Runecloth": "Spent on every runecloth step above.",
-}
+# Nothing is marked "keep" here. The cloth steps make bolts that the steps
+# above them spend, and it is tempting to call those kept and count them as
+# returning nothing. That would overstate the route: the garment steps are
+# costed at the bolts they take, so the bolts the levelling step made are
+# paid for twice unless they come back somewhere. Valuing them at the auction
+# house does that, and is true either way — a bolt you made is worth a bolt
+# whether you sell it or spend it. Making one is a copper or two under buying
+# it at every tier, so the two routes through the arithmetic agree.
+KEEP = {}
 
 
 def read_rows(path):
@@ -216,7 +201,7 @@ def main():
         if unknown:
             problems.append(f"{name}: reagent id(s) {unknown} unknown")
             continue
-        want = GUIDE_MATERIALS.get(name)
+        want = BY_STEP.get((int(lo), int(hi))) or GUIDE_MATERIALS.get(name)
         if want is None:
             problems.append(f"{name}: no printed totals to check against")
         elif dict(mats) != want:
@@ -266,12 +251,22 @@ def main():
                      "build time."),
         ])),
         ("route_source", OrderedDict([
-            ("primary", "Wowhead's Forever tailoring levelling guide"),
+            ("primary", "Wowhead's Forever tailoring levelling planner"),
             ("url", "https://www.wowhead.com/forever/profession-leveling-guides/tailoring"),
-            ("read", "2026-12-26"),
-            ("note", "Wowhead's own average craft counts, which assume "
-                     "starting from skill 1. The route optimises skill-ups "
-                     "per craft, not gold."),
+            ("read", "2026-12-27"),
+            ("note", "The planner's \"Easiest\" plan to 230, with its own "
+                     "average craft counts; it optimises crafts, not gold. "
+                     "One step departs from its default: Azure Silk Cloak "
+                     "replaces Robe of Power at 158-170, which the planner "
+                     "offers there and which costs a quarter as much. Two "
+                     "patterns are bought from vendors and are NOT in the "
+                     "figures above, which cover reagents only: Bright "
+                     "Yellow Shirt from Danielle Zipstitch in Duskwood at "
+                     "8g 47s, and Azure Silk Cloak from Brienna Starglow in "
+                     "Feralas at 15g 78s. Add about 24g. Crafts are the "
+                     "average; the planner's count for covering 9 players "
+                     "in 10 is higher, and shopping to the average will "
+                     "leave some trips short."),
         ])),
         ("ah_cut", old_cut),
         ("recipes", recipes),

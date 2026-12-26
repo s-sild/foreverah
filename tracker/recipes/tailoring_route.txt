@@ -1,42 +1,45 @@
-# Wowhead's Forever tailoring levelling route, 1 to 300, read from
-# /forever/profession-leveling-guides/tailoring on 26 December 2026
-# (the page says it was last updated 4 November 2026).
+# Wowhead's Forever tailoring levelling route, 1 to 230, read from the
+# interactive planner on /forever/profession-leveling-guides/tailoring on
+# 27 December 2026. This is the planner's "Easiest" plan, which differs from
+# the static 1-300 table printed below it on the same page: the planner
+# simulates each plan 600 times against the community skill-up model and
+# picks fewer crafts (about 259 against 283).
+#
+# 230 rather than 300 because that is where Mooncloth is learned, and the
+# steps above it need vendor patterns from four different places.
 #
 # from | to | recipe | crafts | learned from
 #
-# Crafts is the page's own average, which assumes starting from 1 and
-# accepts the skill-up chance as it falls. Materials are NOT recorded here:
-# they are reagents x crafts, taken from recipes/tailoring_forever.txt, and
-# the build checks its own arithmetic against the guide's printed totals
-# before writing anything. Two pages agreeing is worth more than one page
-# transcribed twice.
+# Crafts is the planner's average. It also prints a "to be safe" count that
+# covers 9 players in 10; that is the number to shop for, and it is noted in
+# the step list below rather than used, since the plan is costed at the
+# average like the other two professions.
 #
-# The route is Wowhead's, not ours. It optimises skill-ups per craft, not
-# gold: several steps make vendor trash on purpose.
+# ONE DELIBERATE DEPARTURE from the planner's default: at 158-170 it picks
+# Robe of Power, and this file takes Azure Silk Cloak, which the planner
+# itself offers as the alternative on that step. Robe of Power wants 24
+# Elemental Earth and 24 Elemental Air, which at the time of reading cost
+# 84g against the cloak's 20g including its pattern, and it needs a Spinning
+# Wheel besides. Nothing else departs from the planner.
+#
+# Materials are NOT recorded here: they are reagents x crafts, taken from
+# recipes/tailoring_forever.txt, and the build checks its own arithmetic
+# against the quantities the planner prints before writing anything.
 
-1|43|Bolt of Linen Cloth|54|Known
-43|45|Brown Linen Vest|2|Trainer
-45|70|Linen Belt|33|Trainer
-70|75|Reinforced Linen Cape|7|Trainer
-75|81|Bolt of Woolen Cloth|12|Trainer
-81|100|Woolen Cape|27|Trainer
-100|110|Bolt of Silk Cloth|10|Trainer
-110|125|Double-stitched Woolen Shoulders|19|Trainer
+1|38|Bolt of Linen Cloth|42|Known
+38|55|Linen Belt|17|Trainer
+55|78|Bolt of Woolen Cloth|25|Trainer
+78|100|Woolen Cape|30|Trainer
+100|116|Bolt of Silk Cloth|18|Trainer
+116|125|Bright Yellow Shirt|10|Vendor: Danielle Zipstitch, Duskwood
 125|132|Azure Silk Hood|7|Trainer
-132|139|Lesser Wizard's Robe|8|Trainer
-139|140|Formal White Shirt|1|Trainer
+132|138|Lesser Wizard's Robe|7|Trainer
+138|140|Earthen Vest|2|Trainer
 140|149|Bolt of Mageweave|11|Trainer
-149|160|Earthen Vest|11|Trainer
-160|170|Robe of Power|10|Trainer
+149|158|Earthen Vest|9|Trainer
+158|170|Azure Silk Cloak|13|Vendor: Brienna Starglow, Feralas
 170|180|Black Mageweave Vest|10|Trainer
 180|190|Orange Mageweave Shirt|11|Trainer
 190|205|Black Mageweave Gloves|17|Trainer
 205|214|Bolt of Runecloth|11|Trainer
-214|234|Runecloth Belt|21|Trainer
-234|250|Runecloth Cloak|18|Vendor: Darnall
-250|260|Runecloth Boots|12|Vendor: Darnall
-260|280|Runecloth Cuffs|25|Vendor: Pexmit
-280|285|Wisdom of the Timbermaw|8|Vendor: Meilosh
-285|292|Venomspew Gloves|7|Vendor: Mishta
-292|299|Venomspew Cord|9|Vendor: Mishta
-299|300|Venomspew Footpads|4|Vendor: Mishta
+214|230|Runecloth Belt|16|Trainer

@@ -3145,7 +3145,8 @@ async function renderRoute(){
     <div class="stat">
       <div><span>Reagents</span><b>${money(p.total_cost)}</b></div>
       <div><span>Crafts sell for</span><b>${money(p.total_back)}</b></div>
-      <div><span>Net to 300</span><b class="${
+      <div><span>Net to ${p.steps.length ? p.steps[p.steps.length - 1].to
+        : 300}</span><b class="${
         p.total_net <= 0 ? "up" : "down"}">${money(p.total_net)}</b></div>
       <div><span>Steps</span><b>${p.steps.length}</b></div>
       <div><span>Crafts</span><b>${fmtNum(
@@ -3182,6 +3183,7 @@ async function renderRoute(){
         >${esc(src.primary || "source")}</a>, read ${esc(src.read || "")}.
       Rows marked <span class="pill">check</span> were not fully readable
       there \u2014 hover for what is uncertain.
+      ${src.note ? " " + esc(src.note) : ""}
     </div>
   </div>`;
 

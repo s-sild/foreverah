@@ -8,10 +8,10 @@
   "note": "All 423 rows the listing reports, of which the proficiency ranks and any recipe whose reagents do not resolve against Blizzard's item table are dropped at build time."
  },
  "route_source": {
-  "primary": "Wowhead's Forever tailoring levelling guide",
+  "primary": "Wowhead's Forever tailoring levelling planner",
   "url": "https://www.wowhead.com/forever/profession-leveling-guides/tailoring",
-  "read": "2026-12-26",
-  "note": "Wowhead's own average craft counts, which assume starting from skill 1. The route optimises skill-ups per craft, not gold."
+  "read": "2026-12-27",
+  "note": "The planner's \"Easiest\" plan to 230, with its own average craft counts; it optimises crafts, not gold. One step departs from its default: Azure Silk Cloak replaces Robe of Power at 158-170, which the planner offers there and which costs a quarter as much. Two patterns are bought from vendors and are NOT in the figures above, which cover reagents only: Bright Yellow Shirt from Danielle Zipstitch in Duskwood at 8g 47s, and Azure Silk Cloak from Brienna Starglow in Feralas at 15g 78s. Add about 24g. Crafts are the average; the planner's count for covering 9 players in 10 is higher, and shopping to the average will leave some trips short."
  },
  "ah_cut": 0.05,
  "recipes": [
