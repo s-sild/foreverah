@@ -1879,7 +1879,11 @@ def price_recipe_book(book, by_name, static_by_id):
             if unit is not None:
                 cost += unit * qty
 
-        made = by_name.get(r["name"].lower())
+        # A recipe is looked up by what it makes, which is not always what it
+        # is called: "Transmute: Arcanite" is a spell, "Arcanite Bar" is the
+        # thing with a price. Books that predate "makes" fall back to the
+        # recipe's name, which is right wherever the two agree.
+        made = by_name.get((r.get("makes") or r["name"]).lower())
         gross = made["min"] if made else None
         net = None if gross is None else int(round(gross * (1 - cut)))
         profit = None if (net is None or missing) else net - cost
@@ -2226,7 +2230,9 @@ def margin_history(conn, book, by_name, static_by_id, days, house_id=None):
     # than drawn as an unbroken run of gaps.
     plans, ids = [], set()
     for r in book.get("recipes", []):
-        made = by_name.get(r["name"].lower())
+        # By what it makes, as the live table does, so the chart under a
+        # transmute is the transmute's own history and not an empty file.
+        made = by_name.get((r.get("makes") or r["name"]).lower())
         if not made:
             continue
         parts, ok = [], True

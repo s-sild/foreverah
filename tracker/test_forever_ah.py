@@ -2096,6 +2096,45 @@ with tempfile.TemporaryDirectory() as _rtmp:
                            "t3")[1], 0)
 
 
+
+# ------------------------------------------------------------------------------
+# a recipe is priced by what it makes, not by what it is called
+# ------------------------------------------------------------------------------
+
+# "Transmute: Arcanite" is a spell; "Arcanite Bar" is the thing with a price.
+# Pricing by the recipe's name found nothing on the house, reported the craft
+# as unsellable, and the view that hides recipes which do not pay hid every
+# transmute in the game.
+_mk_book = {"profession": "Test", "ah_cut": 0.05, "recipes": [
+    {"name": "Transmute: Widget", "makes": "Widget Bar", "skill": 275,
+     "reagents": [["Widget Ore", 1]], "learned": "Vendor",
+     "confidence": "sourced"},
+    {"name": "Widget Flask", "skill": 300, "reagents": [["Widget Ore", 2]],
+     "learned": "Trainer", "confidence": "sourced"},
+]}
+_mk_by_name = {
+    "widget ore":  {"item_id": 1, "market": 100, "min": 100,
+                    "quantity": 50, "listings": 50},
+    "widget bar":  {"item_id": 2, "market": 900, "min": 1000,
+                    "quantity": 9, "listings": 9},
+    "widget flask": {"item_id": 3, "market": 400, "min": 500,
+                     "quantity": 4, "listings": 4},
+}
+_mk = fa.price_recipe_book(_mk_book, _mk_by_name, {})
+_mk_rows = {r["name"]: r for r in _mk["recipes"]}
+
+check("a transmute is priced by the bar it makes",
+      _mk_rows["Transmute: Widget"]["sells"], 1000)
+check("and carries that item's id, so its chart is its own",
+      _mk_rows["Transmute: Widget"]["id"], 2)
+check("and books the profit net of the cut",
+      _mk_rows["Transmute: Widget"]["profit"], int(round(1000 * 0.95)) - 100)
+check("a recipe named after its own output still works",
+      _mk_rows["Widget Flask"]["sells"], 500)
+check("a transmute is not reported unsellable",
+      _mk_rows["Transmute: Widget"]["profit"] is None, False)
+
+
 # ------------------------------------------------------------------------------
 # items Blizzard will not describe
 # ------------------------------------------------------------------------------

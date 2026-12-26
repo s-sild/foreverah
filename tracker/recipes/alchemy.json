@@ -312,6 +312,7 @@
      1
     ]
    ],
+   "makes": "Elemental Fire",
    "learned": "unknown",
    "confidence": "sourced"
   },
@@ -956,6 +957,7 @@
      1
     ]
    ],
+   "makes": "Essence of Fire",
    "learned": "Vendor",
    "confidence": "sourced"
   },
@@ -972,6 +974,7 @@
      1
     ]
    ],
+   "makes": "Arcanite Bar",
    "learned": "Vendor",
    "confidence": "sourced"
   },
@@ -984,6 +987,7 @@
      1
     ]
    ],
+   "makes": "Living Essence",
    "learned": "Drop",
    "confidence": "sourced"
   },
@@ -996,6 +1000,7 @@
      1
     ]
    ],
+   "makes": "Essence of Water",
    "learned": "Vendor",
    "confidence": "sourced"
   },
@@ -1008,6 +1013,7 @@
      1
     ]
    ],
+   "makes": "Essence of Earth",
    "learned": "unknown",
    "confidence": "sourced"
   },
@@ -1024,6 +1030,7 @@
      1
     ]
    ],
+   "makes": "Legionite Bar",
    "learned": "Drop",
    "confidence": "sourced"
   },
@@ -1036,6 +1043,7 @@
      1
     ]
    ],
+   "makes": "Essence of Earth",
    "learned": "Drop",
    "confidence": "sourced"
   },
@@ -1048,6 +1056,7 @@
      1
     ]
    ],
+   "makes": "Essence of Water",
    "learned": "Drop",
    "confidence": "sourced"
   },
@@ -1060,6 +1069,7 @@
      1
     ]
    ],
+   "makes": "Essence of Air",
    "learned": "Vendor",
    "confidence": "sourced"
   },
@@ -1072,6 +1082,7 @@
      1
     ]
    ],
+   "makes": "Essence of Undeath",
    "learned": "Drop",
    "confidence": "sourced"
   },
@@ -1691,6 +1702,7 @@
      1
     ]
    ],
+   "makes": "Gold Bar",
    "learned": "Vendor, Trainer",
    "confidence": "sourced"
   },
@@ -1703,6 +1715,7 @@
      1
     ]
    ],
+   "makes": "Truesilver Bar",
    "learned": "Vendor, Trainer",
    "confidence": "sourced"
   },

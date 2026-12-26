@@ -171,6 +171,15 @@ def main():
         if skill.isdigit():
             rec["skill"] = int(skill)
         rec["reagents"] = out
+        # What the recipe puts in your bags, when that is not what the recipe
+        # is called. A transmute is named for the act, not the bar: without
+        # this the book looks up "Transmute: Arcanite" on the auction house,
+        # finds nothing, and reports a recipe that cannot be sold.
+        # Blizzard's item table only: made_names maps the id to the recipe's
+        # own name, which is the very conflation this is here to undo.
+        makes = names.get(int(made))
+        if makes and makes != name:
+            rec["makes"] = makes
         rec["learned"] = source or "unknown"
         rec["confidence"] = "sourced"
         if name in old_notes:
