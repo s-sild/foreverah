@@ -1341,9 +1341,24 @@ def tooltip_payload(raw, ilvl=None):
         out["kind"] = " \u00b7 ".join(kind)
     if isinstance(ilvl, int):
         out["ilvl"] = ilvl
-    slot = (pv.get("inventory_type") or {}).get("type")
+    inv = pv.get("inventory_type") or {}
+    slot = inv.get("type")
     if slot:
+        # The enum, which is what the disenchant gate matches on. Keep it
+        # exactly as Blizzard spells it; nothing here is for reading.
         out["slot"] = slot
+    # And the same thing as the game writes it: ROBE is worn on the Chest,
+    # TWOHWEAPON reads Two-Hand. Blizzard supplies both and we were storing
+    # only the enum. NON_EQUIP draws no line at all, the way a stack of cloth
+    # has no slot line in game.
+    if inv.get("name") and slot != "NON_EQUIP":
+        out["slot_label"] = inv["name"]
+    armor = ((pv.get("armor") or {}).get("display") or {}).get("display_string")
+    if armor:
+        out["armor"] = armor
+    durability = (pv.get("durability") or {}).get("display_string")
+    if durability:
+        out["durability"] = durability
     binding = (pv.get("binding") or {}).get("name")
     if binding:
         out["binding"] = binding
