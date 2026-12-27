@@ -891,3 +891,356 @@
 287032|Den Champion's Binding|57|3|4|4|inv_belt_26|6
 287037|Shaper's Robe|60|3|4|1|inv_chest_cloth_51|5
 287068|Excavated Dagger|33|3|2|16|inv_weapon_shortblade_19|25
+# Fourth batch, 27 December 2026: 349 of 350 attempted, no rate limiting at
+# all at one request a second. The one miss, 14867, returns no item element.
+# Taken highest-value-first off the board, so these are the unnamed items
+# with the most gold listed behind them.
+273931|Grimstitch Boots|60|4|4|2|inv_boot_leather_raidroguehyjalc60_d_01|8
+273901|Wildstalker's Gauntlets|60|4|4|3|inv_glove_mail_raidhunterhyjalc60_d_01|10
+273935|Spiritcaller Treads|60|4|4|3|inv_boot_mail_raidshamanhyjalc60_d_01|8
+273914|Justice Epaulets|60|4|4|4|inv_shoulder_plate_raidpaladinhyjalc60_d_01|3
+273938|Spiritcaller Epaulets|60|4|4|3|inv_shoulder_mail_raidshamanhyjalc60_d_01|3
+273907|Manaflare Boots|60|4|4|1|inv_boot_cloth_raidmagehyjalc60_d_01|8
+273897|Grovekeeper Gauntlets|60|4|4|2|inv_glove_leather_raiddruidhyjalc60_d_01|10
+273919|Justice Sabatons|60|4|4|4|inv_boot_plate_raidpaladinhyjalc60_d_01|8
+273893|Grovekeeper Handguards|60|4|4|2|inv_glove_leather_raiddruidhyjalc60_d_01|10
+273899|Grovekeeper Treads|60|4|4|2|inv_boot_leather_raiddruidhyjalc60_d_01|8
+273951|Sabatons of Glory|60|4|4|4|inv_boot_plate_raidwarriorhyjalc60_d_01|8
+273903|Wildstalker's Greaves|60|4|4|3|inv_boot_mail_raidhunterhyjalc60_d_01|8
+273925|Handguards of Conviction|60|4|4|1|inv_glove_cloth_raidpriesthyjalc60_d_01|10
+273909|Justice Gauntlets|60|4|4|4|inv_glove_plate_raidpaladinhyjalc60_d_01|10
+273943|Demonheart Boots|60|4|4|1|inv_boot_cloth_raidwarlockhyjalc60_d_01|8
+273923|Treads of Conviction|60|4|4|1|inv_boot_cloth_raidpriesthyjalc60_d_01|8
+287042|Pauldrons of the Stone Guardian|61|3|4|4|inv_shoulder_29|3
+286597|Calm Air Band|60|2|4|-2|inv_jewelry_ring_28|11
+2205|Duskbringer|25|3|2|8|inv_sword_41|17
+287023|Iron-Wrought Cuffs|53|3|4|4|inv_bracer_16|9
+12975|Prospector Axe|20|3|2|1|inv_axe_03|17
+5257|Dark Hooded Cape|39|3|4|-6|inv_misc_cape_04|16
+13028|Bludstone Hammer|61|3|2|4|inv_hammer_19|21
+13136|Lil Timmy's Peashooter|21|3|2|3|inv_weapon_rifle_08|15
+1265|Scorpion Sting|39|3|2|7|inv_sword_12|13
+13122|Dark Phantom Cape|55|3|4|-6|inv_misc_cape_21|16
+14456|Elunarian Vest|64|2|4|1|inv_chest_cloth_01|5
+10329|Scarlet Belt|37|3|4|3|inv_belt_06|6
+10633|Silvershell Leggings|51|3|4|4|inv_pants_04|7
+287036|Satyr's Touch|59|3|2|19|inv_wand_07|15
+1933|Staff of Conjuring|15|2|2|10|inv_staff_13|17
+287006|Resurged Axe|40|3|2|0|inv_axe_22|13
+286977|Sword of the Fallen|23|3|2|8|inv_sword_14|17
+286753|Snarlsnout Shooter|12|2|2|3|inv_weapon_rifle_05|15
+282653|Dissolved Locket|32|2|4|-3|inv_jewelry_necklace_01|2
+11630|Rockshard Pellets|52|3|6|3|inv_ammo_bullet_02|24
+286745|Furlfeather Ring|14|2|4|-2|inv_jewelry_ring_12|11
+2721|Holy Shroud|32|3|4|1|inv_helmet_16|1
+18289|Barbed Thorn Necklace|56|3|4|-3|inv_jewelry_necklace_09|2
+287045|Ancient Mattock|61|3|2|0|inv_axe_1h_raidbarrowc60_d_01|13
+13094|The Queen's Jewel|30|3|4|-2|inv_jewelry_ring_26|11
+13054|Grim Reaper|40|3|2|6|inv_spear_02|17
+14863|Warleader's Gauntlets|60|2|4|4|inv_gauntlets_28|10
+13063|Starfaller|34|3|2|19|inv_staff_02|15
+10631|Murkwater Gauntlets|46|3|4|3|inv_gauntlets_11|10
+287010|Outrider's Gloves|44|3|4|2|inv_gauntlets_19|10
+13025|Deadwood Sledge|37|3|2|4|inv_hammer_16|21
+15650|Merciless Surcoat|57|2|4|3|inv_chest_leather_07|5
+13129|Firemane Leggings|39|3|4|3|inv_pants_03|7
+5266|Eye of Adaegus|53|3|4|-2|inv_jewelry_ring_05|11
+13109|Blackflame Cape|49|3|4|-6|inv_misc_cape_20|16
+10135|High Councillor's Tunic|64|2|4|1|inv_shirt_17|5
+287041|Time-Forgotten Bindings|60|3|4|3|inv_bracer_07|9
+287039|Tattered Explorer's Cuffs|60|3|4|2|inv_bracer_16|9
+10571|Ebony Boneclub|37|3|2|4|inv_misc_bone_10|13
+4090|Mug O' Hurt|46|3|2|4|inv_drink_03|13
+12047|Spectral Necklace|30|2|4|-3|inv_jewelry_necklace_04|2
+13021|Needle Threader|47|3|2|2|inv_weapon_bow_08|15
+10624|Stinging Bow|47|3|2|2|inv_weapon_bow_08|15
+9399|Precision Arrow|40|2|6|2|inv_ammo_arrow_01|24
+1715|Polished Jazeraint Armor|44|3|4|3|inv_chest_chain_09|5
+13026|Heaven's Light|45|3|2|4|inv_hammer_04|21
+14668|Keeper's Woolies|52|2|4|2|inv_pants_06|7
+5819|Sunblaze Coif|33|3|4|3|inv_helmet_03|1
+13132|Skeletal Shoulders|43|3|4|3|inv_shoulder_11|3
+1726|Poison-tipped Bone Spear|36|3|2|6|inv_spear_02|17
+277067|Al'Aketh Boots|10|2|4|2|inv_boot_leather_skybornec60_b_01|8
+13112|Winged Helm|48|3|4|2|inv_helmet_19|1
+13082|Mountainside Buckler|46|3|4|6|inv_shield_15|14
+286979|Rotmender's Gloves|22|3|4|1|inv_gauntlets_22|10
+8288|Arcane Pads|59|2|4|1|inv_shoulder_02|3
+13121|Wing of the Whelpling|38|3|4|-6|inv_misc_cape_04|16
+286998|Deep Flora Bindings|39|3|4|1|inv_bracer_06|9
+15685|Triumphant Legplates|63|2|4|3|inv_pants_06|7
+2034|Scholarly Robes|25|3|4|1|inv_chest_cloth_04|5
+13009|Cow King's Hide|51|3|4|2|inv_chest_leather_06|5
+14438|Venomshroud Boots|48|2|4|1|inv_boots_09|8
+281599|Ragged Colors|60|2|4|-6|inv_misc_cape_05|16
+1721|Viking Warhammer|54|3|2|4|inv_hammer_09|21
+10257|Adventurer's Boots|62|2|4|2|inv_boots_07|8
+10627|Bludgeon of the Grinning Dog|47|3|2|10|inv_staff_28|17
+15214|Nobles Brand|40|2|2|7|inv_sword_20|13
+1465|Tigerbane|38|2|2|15|inv_weapon_shortblade_15|13
+1483|Face Smasher|21|3|2|4|inv_hammer_08|13
+12023|Tellurium Necklace|45|2|4|-3|inv_jewelry_necklace_03|2
+13017|Hellslayer Battle Axe|40|3|2|1|inv_axe_24|17
+3197|Stonecutter Claymore|35|2|2|8|inv_sword_47|17
+14323|Resplendent Gauntlets|60|2|4|1|inv_gauntlets_03|10
+10260|Adventurer's Gloves|63|2|4|2|inv_gauntlets_25|10
+286978|Rotmender's Garb|23|3|4|1|inv_shirt_04|5
+11974|Aquamarine Ring|46|2|4|-2|inv_jewelry_ring_01|11
+4438|Pugilist Bracers|30|3|4|3|inv_bracer_03|9
+9958|Warmonger's Buckler|50|2|4|6|inv_shield_02|14
+7787|Resplendent Guardian|31|3|4|6|inv_shield_02|14
+14866|Warleader's Crown|62|2|4|4|inv_helmet_19|1
+10574|Corpseshroud|40|3|4|1|inv_misc_cape_04|1
+2802|Blazing Emblem|43|3|4|-4|inv_jewelry_talisman_01|12
+263936|Windforged Shortblade|15|2|2|15|inv_knife_1h_skybornec60_b_01|13
+9511|Bloodletter Scalpel|46|3|2|7|inv_sword_40|13
+11997|Greenstone Circle|38|2|4|-2|inv_jewelry_ring_08|11
+7553|Band of the Unicorn|48|2|4|-2|inv_jewelry_ring_11|11
+284230|Rage Paw|53|2|2|13|inv_gauntlets_07|21
+14967|Glorious Gauntlets|56|2|4|4|inv_gauntlets_10|10
+8308|Hero's Band|60|2|4|3|inv_crown_01|1
+15176|Potent Pants|50|2|4|2|inv_pants_06|7
+10578|Thoughtcast Boots|38|3|4|1|inv_boots_01|8
+1934|Stonemason Trousers|20|3|4|2|inv_pants_02|7
+12040|Forest Pendant|38|2|4|-3|inv_jewelry_necklace_01|2
+13135|Lordly Armguards|59|3|4|3|inv_bracer_17|9
+10185|Swashbuckler's Cape|51|2|4|-6|inv_misc_cape_18|16
+10098|Councillor's Cloak|53|2|4|-6|inv_misc_cape_17|16
+8257|Serpentskin Bracers|50|2|4|2|inv_bracer_03|9
+10062|Duskwoven Gloves|51|2|4|1|inv_gauntlets_23|10
+11968|Amber Hoop|26|2|4|-2|inv_jewelry_ring_14|11
+12007|Prairie Ring|25|2|4|-2|inv_jewelry_ring_02|11
+15683|Triumphant Girdle|60|2|4|3|inv_belt_11|6
+15672|Magnificent Gauntlets|60|2|4|3|inv_gauntlets_19|10
+277073|Al'Aketh Footwraps|10|2|4|2|inv_boot_leather_skybornec60_b_02|8
+10623|Winter's Bite|48|3|2|0|inv_axe_07|21
+13115|Sheepshear Mantle|45|3|4|2|inv_shoulder_19|3
+7736|Fight Club|39|3|2|4|inv_mace_11|13
+10582|Briar Tredders|36|3|4|2|inv_boots_08|8
+13030|Basilisk Bone|51|3|4|-5|inv_misc_bone_10|23
+7727|Watchman Pauldrons|32|3|4|2|inv_shoulder_23|3
+15658|Impenetrable Sabatons|59|2|4|3|inv_boots_plate_08|8
+15390|Jadefire Chestguard|56|2|4|2|inv_chest_plate07|5
+8297|Traveler's Cloak|55|2|4|-6|inv_misc_cape_18|16
+286993|Suffused Bindings|32|3|4|3|inv_belt_15|6
+286986|Abandoned Leggings|31|3|4|1|inv_pants_09|7
+13124|Ravasaur Scale Boots|35|3|4|3|inv_boots_01|8
+14947|Warbringer's Shield|46|2|4|6|inv_shield_19|14
+281661|Well-Worn Pitchfork|38|2|2|6|inv_misc_2h_farmpitchfork_a_01|17
+14865|Warleader's Greaves|60|2|4|4|inv_boots_05|8
+3185|Acrobatic Staff|34|2|2|10|inv_staff_10|17
+15666|Impenetrable Pauldrons|59|2|4|3|inv_shoulder_13|3
+15646|Ironhide Legguards|55|2|4|3|inv_pants_03|7
+14324|Resplendent Sarong|60|2|4|1|inv_pants_12|7
+6315|Steelarrow Crossbow|27|2|2|18|inv_weapon_crossbow_01|15
+14307|Bonecaster's Crown|59|2|4|1|inv_crown_02|1
+14310|Celestial Slippers|58|2|4|1|inv_boots_05|8
+18712|Arena Vambraces|50|3|4|4|inv_bracer_19|9
+13145|Enormous Ogre Belt|40|3|4|4|inv_belt_27|6
+14458|Elunarian Boots|60|2|4|1|inv_boots_08|8
+10081|Lord's Girdle|50|2|4|3|inv_belt_35|6
+10058|Duskwoven Sandals|50|2|4|1|inv_boots_09|8
+15651|Merciless Crown|56|2|4|3|inv_crown_02|1
+15426|Peerless Boots|58|2|4|2|inv_boots_08|8
+15436|Supreme Bracers|60|2|4|2|inv_bracer_15|9
+14449|Highborne Crown|57|2|4|1|inv_crown_01|1
+10584|Stormgale Fists|36|3|4|3|inv_gauntlets_11|10
+9433|Forgotten Wraps|46|3|4|1|inv_bracer_12|9
+15665|Impenetrable Legguards|60|2|4|3|inv_pants_01|7
+10126|Ornate Bracers|54|2|4|3|inv_bracer_14|9
+10061|Duskwoven Turban|51|2|4|1|inv_helmet_32|1
+8245|Imperial Red Tunic|56|2|4|1|inv_shirt_03|5
+11989|Vanadium Loop|51|2|4|-2|inv_jewelry_ring_08|11
+281600|Wail of Death|61|2|2|19|inv_wand_12|15
+14440|Venomshroud Cape|46|2|4|-6|inv_misc_cape_09|16
+10242|Heavy Lamellar Gauntlets|52|2|4|4|inv_gauntlets_04|10
+287004|Touch of the Depths|40|3|2|19|inv_wand_05|15
+15441|Supreme Shoulders|63|2|4|2|inv_shoulder_21|3
+13049|Deanship Claymore|29|3|2|8|inv_sword_46|17
+15430|Peerless Headband|60|2|4|2|inv_misc_bandage_19|1
+8271|Ebonhold Leggings|56|2|4|3|inv_pants_03|7
+15614|Bonelink Sabatons|45|2|4|3|inv_boots_plate_09|8
+15394|Jadefire Pants|54|2|4|2|inv_pants_06|7
+14955|Bloodforged Shoulder Pads|47|2|4|4|inv_shoulder_23|3
+10271|Masterwork Shield|65|2|4|6|inv_shield_02|14
+12039|Tundra Necklace|33|2|4|-3|inv_jewelry_necklace_11|2
+15438|Supreme Gloves|63|2|4|2|inv_gauntlets_26|10
+2077|Magician Staff|29|2|2|10|inv_wand_06|17
+15376|Wolf Rider's Padded Armor|46|2|4|2|inv_chest_leather_07|5
+10194|Crusader's Cloak|50|2|4|-6|inv_misc_cape_14|16
+287003|Corroded Handguards|39|3|4|3|inv_gauntlets_11|10
+15431|Peerless Leggings|59|2|4|2|inv_pants_06|7
+8188|Explosive Shotgun|37|2|2|3|inv_weapon_rifle_08|15
+5754|Wolfpack Medallion|34|2|4|-3|inv_jewelry_amulet_03|2
+18339|Eidolon Cloak|59|2|4|-6|inv_misc_cape_21|16
+15435|Supreme Shoes|63|2|4|2|inv_boots_plate_08|8
+15140|Cutthroat's Mantle|34|2|4|2|inv_shoulder_11|3
+279537|Rotheap Innards|1|1|15|4|inv_eyeballclam_white|0
+15167|Imposing Bandana|48|2|4|2|inv_misc_bandana_03|1
+9940|Abjurer's Hood|50|2|4|1|inv_helmet_29|1
+9939|Abjurer's Gloves|49|2|4|1|inv_gauntlets_17|10
+14439|Venomshroud Armguards|47|2|4|1|inv_bracer_06|9
+15250|Glimmering Flamberge|32|2|2|8|inv_sword_20|17
+287002|Risen Sentry's Links|40|3|4|3|inv_pants_03|7
+14813|Warstrike Cape|57|2|4|-6|inv_misc_cape_01|16
+14329|Eternal Boots|62|2|4|1|inv_boots_07|8
+10109|Wanderer's Belt|54|2|4|2|inv_belt_11|6
+14465|Elunarian Belt|60|2|4|1|inv_belt_17|6
+15391|Jadefire Cap|56|2|4|2|inv_helmet_40|1
+277074|Al'Aketh Vestments|11|2|4|1|inv_chest-_cloth_skybornec60_b_01|5
+6204|Tribal Worg Helm|34|2|4|2|inv_helmet_17|1
+15673|Magnificent Belt|58|2|4|3|inv_belt_11|6
+277066|Al'Aketh Trousers|11|2|4|2|inv_pant_leather_skybornec60_b_01|7
+15615|Bonelink Helmet|46|2|4|3|inv_helmet_02|1
+14964|High Chief's Shield|56|2|4|6|inv_shield_20|14
+12028|Basalt Necklace|32|2|4|-3|inv_jewelry_necklace_08|2
+287029|Nature Guardian's Legguards|57|3|4|2|inv_pants_06|7
+14315|Celestial Kilt|59|2|4|1|inv_pants_13|7
+10073|Righteous Helmet|52|2|4|2|inv_helmet_13|1
+9483|Flaming Incinerator|49|3|2|19|inv_torch_lit|15
+8118|Heraldic Bracers|46|2|4|2|inv_bracer_03|9
+15225|Sequoia Hammer|33|2|2|4|inv_hammer_08|21
+14308|Celestial Tunic|61|2|4|1|inv_chest_chain_11|5
+8320|Alabaster Shield|57|2|4|6|inv_shield_04|14
+14925|Lofty Helm|57|2|4|4|inv_helmet_10|1
+14263|Bloodwoven Mask|48|2|4|1|inv_misc_bandana_03|1
+15648|Ironhide Shield|56|2|4|6|inv_shield_19|14
+10071|Righteous Cloak|49|2|4|-6|inv_misc_cape_06|16
+10059|Duskwoven Bracers|50|2|4|1|inv_bracer_07|9
+720|Brawler Gloves|28|3|4|2|inv_gauntlets_05|10
+14671|Pridelord Boots|56|2|4|2|inv_boots_01|8
+10108|Wanderer's Cloak|53|2|4|-6|inv_misc_cape_10|16
+12979|Firebane Cloak|21|3|4|-6|inv_misc_cape_08|16
+4998|Blood Ring|24|2|4|-2|inv_jewelry_ring_04|11
+14983|Exalted Armsplints|59|2|4|4|inv_bracer_09|9
+15657|Merciless Shield|57|2|4|6|inv_shield_02|14
+10180|Mystical Belt|52|2|4|1|inv_belt_02|6
+7491|Captain's Shoulderguards|43|2|4|3|inv_shoulder_18|3
+1976|Slaghammer|29|3|2|5|inv_hammer_16|17
+10171|Templar Bracers|54|2|4|4|inv_bracer_14|9
+10241|Heavy Lamellar Helm|53|2|4|4|inv_helmet_21|1
+14753|Slayer's Skullcap|33|2|4|3|inv_helmet_59|1
+13085|Horizon Choker|51|3|4|-3|inv_jewelry_necklace_11|2
+10208|Overlord's Legplates|50|2|4|4|inv_pants_01|7
+13077|Girdle of Uther|57|3|4|4|inv_belt_32|6
+14935|Heroic Skullcap|60|2|4|4|inv_helmet_20|1
+15675|Magnificent Guard|62|2|4|6|inv_shield_05|14
+14920|Jade Legplates|51|2|4|4|inv_pants_05|7
+14911|Brutish Boots|46|2|4|4|inv_boots_plate_06|8
+10406|Scaled Leather Headband|32|2|4|2|inv_misc_bandage_11|1
+13079|Shield of Thorsen|30|3|4|6|inv_shield_10|14
+14306|Bonecaster's Vest|60|2|4|1|inv_chest_cloth_17|5
+9286|Field Plate Armor|44|2|4|4|inv_chest_plate14|5
+11971|Amethyst Band|37|2|4|-2|inv_jewelry_ring_15|11
+10133|Revenant Leggings|52|2|4|4|inv_pants_03|7
+4082|Blackforge Breastplate|47|2|4|3|inv_chest_chain_12|5
+14318|Resplendent Tunic|63|2|4|1|inv_chest_cloth_18|5
+11984|Cobalt Ring|29|2|4|-2|inv_jewelry_ring_10|11
+12058|Demonic Bone Ring|64|2|4|-2|inv_jewelry_ring_01|11
+3210|Brutal War Axe|30|2|2|1|inv_axe_17|17
+11986|Thallium Hoop|39|2|4|-2|inv_jewelry_ring_06|11
+15378|Rageclaw Belt|46|2|4|2|inv_belt_12|6
+15373|Wolf Rider's Headgear|47|2|4|2|inv_helmet_17|1
+7413|Infiltrator Cap|33|2|4|2|inv_helmet_15|1
+6389|Glimmering Mail Coif|31|2|4|3|inv_helmet_39|1
+10060|Duskwoven Cape|49|2|4|-6|inv_misc_cape_20|16
+14305|Bonecaster's Sarong|57|2|4|1|inv_pants_13|7
+8310|Hero's Pauldrons|60|2|4|3|inv_shoulder_23|3
+15686|Triumphant Shoulder Pads|63|2|4|3|inv_shoulder_23|3
+14678|Pridelord Pauldrons|57|2|4|2|inv_shoulder_23|3
+14954|Bloodforged Shield|51|2|4|6|inv_shield_05|14
+12020|Thallium Choker|36|2|4|-3|inv_jewelry_necklace_09|2
+10186|Swashbuckler's Gloves|53|2|4|2|inv_gauntlets_03|10
+11995|Ivory Band|28|2|4|-2|inv_jewelry_ring_05|11
+12008|Savannah Ring|28|2|4|-2|inv_jewelry_ring_03|11
+10240|Heavy Lamellar Chestpiece|55|2|4|4|inv_chest_leather_08|5
+9964|Warmonger's Leggings|49|2|4|3|inv_pants_06|7
+14959|High Chief's Gauntlets|52|2|4|4|inv_gauntlets_06|10
+14937|Heroic Pauldrons|59|2|4|4|inv_shoulder_16|3
+4566|Sturdy Quarterstaff|13|2|2|10|inv_staff_08|17
+10122|Ornate Girdle|55|2|4|3|inv_belt_07|6
+15664|Impenetrable Helmet|60|2|4|3|inv_helmet_13|1
+9482|Witch Doctor's Cane|47|3|2|10|inv_staff_31|17
+3231|Cutthroat Pauldrons|29|2|4|3|inv_shoulder_07|3
+284065|Crown of Maldazzar|58|2|4|1|inv_helmet_12|1
+12012|Marsh Ring|45|2|4|-2|inv_jewelry_ring_08|11
+13019|Harpyclaw Short Bow|32|3|2|2|inv_weapon_bow_11|15
+13051|Witchfury|44|3|2|8|inv_sword_35|17
+11967|Zircon Band|23|2|4|-2|inv_jewelry_ring_07|11
+10198|Crusader's Helm|53|2|4|3|inv_helmet_25|1
+1986|Gutrender|41|2|2|8|inv_sword_15|17
+14934|Heroic Girdle|57|2|4|4|inv_belt_12|6
+9962|Warmonger's Greaves|48|2|4|3|inv_boots_plate_08|8
+9893|Huntsman's Leggings|42|2|4|2|inv_pants_14|7
+12031|Lodestone Necklace|44|2|4|-3|inv_jewelry_necklace_07|2
+10132|Revenant Helmet|51|2|4|4|inv_helmet_03|1
+9488|Oscillating Power Hammer|28|3|2|4|inv_hammer_08|13
+12985|Ring of Defense|22|3|4|-2|inv_jewelry_ring_28|11
+9950|Chieftain's Breastplate|53|2|4|2|inv_chest_leather_05|5
+15887|Heroic Guard|62|2|4|6|inv_shield_04|14
+14280|Opulent Cape|48|2|4|-6|inv_misc_cape_20|16
+9941|Abjurer's Mantle|49|2|4|1|inv_shoulder_02|3
+2080|Hillborne Axe|34|2|2|0|inv_axe_11|13
+10179|Mystical Boots|54|2|4|1|inv_boots_09|8
+8254|Imperial Red Circlet|53|2|4|1|inv_crown_01|1
+11973|Hematite Link|43|2|4|-2|inv_jewelry_ring_03|11
+15186|Praetorian Leggings|55|2|4|2|inv_pants_06|7
+9974|Overlord's Shield|52|2|4|6|spell_holy_sealofwrath|14
+10199|Crusader's Leggings|54|2|4|3|inv_pants_03|7
+14963|High Chief's Pauldrons|53|2|4|4|inv_shoulder_05|3
+14319|Resplendent Boots|59|2|4|1|inv_boots_08|8
+10278|Emerald Girdle|55|2|4|4|inv_belt_04|6
+14284|Opulent Robes|56|2|4|1|inv_chest_cloth_46|5
+12054|Demon Band|24|2|4|-2|inv_jewelry_ring_04|11
+7541|Champion's Gauntlets|46|2|4|3|inv_gauntlets_29|10
+15620|Gryphon Mail Bracelets|47|2|4|3|inv_bracer_13|9
+10080|Lord's Gauntlets|50|2|4|3|inv_gauntlets_29|10
+10067|Righteous Waistguard|49|2|4|2|inv_belt_16|6
+9953|Chieftain's Headdress|50|2|4|2|inv_helmet_24|1
+7487|Captain's Leggings|43|2|4|3|inv_pants_10|7
+15656|Merciless Epaulets|54|2|4|3|inv_shoulder_23|3
+10197|Crusader's Belt|52|2|4|3|inv_belt_04|6
+7527|Cabalist Chestpiece|50|2|4|2|inv_chest_leather_05|5
+18337|Orphic Bracers|59|2|4|1|inv_bracer_09|9
+15635|Formidable Gauntlets|48|2|4|3|inv_gauntlets_29|10
+14321|Resplendent Cloak|55|2|4|-6|inv_misc_cape_08|16
+9385|Archaic Defender|36|3|2|8|inv_sword_41|17
+14676|Pridelord Halo|58|2|4|2|inv_helmet_08|1
+15193|Grand Crown|62|2|4|2|inv_helmet_06|1
+15187|Praetorian Pauldrons|54|2|4|2|inv_shoulder_23|3
+14972|Glorious Sabatons|56|2|4|4|inv_boots_plate_03|8
+13065|Wand of Allistarj|50|3|2|19|inv_wand_09|15
+11994|Coral Band|25|2|4|-2|inv_jewelry_ring_10|11
+15632|Formidable Cape|46|2|4|-6|inv_misc_cape_02|16
+14950|Bloodforged Belt|46|2|4|4|inv_belt_13|6
+936|Midnight Mace|38|3|2|4|inv_misc_bone_elfskull_01|13
+14313|Celestial Cape|54|2|4|-6|inv_misc_cape_05|16
+15891|Hulking Shield|26|2|4|6|inv_shield_19|14
+9854|Archer's Jerkin|38|2|4|2|inv_chest_leather_08|5
+15427|Peerless Cloak|54|2|4|-6|inv_misc_cape_02|16
+14933|Heroic Gauntlets|58|2|4|4|inv_gauntlets_31|10
+3201|Barbarian War Axe|28|2|2|1|inv_axe_17|17
+15382|Rageclaw Cloak|45|2|4|-6|inv_misc_cape_18|16
+7761|Steelclaw Reaver|38|3|2|0|inv_axe_06|21
+10245|Heavy Lamellar Pauldrons|53|2|4|4|inv_shoulder_18|3
+14297|Arachnidian Robes|57|2|4|1|inv_chest_cloth_35|5
+10120|Ornate Cloak|53|2|4|-6|inv_misc_cape_06|16
+10189|Swashbuckler's Shoulderpads|55|2|4|2|inv_shoulder_23|3
+8256|Serpentskin Boots|52|2|4|2|inv_boots_01|8
+15189|Grand Boots|60|2|4|2|inv_boots_07|8
+14304|Bonecaster's Belt|55|2|4|1|inv_belt_30|6
+10090|Gothic Plate Helmet|46|2|4|4|inv_helmet_10|1
+9943|Abjurer's Robe|53|2|4|1|inv_chest_cloth_23|5
+7531|Cabalist Boots|46|2|4|2|inv_boots_01|8
+15655|Merciless Legguards|56|2|4|3|inv_pants_06|7
+15173|Potent Cape|46|2|4|-6|inv_misc_cape_06|16
+14271|Gaea's Circlet|49|2|4|1|inv_belt_31|1
+9952|Chieftain's Gloves|49|2|4|2|inv_gauntlets_22|10
+277071|Al'Aketh Strap|9|2|4|2|inv_belt_leather_skybornec60_b_02|6
+14909|Brutish Shoulders|45|2|4|4|inv_shoulder_11|3
+15662|Impenetrable Gauntlets|57|2|4|3|inv_gauntlets_29|10
+8265|Ebonhold Armor|56|2|4|3|inv_chest_chain_17|5
+15190|Grand Cloak|55|2|4|-6|inv_misc_cape_02|16
+10333|Scarlet Wristguards|36|3|4|3|inv_bracer_03|9
+15670|Magnificent Helmet|61|2|4|3|inv_helmet_12|1
+12011|Forest Hoop|41|2|4|-2|inv_jewelry_ring_12|11
