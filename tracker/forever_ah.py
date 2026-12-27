@@ -1922,6 +1922,64 @@ def price_recipe_book(book, by_name, static_by_id):
             "source": book.get("source"), "ah_cut": cut, "recipes": out}
 
 
+def _floor_price(entry):
+    """The material's price, taking the guarded figure where there is one.
+
+    de_material_prices hands back either a judged entry, whose "price" has
+    already survived the guard, or a plain row carrying "min". The floor has
+    to read the same number the rows read, or the panel and the table under
+    it would disagree about what a shard is worth.
+    """
+    if entry is None:
+        return None
+    return entry["price"] if "price" in entry else entry.get("min")
+
+
+def disenchant_floors(de_table, priced, cut=0.05):
+    """What a blue, or a low epic, is worth to an enchanter at the very least.
+
+    Every blue from item level 21 up disenchants into exactly one shard: no
+    roll, no split between dust and essence, the same shard every time. That
+    makes a floor you can read straight off the shard's own price, and it is
+    the one part of this table that needs no expectation at all.
+
+    Epics from 40 to 55 are the weaker version: certain of the material but
+    not the count, two to four of it, so the floor is two.
+
+    Each line carries the shard's price and the price net of the auction
+    house's cut, which is what you would actually clear reselling it. Buy the
+    item under that and the trade cannot lose, whatever the item itself is
+    worth to a wearer.
+    """
+    if not de_table:
+        return []
+    out = []
+    for b in de_table.get("blue", []):
+        if b.get("like_green") or not isinstance(b.get("shard"), dict):
+            continue
+        sid = b["shard"]["id"]
+        price = _floor_price(priced.get(sid))
+        out.append({
+            "quality": "RARE", "lo": b["lo"], "hi": b["hi"],
+            "id": sid, "name": b["shard"].get("name"),
+            "count": 1, "price": price,
+            "line": None if price is None else price * (1 - cut),
+        })
+    for b in de_table.get("epic", []):
+        if b.get("chance") != 1.0 or not isinstance(b.get("main"), dict):
+            continue
+        m = b["main"]
+        price = _floor_price(priced.get(m["id"]))
+        lo = m.get("min") or 1
+        out.append({
+            "quality": "EPIC", "lo": b["lo"], "hi": b["hi"],
+            "id": m["id"], "name": m.get("name"),
+            "count": lo, "price": price,
+            "line": None if price is None else price * lo * (1 - cut),
+        })
+    return out
+
+
 def load_disenchant_table(path=DISENCHANT_FILE):
     """The shared disenchant table, or None if the file is not there."""
     if not os.path.isfile(path):
@@ -3111,6 +3169,7 @@ def export_site(conn, out_dir, history_days=120):
         "salvager": (de_table or {}).get("salvager"),
         "guard": {"window": DE_WINDOW, "ratio": DE_PRICE_RATIO,
                   "lot_share": DE_LOT_SHARE, "set_aside": de_prices},
+        "floors": disenchant_floors(de_table, priced if de_table else {}),
         "rows": de_rows,
     })
     books = load_recipe_books()

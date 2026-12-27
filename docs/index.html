@@ -168,6 +168,9 @@ td,.stat b,.pos input{font-variant-numeric:tabular-nums}
 .profbar select:hover{border-color:var(--accent)}
 .subtabs{display:flex;gap:6px}
 .tline.split{display:flex;justify-content:space-between;gap:16px}
+.floors{margin:0 0 14px}
+.floors summary{cursor:pointer;padding:8px 0;font-weight:600}
+.floors table{margin-top:8px}
 .recfilter{display:flex;align-items:center;gap:10px;margin-top:12px;
   flex-wrap:wrap}
 .recfilter label{display:flex;align-items:center;gap:6px;cursor:pointer}
@@ -2992,6 +2995,34 @@ function sortDe(rows){
   });
 }
 
+// A blue disenchants into exactly one shard: no roll, no split between dust
+// and essence, the same shard every time. That makes a price you can read
+// off the shard alone, with no expectation in it, and it holds whatever the
+// item is worth to someone who would wear it. Epics from 40 to 55 are the
+// weaker form \u2014 certain of the material, two to four of it, so the floor
+// is two.
+function floorsBlock(floors){
+  if (!floors || !floors.length) return "";
+  const line = f => `<tr><td>${f.quality === "EPIC" ? "Epic" : "Blue"}</td>`
+    + `<td class="num">${f.lo}${f.hi > 900 ? "+" : "\u2013" + f.hi}</td>`
+    + `<td>${f.count > 1 ? f.count + "\u00d7 " : ""}${esc(f.name || "")}</td>`
+    + `<td class="num">${money(f.price)}</td>`
+    + `<td class="num"><b>${money(f.line)}</b></td></tr>`;
+  return `<details class="floors"><summary>What a blue is worth at the very
+      least \u2014 ${floors.length} lines that need no expectation</summary>
+    <table class="rectab"><thead><tr><th>Quality</th><th class="num">Item lvl</th>
+      <th>Always returns</th><th class="num">Sells for</th>
+      <th class="num">Buy under</th></tr></thead>
+      <tbody>${floors.map(line).join("")}</tbody></table>
+    <div class="sub" style="margin-top:10px">Buy under the last column and the
+      trade cannot lose: that is the shard's own buyout less the house's cut,
+      which is what arrives when you resell it. Everything else on this page
+      is an expectation over many disenchants; these lines are not. They are a
+      floor rather than a plan \u2014 the spread is usually negative, because
+      an item people wear is worth more than its dust.</div>
+  </details>`;
+}
+
 async function renderDisenchant(){
   const box = $("#profbody");
   if (!box) return;
@@ -3037,6 +3068,7 @@ async function renderDisenchant(){
   const wins = rows.filter(r => r.profit !== null && r.profit > 0).length;
   box.innerHTML = `<div class="panel">
     <h2>Disenchanting</h2>
+    ${floorsBlock(DE.floors)}
     <div class="warn">Bands and quantities are this client's own
       (<code>ItemDisenchantLoot</code>). The chances beside them were counted
       over ${fmtNum((DE.source || {}).shares_counted_over)} greens, so they
