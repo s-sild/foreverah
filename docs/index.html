@@ -440,6 +440,13 @@ td.marg:hover{text-decoration:underline;text-underline-offset:3px}
 .routetab th:first-child{width:24%}
 td.mats,td.craftcell{text-align:left;vertical-align:middle}
 .rectab th:nth-child(3),.routetab th:nth-child(4){text-align:left}
+.own{width:11px;height:11px;border-radius:50%;padding:0;margin-right:7px;
+  vertical-align:middle;cursor:pointer;background:transparent;
+  border:1px solid var(--line);flex:0 0 auto}
+.own:hover{border-color:var(--fg)}
+/* Accent, not --up: green and red already mean price movement on this board,
+   and a green dot beside a name would read as one. */
+.own.on{background:var(--accent);border-color:var(--accent)}
 .mat{position:relative;display:inline-flex;align-items:center;cursor:help;
   padding:2px 5px 2px 2px;border:1px solid transparent;
   border-radius:var(--r-sm)}
@@ -648,6 +655,11 @@ function reconcileLocalEdits(){
     if (local !== null && samePositions(local, SHARED.positions || [])) {
       localStorage.removeItem(POS_KEY);
     }
+
+    const own = localOwned();
+    if (own !== null && sameOwned(own, SHARED.owned || [])) {
+      localStorage.removeItem(OWN_KEY);
+    }
   } catch (e) { /* storage unavailable; the overlay just stays as it is */ }
 }
 
@@ -780,6 +792,36 @@ function toggleWatch(id){
   if (at >= 0) moveItem(id, -1); else moveItem(id, activeIndex());
 }
 
+const OWN_KEY = "foreverah.owned";
+
+// Held items, as a set of ids and nothing more. Not read off positions: those
+// carry quantity and cost, are maintained by hand, and are on their way out.
+function localOwned(){
+  try { return JSON.parse(localStorage.getItem(OWN_KEY)); }
+  catch (e) { return null; }
+}
+function owned(){
+  const local = localOwned();
+  return local === null ? (SHARED.owned || []).slice() : local;
+}
+function setOwned(ids){
+  try { localStorage.setItem(OWN_KEY, JSON.stringify(ids)); }
+  catch (e) { /* storage unavailable; the badge just will not persist */ }
+}
+function isOwned(id){ return owned().indexOf(id) !== -1; }
+function toggleOwned(id){
+  const ids = owned();
+  const at = ids.indexOf(id);
+  if (at === -1) ids.push(id); else ids.splice(at, 1);
+  setOwned(ids);
+}
+// Order is not meaningful here either.
+function sameOwned(a, b){
+  if (a.length !== b.length) return false;
+  const left = a.slice().sort(), right = b.slice().sort();
+  return left.every((v, n) => v === right[n]);
+}
+
 const POS_KEY = "foreverah.positions";
 
 function localPositions(){
@@ -793,6 +835,7 @@ function positions(){
 function pendingEdits(){
   const local = localLists();
   return localPositions() !== null ||
+         localOwned() !== null ||
          (local !== null && !sameLists(local, sharedLists()));
 }
 function setPositions(ps){
@@ -923,7 +966,7 @@ function expand(o){
 // The repo file is the shared truth across devices. Browser storage holds
 // only edits made here since that file was last published, so a device never
 // silently diverges — it shows the shared list plus whatever is pending.
-let SHARED = {watch: [], positions: []};
+let SHARED = {watch: [], positions: [], owned: []};
 
 async function load(){
   META = await getJSON("data/meta.json");
@@ -1222,13 +1265,27 @@ function listTabs(){
   </div>`;
 }
 
+// The name cell with a held marker in front of it. Dim and hollow when the
+// item is not held, so the control is in the same place whether or not it is
+// set and there is nothing to hunt for.
+function ownCell(r){
+  const on = isOwned(r.id);
+  return `<button class="own${on ? " on" : ""}" data-own="${r.id}"
+            title="${on ? "Held \u2014 click to unmark" : "Mark as held"}"
+            aria-label="${on ? "Held" : "Not held"}"
+            aria-pressed="${on}"></button>` +
+         `${ico(r)}<span class="name${qcls(r)}">${r.name}</span>`;
+}
+
 function renderWatch(){
   const ls = lists(), at = activeIndex();
   const ids = ls[at].items;
   const rows = sortRows(ids.map(id => BY_ID.get(id)).filter(Boolean));
   const missing = ids.length - rows.length;
-  const cols = ls.length > 1 ? [...COLS, {k:"list", label:"List",
-                                          cell:listCell, sm:false}] : COLS;
+  const base = COLS.map(c => c.k === "name"
+    ? {...c, cell: ownCell} : c);
+  const cols = ls.length > 1 ? [...base, {k:"list", label:"List",
+                                          cell:listCell, sm:false}] : base;
   const body = ids.length
     ? table(rows, cols) +
       (missing ? `<div class="sub" style="margin-top:10px">${missing} item(s)
@@ -1261,6 +1318,14 @@ function wireLists(){
       renderWatch();
     };
   });
+  $("#v-watch").querySelectorAll("button[data-own]").forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation();
+      toggleOwned(+b.dataset.own);
+      renderWatch();
+    };
+  });
+
   const add = $("#list-add");
   if (add) add.onclick = () => {
     const name = (prompt("Name for the new list") || "").trim();
@@ -1601,7 +1666,8 @@ function pendingBlock(){
 }
 
 function pendingPayload(){
-  return JSON.stringify({lists: lists(), positions: positions()});
+  return JSON.stringify({lists: lists(), positions: positions(),
+                         owned: owned()});
 }
 
 function wirePending(){
@@ -1618,6 +1684,7 @@ function wirePending(){
   $("#pend-reset").onclick = () => {
     localStorage.removeItem(WATCH_KEY);
     localStorage.removeItem(POS_KEY);
+    localStorage.removeItem(OWN_KEY);
     renderWatch(); renderPositions();
   };
 }

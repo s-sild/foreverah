@@ -1596,6 +1596,24 @@ def load_user(path=USER_PATH):
         return json.load(fh)
 
 
+def owned_ids(user):
+    """The ids marked as held, cleaned up.
+
+    Hand-edited and round-tripped through the browser, so anything that is
+    not a positive integer is dropped rather than published as-is: a bad id
+    would show up later as an unresolved name on the board.
+    """
+    out = []
+    for raw in (user or {}).get("owned", []) or []:
+        try:
+            n = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if n > 0 and n not in out:
+            out.append(n)
+    return sorted(out)
+
+
 def shown_item_ids(conn, user=None):
     """Items whose icon is worth fetching: anything a view actually draws.
 
@@ -1610,6 +1628,8 @@ def shown_item_ids(conn, user=None):
     for p in (user or {}).get("positions", []):
         if isinstance(p, dict) and p.get("i"):
             want.add(p["i"])
+    # An owned item need not be on a list, and its row still draws an icon.
+    want.update(owned_ids(user))
 
     names = set()
     for plan in load_professions():
@@ -3254,6 +3274,11 @@ def export_site(conn, out_dir, history_days=120):
             "watch": watched_ids(user),
             "positions": [{k: v for k, v in p.items() if k in ("i", "q", "c")}
                           for p in user.get("positions", [])],
+            # Items held, as a bare set of ids. Deliberately not derived from
+            # positions: positions carry quantity and cost and are on their
+            # way out, and a badge that disappeared with them would be a
+            # surprise. Ids only, so it costs nothing to keep.
+            "owned": owned_ids(user),
             # No revision stamp: it was the file's mtime, which on a fresh
             # checkout is the checkout time, so it advanced on every pull and
             # the site read that as "Claude folded your edits in". The site

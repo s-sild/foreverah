@@ -695,6 +695,29 @@ with tempfile.TemporaryDirectory() as tmp:
         check("user.json published", pub["positions"][0]["i"], thin_id)
         check("published entry is trimmed", sorted(pub["positions"][0]), ["c","i","q"])
 
+        # Owned is published as bare ids, and survives a hand-edited file:
+        # the list is round-tripped through the browser and typed into by
+        # hand, so a string id or a repeat is expected, not exceptional.
+        open(user_path, "w").write(_json.dumps(
+            {"watch": [], "positions": [],
+             "owned": [thin_id, str(thin_id), 0, "x", thin_id]}))
+        out3 = os.path.join(tmp, "c")
+        fa.export_site(conn, out3, history_days=30)
+        pub = _json.load(open(os.path.join(out3, "user.json")))
+        check("owned published", pub["owned"], [thin_id])
+        check("owned de-duplicates and drops junk", len(pub["owned"]), 1)
+
+        # an owned item need not be on a list, and its row still draws an icon
+        check("owned ids are wanted for icons",
+              thin_id in fa.shown_item_ids(conn,
+                  {"watch": [], "positions": [], "owned": [thin_id]}), True)
+
+        open(user_path, "w").write(_json.dumps({"watch": [], "positions": []}))
+        out4 = os.path.join(tmp, "d")
+        fa.export_site(conn, out4, history_days=30)
+        pub = _json.load(open(os.path.join(out4, "user.json")))
+        check("a file with no owned key still publishes one", pub["owned"], [])
+
         # neither watched nor held nor valuable: excluded
         open(user_path, "w").write(_json.dumps({"watch": [], "positions": []}))
         out3 = os.path.join(tmp, "c")
