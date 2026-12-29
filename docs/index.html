@@ -802,7 +802,10 @@ function localOwned(){
 }
 function owned(){
   const local = localOwned();
-  return local === null ? (SHARED.owned || []).slice() : local;
+  const raw = local === null ? (SHARED.owned || []) : local;
+  // Anything that is not a real id is dropped on the way out: a stored null
+  // or NaN would otherwise sit there forever, matching nothing.
+  return raw.filter(n => Number.isFinite(n) && n > 0);
 }
 function setOwned(ids){
   try { localStorage.setItem(OWN_KEY, JSON.stringify(ids)); }
@@ -1269,8 +1272,10 @@ function listTabs(){
 // item is not held, so the control is in the same place whether or not it is
 // set and there is nothing to hunt for.
 function ownCell(r){
-  const on = isOwned(r.id);
-  return `<button class="own${on ? " on" : ""}" data-own="${r.id}"
+  // item_id, not id: that is the field every row on this board carries, and
+  // the one BY_ID is keyed by.
+  const on = isOwned(r.item_id);
+  return `<button class="own${on ? " on" : ""}" data-own="${r.item_id}"
             title="${on ? "Held \u2014 click to unmark" : "Mark as held"}"
             aria-label="${on ? "Held" : "Not held"}"
             aria-pressed="${on}"></button>` +
